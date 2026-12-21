@@ -1,12 +1,6 @@
-import { expect, test, type Browser, type BrowserContextOptions } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import { ensureLogin } from './login'
-
-/** Navegador sem conta: convidado ou telão. */
-async function stranger(browser: Browser, options: BrowserContextOptions, url: string) {
-  const page = await (await browser.newContext(options)).newPage()
-  await page.goto(url)
-  return page
-}
+import { stranger } from './sala'
 
 test.beforeEach(async ({ page }) => {
   page.on('dialog', (d) => d.accept())

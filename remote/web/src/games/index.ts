@@ -1,6 +1,7 @@
 import type { Component } from 'solid-js'
 import type { RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
+import { adedanha } from './Adedanha'
 
 /** Telas de um jogo. As regras ficam no projetor (agent/internal/games). */
 export type GameUI = {
@@ -13,4 +14,4 @@ export type GameUI = {
 }
 
 /** Jogo novo = uma linha aqui, com o mesmo id do catálogo do agente. */
-export const gameUIs: Record<string, GameUI> = {}
+export const gameUIs: Record<string, GameUI> = { adedanha }
