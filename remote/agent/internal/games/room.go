@@ -59,6 +59,7 @@ type Room struct {
 	stop     func() // relogio da rodada
 	timerGen int
 	stopIdle func() // relogio da sala vazia
+	drawn    map[string]bool
 }
 
 // ---- usado pelas regras dos jogos (com a trava segurada) ----
@@ -91,6 +92,24 @@ func (r *Room) StopTimer() {
 		r.stop()
 		r.stop = nil
 	}
+}
+
+// Draw sorteia uma carta sem repetir nenhuma da noite (vale entre partidas da mesma
+// sala). Quando todas ja sairam, recomeca.
+func (r *Room) Draw(pool []card) card {
+	left := slices.DeleteFunc(slices.Clone(pool), func(c card) bool { return r.drawn[c.Word] })
+	if len(left) == 0 {
+		for _, c := range pool {
+			delete(r.drawn, c.Word)
+		}
+		left = pool
+	}
+	c := left[pick(len(left))]
+	if r.drawn == nil {
+		r.drawn = map[string]bool{}
+	}
+	r.drawn[c.Word] = true
+	return c
 }
 
 // Finish encerra a partida: maior pontuacao vence (empate = todos) e vai para o placar.

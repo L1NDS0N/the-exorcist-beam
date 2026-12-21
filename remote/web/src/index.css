@@ -336,3 +336,30 @@ button.danger { background: #4a2228; color: #ffc9cf; }
 .tv-answers li { display: flex; flex-direction: column; padding: .4em .7em; border-radius: .5em; background: var(--surface-3); }
 .tv-answers b { font-size: 1.5em; overflow-wrap: anywhere; } .tv-answers span { font-size: .85em; color: #b9b9c2; }
 .tv-answers li.no { opacity: .55; } .tv-answers li.no b { text-decoration: line-through; }
+
+/* Megasenha Royale */
+textarea { font: inherit; color: var(--text); background: var(--surface-2); border: .5px solid var(--line-2); border-radius: 10px; padding: 10px 12px; resize: vertical; }
+.g-word { font-size: 34px; line-height: 1.15; color: #F6D58E; overflow-wrap: anywhere; }
+.g-plus { font-size: 44px; color: #9be29b; }
+.g-say { display: flex; gap: 8px; }
+.g-say input { flex: 1; min-width: 0; font-size: 18px; }
+.g-say button { padding: 0 18px; }
+.g-skip { padding: 12px; color: var(--muted); }
+.g-hints { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.g-hints li { padding: 10px 12px; border-radius: 10px; background: var(--surface-2); font-size: 18px; font-weight: 600; overflow-wrap: anywhere; animation: up .3s ease-out; }
+.g-hints li.none { color: var(--muted); font-weight: 400; font-size: 15px; }
+.g-hints small { color: var(--muted); font-size: 12px; font-weight: 400; margin-right: 6px; }
+.g-guesses { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--muted); }
+.g-guesses s { color: var(--text); }
+.tv-ms-head { display: flex; justify-content: space-between; align-items: baseline; }
+.tv .g-hints { flex: 1; min-height: 0; margin: .5em 0; flex-direction: row; flex-wrap: wrap; align-content: center; gap: .4em; }
+.tv .g-hints li { padding: .25em .6em; font-size: 1.9em; background: var(--surface-3); }
+.tv .g-hints li.none { font-size: 1.2em; }
+.tv .g-hints small { font-size: .45em; margin: 0; display: block; }
+.tv .g-guesses { font-size: .9em; min-height: 1.4em; }
+.tv-worth { padding-top: .5em; color: var(--muted); } .tv-worth b { color: #F6D58E; font-size: 1.3em; }
+.tv-word { font-size: min(4.6em, 11vw); line-height: 1.05; color: #F6D58E; overflow-wrap: anywhere; animation: ms-pop .7s cubic-bezier(.2, 1.6, .4, 1); }
+.tv-gain { display: flex; gap: 1em; font-size: 1.5em; font-weight: 700; color: #9be29b; min-height: 1.4em; }
+.tv-game:has(.tv-reveal) > main { overflow: visible; }
+@keyframes ms-pop { from { transform: scale(.2) rotate(-6deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tv-word, .g-hints li { animation: none; } }

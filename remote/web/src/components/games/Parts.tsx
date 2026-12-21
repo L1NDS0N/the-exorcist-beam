@@ -38,7 +38,7 @@ export function Scoreboard(p: { players: Player[]; you?: string; mark?: string; 
   return (
     <ol class="g-board" data-testid="board" style={{ '--n': String(p.players.length) }}>
       <For each={p.players}>{(x) => (
-        <li class={`${x.online ? '' : 'away'} ${x.id === p.you ? 'you' : ''}`} style={{ '--i': String(place()[x.id]) }}>
+        <li data-player={x.id} class={`${x.online ? '' : 'away'} ${x.id === p.you ? 'you' : ''}`} style={{ '--i': String(place()[x.id]) }}>
           <Avatar name={x.name} />
           <span class="g-name">{x.name}<Show when={x.id === p.mark}><small> {p.markLabel}</small></Show></span>
           <b>{x.score}</b>
