@@ -1,6 +1,7 @@
 import { createSignal } from 'solid-js'
 import { me, refreshMe } from './auth'
-import { append, backoff, type Msg, type Online, type WsEvent } from './chat'
+import { append, type Msg, type Online, type WsEvent } from './chat'
+import { openSocket, type Socket } from './socket'
 import { notify } from './store'
 
 /** Quem está com o painel aberto agora. */
@@ -10,7 +11,7 @@ export const [messages, setMessages] = createSignal<Msg[]>([])
 export const [unread, setUnread] = createSignal(0)
 export const [liveOn, setLiveOn] = createSignal(false)
 
-let ws: WebSocket | null = null
+let socket: Socket | null = null
 let chatOpen = false
 
 /** Com o chat aberto, nada conta como não lido. */
@@ -29,35 +30,26 @@ function receive(e: WsEvent) {
 }
 
 export function send(type: 'chat' | 'reaction', text: string): boolean {
-  if (ws?.readyState !== WebSocket.OPEN) { notify('Sem conexão com o chat'); return false }
-  ws.send(JSON.stringify({ type, text }))
-  return true
+  if (socket?.send({ type, text })) return true
+  notify('Sem conexão com o chat')
+  return false
 }
 
 /** Conecta enquanto o painel estiver aberto. Devolve a função que desliga. */
 export function startLive(): () => void {
-  let stopped = false
-  let tries = 0
-  let timer: number | undefined
-  const connect = () => {
-    const s = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/ws`)
-    ws = s
-    s.onopen = () => { tries = 0; setLiveOn(true) }
-    s.onmessage = (m) => receive(JSON.parse(m.data as string) as WsEvent)
-    s.onclose = () => {
-      if (stopped) return
+  const s = openSocket('/api/ws', {
+    open: () => setLiveOn(true),
+    message: (m) => receive(m as WsEvent),
+    down: () => {
       setLiveOn(false)
       setOnlineUsers([])
       refreshMe().catch(() => {}) // sessão encerrada volta para o login
-      timer = window.setTimeout(connect, backoff(tries++))
-    }
-  }
-  connect()
+    },
+  })
+  socket = s
   return () => {
-    stopped = true
-    clearTimeout(timer)
-    ws?.close()
-    ws = null
+    s.stop()
+    socket = null
     setLiveOn(false)
     setOnlineUsers([])
     setMessages([])

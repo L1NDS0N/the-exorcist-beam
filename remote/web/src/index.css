@@ -256,3 +256,54 @@ button.danger { background: #4a2228; color: #ffc9cf; }
 .msg.reaction .txt { background: none; font-size: 30px; padding: 0; line-height: 1.2; }
 .chat-react { display: flex; gap: 8px; }
 .chat-react button { flex: 1; min-height: 44px; font-size: 20px; }
+
+/* Jogos: celular do jogador */
+.g-phone { min-height: 100dvh; max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; }
+.g-leave { padding: 8px 12px; font-size: 13px; }
+.g-kick { background: none; padding: 10px; display: inline-flex; color: var(--muted); }
+.away { opacity: .45; }
+.g-about { font-size: 12px; opacity: .8; }
+.opt:disabled { opacity: .5; cursor: default; }
+.g-link { color: var(--lilac-bg); font-size: 14px; padding: 8px 0; }
+.g-qr { margin: 10px 0 0; text-align: center; }
+.g-qr svg { width: 100%; max-width: 260px; background: #fff; border-radius: 12px; }
+.g-qr figcaption { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; margin-top: 6px; }
+.g-timer { min-width: 2.2em; text-align: center; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; padding: 4px 10px; border-radius: 999px; background: var(--surface-3); }
+.g-timer.hurry { background: var(--pink-bg); color: var(--pink-fg); }
+.g-board { --h: 44px; list-style: none; margin: 0; padding: 0; position: relative; height: calc(var(--n) * var(--h)); }
+.g-board li { position: absolute; left: 0; right: 0; height: calc(var(--h) - 4px); transform: translateY(calc(var(--i) * var(--h))); transition: transform .6s cubic-bezier(.3, 1.3, .5, 1); display: flex; align-items: center; gap: 8px; padding: 0 10px; border-radius: 10px; background: var(--surface-2); }
+.g-board li.you { outline: 1.5px solid var(--lilac-bg); outline-offset: -1.5px; }
+.g-board .g-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.g-board b { font-variant-numeric: tabular-nums; }
+.g-rank { width: 100%; border-collapse: collapse; font-size: 14px; }
+.g-rank th, .g-rank td { padding: 8px 4px; text-align: right; font-weight: 400; }
+.g-rank th:first-child { text-align: left; }
+.g-rank thead { font-size: 12px; color: var(--muted); }
+.g-rank tbody tr { border-top: 1px solid var(--line); }
+.g-rank small, .g-board small { color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .g-board li { transition: none; } }
+
+/* Telao: tudo cresce com a tela (o projetor tem 1024x600) */
+.tv { height: 100dvh; overflow: hidden; font-size: clamp(16px, 2.6vmin + .4vw, 48px); line-height: 1.25; background: radial-gradient(circle at 15% 0, #2a2550, var(--bg) 60%); }
+.tv h1 { font-size: 2em; } .tv h2 { font-size: 1.1em; color: var(--lilac-bg); margin: .8em 0 .4em; }
+.tv p { margin: 0; }
+.tv .avatar { width: 1.6em; height: 1.6em; font-size: .8em; }
+.tv-center { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .7em; text-align: center; }
+.tv-center .code { font-size: 2em; width: 6em; }
+.tv-cup { font-size: 5em; line-height: 1; }
+.tv-lobby { height: 100%; display: grid; grid-template-columns: 1fr 1.3fr; gap: 5vw; padding: 4vh 4vw; align-items: center; }
+.tv-join { text-align: center; }
+.tv-join .g-qr { margin: .5em 0 0; }
+.tv-join .g-qr svg { max-width: none; width: min(100%, 52vh); }
+.tv-join .g-qr figcaption { font-size: .8em; }
+.tv-join strong { display: block; font-size: 3em; letter-spacing: .15em; color: #F6D58E; line-height: 1.2; }
+.tv-players { list-style: none; margin: .6em 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .5em; }
+.tv-players li { display: flex; align-items: center; gap: .4em; padding: .3em .8em .3em .4em; border-radius: 999px; background: var(--surface-3); animation: up .3s ease-out; }
+.tv .g-rank { font-size: .85em; }
+.tv .g-rank th, .tv .g-rank td { padding: .25em .2em; }
+.tv .g-rank thead { font-size: .7em; }
+.tv .g-board { --h: min(2.3em, calc(78vh / var(--n))); }
+.tv .g-timer { font-size: 1.6em; }
+.tv-game { height: 100%; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(9em, 26%); gap: 2vh 2.5vw; padding: 3vh 3vw; }
+.tv-game header { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; min-height: 2.6em; }
+.tv-game > main { min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }

@@ -35,6 +35,19 @@ func (p *Peer) SendJSON(v any) {
 	}
 }
 
+// Drain devolve o que esta na fila sem esperar (testes de quem usa o Peer).
+func (p *Peer) Drain() [][]byte {
+	var out [][]byte
+	for {
+		select {
+		case b := <-p.out:
+			out = append(out, b)
+		default:
+			return out
+		}
+	}
+}
+
 // Close encerra a conexao deste lado.
 func (p *Peer) Close() { p.once.Do(func() { close(p.done) }) }
 

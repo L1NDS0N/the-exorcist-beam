@@ -1,0 +1,178 @@
+package api
+
+import (
+	"net"
+	"net/http"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/games"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/hub"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/tlsx"
+	"rsc.io/qr"
+)
+
+const (
+	guestCookie = "hy300_g"
+	guestPrefix = "/api/games/room/" // aberto a convidados: vale quem sabe o codigo da sala
+)
+
+func (s *Server) gamesRoutes(m *http.ServeMux) {
+	if s.Games == nil {
+		path := ""
+		if d := s.Config.Dir(); d != "" {
+			path = filepath.Join(d, "games.json")
+		}
+		s.Games = games.New(path, s.Now, games.Catalog)
+	}
+	s.roomLim.fails = map[string][]time.Time{}
+	m.HandleFunc("GET /api/games", func(w http.ResponseWriter, _ *http.Request) {
+		writeJSON(w, map[string]any{"games": s.Games.Defs(), "rooms": s.Games.List(), "ranking": s.Games.Scores.Top(20)})
+	})
+	m.HandleFunc("POST /api/games/rooms", func(w http.ResponseWriter, r *http.Request) {
+		room, err := s.Games.Create(userFrom(r).Name)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusConflict)
+			return
+		}
+		writeJSON(w, map[string]string{"code": room.Code})
+	})
+	m.HandleFunc("GET "+guestPrefix+"{code}", s.withRoom(s.roomInfo))
+	m.HandleFunc("GET "+guestPrefix+"{code}/qr", s.withRoom(s.roomQR))
+	m.HandleFunc("POST "+guestPrefix+"{code}/join", s.withRoom(s.roomJoin))
+	m.HandleFunc("GET "+guestPrefix+"{code}/ws", s.withRoom(s.roomWS))
+}
+
+// withRoom acha a sala. Codigos errados contam por IP, para ninguem sair adivinhando.
+func (s *Server) withRoom(h func(http.ResponseWriter, *http.Request, *games.Room)) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		ip := clientIP(r)
+		if s.roomLim.blocked(ip, s.Now()) {
+			http.Error(w, "muitas tentativas; aguarde alguns minutos", http.StatusTooManyRequests)
+			return
+		}
+		room, err := s.Games.Room(r.PathValue("code"))
+		if err != nil {
+			s.roomLim.fail(ip, s.Now())
+			http.Error(w, err.Error(), http.StatusNotFound)
+			return
+		}
+		h(w, r, room)
+	}
+}
+
+// roomUser devolve o usuario logado, se houver (estas rotas nao passam pela exigencia do guard).
+func (s *Server) roomUser(r *http.Request) string {
+	if c, _ := r.Cookie(cookieName); c != nil {
+		if u, ok := s.Auth.Check(c.Value); ok {
+			return u.Name
+		}
+	}
+	return ""
+}
+
+func (s *Server) roomGuest(r *http.Request, room *games.Room) *games.Player {
+	if c, _ := r.Cookie(guestCookie); c != nil {
+		return room.Guest(c.Value)
+	}
+	return nil
+}
+
+// roomInfo diz se este navegador ja pode entrar (usuario ou convidado conhecido).
+func (s *Server) roomInfo(w http.ResponseWriter, r *http.Request, room *games.Room) {
+	writeJSON(w, map[string]any{"code": room.Code, "known": s.roomUser(r) != "" || s.roomGuest(r, room) != nil})
+}
+
+func (s *Server) roomJoin(w http.ResponseWriter, r *http.Request, room *games.Room) {
+	var b struct{ Nick string }
+	if !readJSON(w, r, &b) {
+		return
+	}
+	tok, err := room.JoinGuest(b.Nick)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	http.SetCookie(w, &http.Cookie{Name: guestCookie, Value: tok, Path: guestPrefix, MaxAge: 12 * 3600, HttpOnly: true, Secure: s.TLS, SameSite: http.SameSiteStrictMode})
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// roomWS liga o celular (jogador) ou, com ?tv=1, o telao.
+func (s *Server) roomWS(w http.ResponseWriter, r *http.Request, room *games.Room) {
+	var p *games.Player
+	if r.URL.Query().Get("tv") != "1" {
+		if u := s.roomUser(r); u != "" {
+			var err error
+			if p, err = room.JoinUser(u); err != nil {
+				http.Error(w, err.Error(), http.StatusConflict)
+				return
+			}
+		} else if p = s.roomGuest(r, room); p == nil {
+			http.Error(w, "entre na sala primeiro", http.StatusUnauthorized)
+			return
+		}
+	}
+	sock, err := hub.Upgrade(w, r)
+	if err != nil {
+		return
+	}
+	c := hub.NewPeer()
+	if !room.Attach(p, c) {
+		sock.Close()
+		return
+	}
+	defer room.Detach(p, c)
+	hub.Run(sock, c, s.WSTiming, func() bool { return room.Alive(p) }, func(b []byte) {
+		if p == nil {
+			return // o telao so assiste
+		}
+		s.panelSeen.Store(s.Now().UnixMilli()) // jogar conta como uso: a luz nao apaga no meio da partida
+		room.Handle(p, c, b)
+	})
+}
+
+// roomQR devolve o link da sala e o QR em linhas de 0 e 1 (o navegador desenha).
+func (s *Server) roomQR(w http.ResponseWriter, r *http.Request, room *games.Room) {
+	scheme := "http://"
+	if s.TLS {
+		scheme = "https://"
+	}
+	link := scheme + reachable(r.Host, tlsx.LocalIPs()) + "/sala/" + room.Code
+	code, err := qr.Encode(link, qr.M)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	rows := make([]string, code.Size)
+	for y := range rows {
+		var b strings.Builder
+		for x := range code.Size {
+			if code.Black(x, y) {
+				b.WriteByte('1')
+			} else {
+				b.WriteByte('0')
+			}
+		}
+		rows[y] = b.String()
+	}
+	writeJSON(w, map[string]any{"link": link, "rows": rows})
+}
+
+// reachable troca o endereco local (telao aberto no proprio projetor) pelo IP da rede,
+// que e o que os celulares alcancam.
+func reachable(host string, ips []net.IP) string {
+	h, port, err := net.SplitHostPort(host)
+	if err != nil {
+		h, port = host, ""
+	}
+	if ip := net.ParseIP(h); (h == "localhost" || ip != nil && ip.IsLoopback()) && len(ips) > 0 {
+		h = ips[0].String()
+	} else {
+		return host
+	}
+	if port == "" {
+		return h
+	}
+	return net.JoinHostPort(h, port)
+}

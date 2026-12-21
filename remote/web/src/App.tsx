@@ -17,15 +17,17 @@ import { Screen } from './pages/Screen'
 import { Monitor } from './pages/Monitor'
 import { Apps } from './pages/Apps'
 import { Config } from './pages/Config'
+import { Games } from './pages/Games'
 import type { IconName } from './lib/icons'
 
-type Page = 'home' | 'mirror' | 'monitor' | 'apps' | 'config'
+type Page = 'home' | 'mirror' | 'monitor' | 'apps' | 'games' | 'config'
 type SheetName = 'control' | 'pad' | 'text' | 'schedule' | 'help' | 'chat' | null
 const pages: { id: Page; label: string; icon: IconName }[] = [
   { id: 'home', label: 'Início', icon: 'home' },
   { id: 'mirror', label: 'Espelho', icon: 'cast' },
   { id: 'monitor', label: 'Monitor', icon: 'activity' },
   { id: 'apps', label: 'Apps', icon: 'apps' },
+  { id: 'games', label: 'Jogos', icon: 'dice' },
   { id: 'config', label: 'Config', icon: 'settings' },
 ]
 
@@ -66,6 +68,7 @@ export default function App() {
       case 'mirror': return <Screen />
       case 'monitor': return <Monitor />
       case 'apps': return <Apps />
+      case 'games': return <Games />
       case 'config': return <Config />
       default: return <Home on={on} />
     }

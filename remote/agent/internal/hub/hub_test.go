@@ -18,16 +18,12 @@ func newHub() (*Hub, *clock) {
 // drain devolve o que chegou na fila de p.
 func drain(p *Peer) []event {
 	var out []event
-	for {
-		select {
-		case b := <-p.out:
-			var e event
-			json.Unmarshal(b, &e)
-			out = append(out, e)
-		default:
-			return out
-		}
+	for _, b := range p.Drain() {
+		var e event
+		json.Unmarshal(b, &e)
+		out = append(out, e)
 	}
+	return out
 }
 
 func names(e event) string {

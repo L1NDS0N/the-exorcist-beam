@@ -19,6 +19,7 @@ import (
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/apps"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/auth"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/device"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/games"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/hub"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/input"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/media"
@@ -54,6 +55,8 @@ type Server struct {
 	Usage   *apps.Usage
 	Hub      *hub.Hub   // quem esta online e chat; nil = criado no Handler
 	WSTiming hub.Timing // sinal de vida do WebSocket; zero = padrao
+	Games    *games.Manager // salas de jogos; nil = criado no Handler
+	roomLim  limiter        // codigos de sala errados, por IP
 	// TLS: servido por HTTPS (cookie Secure, link do QR em https)
 	TLS bool
 	// Resolucao da tela do projetor, para toques vindos do espelho.
@@ -89,6 +92,7 @@ func (s *Server) Handler() http.Handler {
 	m := http.NewServeMux()
 	s.authRoutes(m)
 	s.wsRoutes(m)
+	s.gamesRoutes(m)
 	m.HandleFunc("GET /api/health", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, map[string]any{"status": "ok", "version": s.Version})
 	})
