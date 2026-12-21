@@ -1,0 +1,75 @@
+import { For, createSignal, onCleanup, onSettled } from 'solid-js'
+import { api, type Day, type Proc } from '../lib/api'
+import { state } from '../lib/store'
+import { duration } from '../lib/format'
+
+const Bar = (p: { pct: number; color: string }) => (
+  <div class="bar"><i style={{ width: `${Math.min(100, Math.max(0, p.pct))}%`, background: p.color }} /></div>
+)
+
+export function Monitor() {
+  const [procs, setProcs] = createSignal<Proc[]>([])
+  const [days, setDays] = createSignal<Day[]>([])
+  const load = () => {
+    api.procs().then((p) => setProcs(p)).catch(() => {})
+    api.stats(7).then((d) => setDays(d)).catch(() => {})
+  }
+  onSettled(() => load())
+  const t = window.setInterval(load, 5000)
+  onCleanup(() => clearInterval(t))
+
+  const mem = () => state()?.mem
+  const usedPct = () => (mem() ? 100 * (1 - mem()!.availableMB / mem()!.totalMB) : 0)
+  const maxLight = () => Math.max(3600, ...days().map((d) => d.lightSec))
+  const maxRSS = () => Math.max(1, ...procs().map((p) => p.rssMB))
+
+  return (
+    <>
+      <section class="card">
+        <h2>Temperatura</h2>
+        <For each={state()?.thermal ?? []}>
+          {(z) => (
+            <>
+              <div class="kv"><span>{z.name}</span><span>{z.celsius.toFixed(1)} °C</span></div>
+              <Bar pct={(z.celsius - 30) * 1.6} color={z.celsius >= 85 ? '#F09595' : 'var(--amber-bg)'} />
+            </>
+          )}
+        </For>
+      </section>
+      <section class="card">
+        <h2>Processador e memória</h2>
+        <div class="kv"><span>CPU</span><span>{Math.round(state()?.cpu ?? 0)}%</span></div>
+        <Bar pct={state()?.cpu ?? 0} color="var(--blue-bg)" />
+        <div class="kv"><span>RAM</span><span>{mem() ? `${mem()!.totalMB - mem()!.availableMB} de ${mem()!.totalMB} MB` : '—'}</span></div>
+        <Bar pct={usedPct()} color="var(--teal-bg)" />
+        <div class="kv"><span>Swap (zram)</span><span>{mem() ? `${mem()!.swapUsedMB} de ${mem()!.swapTotalMB} MB` : '—'}</span></div>
+        <div class="kv"><span>Ligado há</span><span>{state() ? duration(state()!.uptimeSec) : '—'}</span></div>
+      </section>
+      <section class="card">
+        <h2>RAM por app</h2>
+        <For each={procs()} fallback={<span class="muted">Carregando…</span>}>
+          {(p) => (
+            <>
+              <div class="kv"><span>{p.name}</span><span>{Math.round(p.rssMB)} MB</span></div>
+              <Bar pct={(100 * p.rssMB) / maxRSS()} color="var(--lilac-bg)" />
+            </>
+          )}
+        </For>
+      </section>
+      <section class="card">
+        <h2>Luz acesa por dia</h2>
+        <div class="chart" role="img" aria-label="Horas de luz acesa nos ultimos dias">
+          <For each={days()} fallback={<span class="muted">Ainda sem histórico: os dados aparecem conforme o projetor fica ligado.</span>}>
+            {(d) => (
+              <div>
+                <span>{duration(d.lightSec)}</span>
+                <i style={{ height: `${(100 * d.lightSec) / maxLight()}%` }} />
+                <span>{d.date.slice(8)}/{d.date.slice(5, 7)}</span>
+              </div>
+            )}
+          </For>
+        </div>
+      </section>
+    </>
+  )
+}

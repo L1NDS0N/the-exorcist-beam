@@ -1,0 +1,45 @@
+import type { RemoteKey } from './keymap'
+
+export type Zone = { name: string; celsius: number }
+export type Day = { date: string; onSec: number; lightSec: number }
+export type Job = { at: string; actions: Action[] }
+export type Action = 'pause' | 'sleep' | 'poweroff'
+export type NowPlaying = { package: string; app: string; title: string; playing: boolean }
+export type State = {
+  thermal: Zone[]
+  mem: { totalMB: number; availableMB: number; swapTotalMB: number; swapUsedMB: number }
+  cpu: number
+  uptimeSec: number
+  awake: boolean
+  schedule: Job | null
+  today: Day
+  nowPlaying: NowPlaying
+  serverTime: string
+}
+export type Proc = { pid: number; name: string; rssMB: number }
+
+async function req<T>(method: string, url: string, body?: unknown): Promise<T> {
+  const r = await fetch(url, {
+    method,
+    headers: body ? { 'Content-Type': 'application/json' } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+  })
+  if (!r.ok) throw new Error((await r.text()) || `HTTP ${r.status}`)
+  return (r.status === 204 ? undefined : await r.json()) as T
+}
+
+export const api = {
+  state: () => req<State>('GET', '/api/state'),
+  procs: () => req<Proc[]>('GET', '/api/procs'),
+  stats: (days = 7) => req<Day[]>('GET', `/api/stats?days=${days}`),
+  key: (key: RemoteKey) => req<void>('POST', '/api/input/key', { key }),
+  text: (text: string) => req<void>('POST', '/api/input/text', { text }),
+  schedule: (actions: Action[], inSeconds: number) => req<Job>('POST', '/api/schedule', { actions, inSeconds }),
+  cancelSchedule: () => req<void>('DELETE', '/api/schedule'),
+  /** Busca o print; devolve a imagem e se veio preta (DRM). */
+  async preview(): Promise<{ blob: Blob; black: boolean }> {
+    const r = await fetch(`/api/preview?t=${Date.now()}`)
+    if (!r.ok) throw new Error(`HTTP ${r.status}`)
+    return { blob: await r.blob(), black: r.headers.get('X-Black') === 'true' }
+  },
+}

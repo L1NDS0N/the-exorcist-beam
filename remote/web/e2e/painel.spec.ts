@@ -1,0 +1,87 @@
+import { expect, test, type Page } from '@playwright/test'
+
+/** Comandos que o agente simulado executou (so existe com -fake-device). */
+async function calls(page: Page): Promise<string[]> {
+  const r = await page.request.get('/api/debug/calls')
+  return (await r.json()) as string[]
+}
+const sentKey = async (page: Page, code: number) =>
+  expect.poll(async () => (await calls(page)).some((c) => c.includes(`keyevent ${code}`) || c.includes(`key ${code}`))).toBe(true)
+
+test.beforeEach(async ({ page }) => {
+  await page.request.delete('/api/schedule')
+  await page.goto('/')
+})
+
+test('mostra estado e tocando agora', async ({ page }) => {
+  await expect(page.getByTestId('now-title')).toHaveText('Pôr do sol na praia')
+  await expect(page.getByTestId('tile-temp').first()).toContainText('84°')
+  await expect(page.getByRole('img', { name: /Tela do projetor/ })).toBeVisible()
+})
+
+test('botao OK envia tecla ao projetor', async ({ page }) => {
+  await page.getByRole('button', { name: 'OK', exact: true }).first().click()
+  await sentKey(page, 23)
+})
+
+test('programar pausar + apagar luz em 30 min mostra contagem e cancela', async ({ page, isMobile }) => {
+  if (isMobile) await page.getByRole('button', { name: 'Programar' }).first().click()
+  else await page.getByRole('navigation', { name: 'Seções' }).first().getByRole('button', { name: 'Programar' }).click()
+  const dlg = page.getByRole('dialog', { name: 'Programar' })
+  await dlg.getByRole('button', { name: '30 min' }).click()
+  await dlg.getByRole('button', { name: /Programar para/ }).click()
+  const pill = page.getByTestId('schedule-pill')
+  await expect(pill).toContainText(/(29|30):\d\d/)
+  const job = await (await page.request.get('/api/schedule')).json()
+  expect(job.actions).toEqual(['pause', 'sleep'])
+  await pill.getByRole('button', { name: 'Cancelar programação' }).click()
+  await expect(pill).toBeHidden()
+})
+
+test('digitar texto envia para o projetor', async ({ page, isMobile }) => {
+  if (isMobile) await page.getByRole('button', { name: 'Teclado' }).first().click()
+  else await page.keyboard.press('t')
+  const box = page.getByLabel('Texto para o projetor')
+  await box.fill('the boys')
+  await box.press('Enter')
+  await expect.poll(async () => (await calls(page)).some((c) => c.includes('text the%sboys'))).toBe(true)
+})
+
+test('monitor lista temperatura e apps', async ({ page, isMobile }) => {
+  const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
+  await nav.getByRole('button', { name: 'Monitor' }).click()
+  await expect(page.getByText('soc-thermal')).toBeVisible()
+  await expect(page.getByText(/flow/i).first()).toBeVisible()
+  void isMobile
+})
+
+test('config de intervalo dos prints persiste', async ({ page }) => {
+  const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
+  await nav.getByRole('button', { name: 'Config' }).click()
+  await page.getByLabel('Intervalo dos prints').selectOption('300')
+  await page.reload()
+  await nav.getByRole('button', { name: 'Config' }).click()
+  await expect(page.getByLabel('Intervalo dos prints')).toHaveValue('300')
+})
+
+test.describe('celular', () => {
+  test.skip(({ isMobile }) => !isMobile)
+  test('gaveta com touchpad: toque = OK', async ({ page }) => {
+    await page.getByRole('button', { name: 'Abrir controle' }).click()
+    await page.getByRole('button', { name: 'Touchpad' }).click()
+    await page.getByTestId('touchpad').click()
+    await sentKey(page, 23)
+  })
+})
+
+test.describe('pc', () => {
+  test.skip(({ isMobile }) => !!isMobile)
+  test('atalhos: seta para cima e ? abre ajuda', async ({ page }) => {
+    await page.keyboard.press('ArrowUp')
+    await sentKey(page, 19)
+    await page.keyboard.press('?')
+    await expect(page.getByRole('dialog', { name: 'Atalhos de teclado' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toBeHidden()
+  })
+})

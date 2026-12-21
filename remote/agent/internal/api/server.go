@@ -1,0 +1,247 @@
+// Package api expoe o agente por HTTP e serve o painel web.
+package api
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"io/fs"
+	"net/http"
+	"path"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/device"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/input"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/media"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/metrics"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/preview"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/schedule"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/stats"
+)
+
+// Server reune as dependencias. Todas sao injetaveis para testes.
+type Server struct {
+	Version string
+	Sys     fs.FS // /sys
+	Proc    fs.FS // /proc
+	Runner  device.Runner
+	Input   *input.Injector
+	Sched   *schedule.Scheduler
+	Stats   *stats.Tracker
+	Web     fs.FS // painel compilado
+	Now     func() time.Time
+	Capture func(ctx context.Context) ([]byte, error) // saida crua do screencap
+	Debug   func() []string                          // so no modo simulado
+
+	// MinPreviewEvery protege o aparelho: prints mais frequentes reaproveitam o ultimo.
+	MinPreviewEvery time.Duration
+
+	cpu       metrics.CPU
+	mu        sync.Mutex
+	awake     bool
+	lastShot  time.Time
+	lastFrame preview.Frame
+}
+
+// SetAwake e chamado pelo laco de observacao (luz acesa ou nao).
+func (s *Server) SetAwake(v bool) { s.mu.Lock(); s.awake = v; s.mu.Unlock() }
+
+// Handler monta as rotas.
+func (s *Server) Handler() http.Handler {
+	m := http.NewServeMux()
+	m.HandleFunc("GET /api/health", func(w http.ResponseWriter, _ *http.Request) {
+		writeJSON(w, map[string]any{"status": "ok", "version": s.Version})
+	})
+	m.HandleFunc("GET /api/state", s.state)
+	m.HandleFunc("GET /api/procs", s.procs)
+	m.HandleFunc("GET /api/stats", s.stats)
+	m.HandleFunc("GET /api/preview", s.preview)
+	m.HandleFunc("POST /api/input/key", s.key)
+	m.HandleFunc("POST /api/input/text", s.text)
+	m.HandleFunc("GET /api/schedule", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, s.Sched.Get()) })
+	m.HandleFunc("POST /api/schedule", s.setSchedule)
+	m.HandleFunc("DELETE /api/schedule", func(w http.ResponseWriter, _ *http.Request) {
+		s.Sched.Cancel()
+		w.WriteHeader(http.StatusNoContent)
+	})
+	if s.Debug != nil {
+		m.HandleFunc("GET /api/debug/calls", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, s.Debug()) })
+	}
+	m.Handle("/", s.static())
+	return m
+}
+
+type stateResp struct {
+	Thermal    []metrics.Zone   `json:"thermal"`
+	Mem        metrics.Mem      `json:"mem"`
+	CPU        float64          `json:"cpu"`
+	UptimeSec  float64          `json:"uptimeSec"`
+	Awake      bool             `json:"awake"`
+	Schedule   *schedule.Job    `json:"schedule"`
+	Today      stats.Day        `json:"today"`
+	NowPlaying media.NowPlaying `json:"nowPlaying"`
+	ServerTime time.Time        `json:"serverTime"`
+}
+
+func (s *Server) state(w http.ResponseWriter, r *http.Request) {
+	var st stateResp
+	st.Thermal, _ = metrics.ReadThermal(s.Sys)
+	st.Mem, _ = metrics.ReadMem(s.Proc)
+	st.CPU, _ = s.cpu.Sample(s.Proc)
+	st.UptimeSec, _ = metrics.ReadUptime(s.Proc)
+	s.mu.Lock()
+	st.Awake = s.awake
+	s.mu.Unlock()
+	st.Schedule = s.Sched.Get()
+	st.ServerTime = s.Now()
+	today := st.ServerTime.Format("2006-01-02")
+	st.Today = stats.Day{Date: today}
+	for _, d := range s.Stats.Days(1) {
+		if d.Date == today {
+			st.Today = d
+		}
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+	defer cancel()
+	win, _ := s.Runner.Run(ctx, "dumpsys", "window", "displays")
+	sess, _ := s.Runner.Run(ctx, "dumpsys", "media_session")
+	st.NowPlaying = media.Parse(string(win), string(sess))
+	writeJSON(w, st)
+}
+
+func (s *Server) procs(w http.ResponseWriter, _ *http.Request) {
+	p, err := metrics.TopProcs(s.Proc, 8)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	for i := range p {
+		p[i].Name = media.AppName(p[i].Name)
+	}
+	writeJSON(w, p)
+}
+
+func (s *Server) stats(w http.ResponseWriter, r *http.Request) {
+	n, err := strconv.Atoi(r.URL.Query().Get("days"))
+	if err != nil || n < 1 || n > 90 {
+		n = 7
+	}
+	writeJSON(w, s.Stats.Days(n))
+}
+
+func (s *Server) preview(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	fresh := !s.lastShot.IsZero() && s.Now().Sub(s.lastShot) < s.MinPreviewEvery
+	f := s.lastFrame
+	s.mu.Unlock()
+	if !fresh {
+		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+		defer cancel()
+		raw, err := s.Capture(ctx)
+		if err == nil {
+			f, err = preview.FromRaw(raw, 320, 70)
+		}
+		if err != nil {
+			http.Error(w, "falha no print: "+err.Error(), http.StatusBadGateway)
+			return
+		}
+		s.mu.Lock()
+		s.lastShot, s.lastFrame = s.Now(), f
+		s.mu.Unlock()
+	}
+	w.Header().Set("Content-Type", "image/jpeg")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("X-Black", strconv.FormatBool(f.Black))
+	w.Write(f.JPEG)
+}
+
+func (s *Server) key(w http.ResponseWriter, r *http.Request) {
+	var body struct{ Key string `json:"key"` }
+	if !readJSON(w, r, &body) {
+		return
+	}
+	if err := s.Input.Key(r.Context(), body.Key); err != nil {
+		code := http.StatusInternalServerError
+		if errors.Is(err, input.ErrUnknownKey) {
+			code = http.StatusBadRequest
+		}
+		http.Error(w, err.Error(), code)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Server) text(w http.ResponseWriter, r *http.Request) {
+	var body struct{ Text string `json:"text"` }
+	if !readJSON(w, r, &body) {
+		return
+	}
+	if len([]rune(body.Text)) > 500 {
+		http.Error(w, "texto longo demais (max 500)", http.StatusBadRequest)
+		return
+	}
+	if err := s.Input.Text(r.Context(), body.Text); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Server) setSchedule(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Actions   []string `json:"actions"`
+		InSeconds int      `json:"inSeconds"`
+	}
+	if !readJSON(w, r, &body) {
+		return
+	}
+	if body.InSeconds < 1 || body.InSeconds > 24*3600 {
+		http.Error(w, "inSeconds deve estar entre 1 e 86400", http.StatusBadRequest)
+		return
+	}
+	now := s.Now()
+	j, err := s.Sched.Set(now, now.Add(time.Duration(body.InSeconds)*time.Second), body.Actions)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	writeJSON(w, j)
+}
+
+// static serve o painel; rotas desconhecidas caem no index.html (SPA).
+func (s *Server) static() http.Handler {
+	files := http.FileServerFS(s.Web)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		p := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
+		if p == "" {
+			p = "index.html"
+		}
+		if _, err := fs.Stat(s.Web, p); err != nil {
+			r2 := r.Clone(r.Context())
+			r2.URL.Path = "/"
+			files.ServeHTTP(w, r2)
+			return
+		}
+		if strings.HasPrefix(p, "assets/") {
+			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		}
+		files.ServeHTTP(w, r)
+	})
+}
+
+func readJSON(w http.ResponseWriter, r *http.Request, v any) bool {
+	r.Body = http.MaxBytesReader(w, r.Body, 4096)
+	if err := json.NewDecoder(r.Body).Decode(v); err != nil {
+		http.Error(w, "JSON invalido", http.StatusBadRequest)
+		return false
+	}
+	return true
+}
+
+func writeJSON(w http.ResponseWriter, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(v)
+}

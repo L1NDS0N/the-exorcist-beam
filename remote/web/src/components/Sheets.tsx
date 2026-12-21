@@ -1,0 +1,134 @@
+import { For, Show, createSignal } from 'solid-js'
+import { api, type Action } from '../lib/api'
+import { clock, countdown } from '../lib/format'
+import { clockSkew, notify, press, scheduleRemaining, setState, state } from '../lib/store'
+import { DPad, MediaKeys, QuickKeys } from './Remote'
+import { Touchpad } from './Touchpad'
+import { Sheet } from './Sheet'
+import { Icon } from './Icon'
+
+/** Gaveta de controle: botoes ou touchpad. */
+export function ControlSheet(p: { onClose: () => void; onKeyboard: () => void; onSchedule: () => void }) {
+  const [mode, setMode] = createSignal<'buttons' | 'pad'>('buttons')
+  return (
+    <Sheet title="Controle" onClose={p.onClose}>
+      <div class="seg" role="group" aria-label="Modo do controle">
+        <button aria-pressed={String(mode() === 'buttons') as 'true' | 'false'} onClick={() => setMode('buttons')}>Botões</button>
+        <button aria-pressed={String(mode() === 'pad') as 'true' | 'false'} onClick={() => setMode('pad')}>Touchpad</button>
+      </div>
+      <Show when={mode() === 'buttons'} fallback={<Touchpad />}>
+        <DPad />
+      </Show>
+      <QuickKeys onKeyboard={p.onKeyboard} onSchedule={p.onSchedule} />
+      <MediaKeys />
+    </Sheet>
+  )
+}
+
+/** Digitar no projetor. */
+export function TextSheet(p: { onClose: () => void }) {
+  let input!: HTMLInputElement
+  const send = async (e: Event) => {
+    e.preventDefault()
+    const v = input.value
+    if (!v) return
+    try { await api.text(v); input.value = '' } catch { notify('Não deu para enviar o texto') }
+  }
+  return (
+    <Sheet title="Digitar no projetor" onClose={p.onClose}>
+      <form onSubmit={send} style={{ display: 'flex', gap: '8px' }}>
+        <input ref={input} autofocus placeholder="the boys" aria-label="Texto para o projetor" maxlength={500} style={{ flex: 1 }}
+          onKeyDown={(e) => { if (e.key === 'Escape') p.onClose() }} />
+        <button type="submit" class="primary" style={{ padding: '0 16px' }}>Enviar</button>
+      </form>
+      <div class="keys" style={{ 'grid-template-columns': 'repeat(2, minmax(0, 1fr))' }}>
+        <button aria-label="Apagar" onClick={() => press('del')}><Icon name="backspace" /></button>
+        <button aria-label="Confirmar" onClick={() => press('enter')}><Icon name="enter" /></button>
+      </div>
+      <p class="hint" style={{ margin: 0 }}>O texto vai para o campo selecionado no projetor (ex.: busca do Flow ou do Prime).</p>
+    </Sheet>
+  )
+}
+
+const actionInfo: { id: Action; label: string; icon: 'pause' | 'bulbOff' | 'power' }[] = [
+  { id: 'pause', label: 'Pausar o vídeo', icon: 'pause' },
+  { id: 'sleep', label: 'Apagar a luz', icon: 'bulbOff' },
+  { id: 'poweroff', label: 'Desligar o aparelho', icon: 'power' },
+]
+
+/** Programador: "daqui a X, fazer Y". */
+export function ScheduleSheet(p: { onClose: () => void }) {
+  const [actions, setActions] = createSignal<Action[]>(['pause', 'sleep'])
+  const [minutes, setMinutes] = createSignal(60)
+  const [custom, setCustom] = createSignal('')
+  const toggle = (a: Action) => setActions((s) => (s.includes(a) ? s.filter((x) => x !== a) : [...s, a]))
+  const mins = () => (custom() ? Number(custom()) : minutes())
+  const valid = () => actions().length > 0 && mins() >= 1 && mins() <= 1440
+  const at = () => new Date(Date.now() + clockSkew() + mins() * 60000)
+
+  const submit = async () => {
+    if (!valid()) return notify('Escolha ao menos uma ação e um tempo entre 1 e 1440 min')
+    try {
+      const job = await api.schedule(actions(), Math.round(mins() * 60))
+      setState((s) => (s ? { ...s, schedule: job } : s))
+      notify(`Programado para ${clock(new Date(job.at))}`)
+      p.onClose()
+    } catch { notify('Não deu para programar') }
+  }
+  const cancel = async () => {
+    await api.cancelSchedule().catch(() => {})
+    setState((s) => (s ? { ...s, schedule: null } : s))
+    notify('Programação cancelada')
+  }
+
+  return (
+    <Sheet title="Programar" onClose={p.onClose}>
+      <Show when={state()?.schedule}>
+        <div class="card" style={{ 'flex-direction': 'row', 'align-items': 'center' }}>
+          <Icon name="clock" />
+          <span style={{ flex: 1 }}>Ativo: faltam {countdown(scheduleRemaining() ?? 0)}</span>
+          <button class="danger" style={{ background: 'none' }} onClick={cancel}>Cancelar</button>
+        </div>
+      </Show>
+      <span class="hint">O que fazer</span>
+      <div class="opts">
+        <For each={actionInfo}>
+          {(a) => (
+            <button class={`opt ${actions().includes(a.id) ? 'on' : ''}`} aria-pressed={String(actions().includes(a.id)) as 'true' | 'false'} onClick={() => toggle(a.id)}>
+              <Icon name={a.icon} /> {a.label} <span class="tick"><Icon name="check" /></span>
+            </button>
+          )}
+        </For>
+      </div>
+      <Show when={actions().includes('poweroff')}>
+        <p class="hint" style={{ margin: 0 }}>Desligado, o painel não alcança o projetor. Para ligar de novo, use o botão do aparelho ou o controle.</p>
+      </Show>
+      <span class="hint">Quando</span>
+      <div class="grid3">
+        <For each={[15, 30, 60, 90, 120, 180]}>
+          {(m) => (
+            <button class={!custom() && minutes() === m ? 'on' : ''} onClick={() => { setCustom(''); setMinutes(m) }}>
+              {m < 60 ? `${m} min` : `${m / 60} h`.replace('.5', 'h30').replace(' hh', 'h')}
+            </button>
+          )}
+        </For>
+      </div>
+      <input type="number" min="1" max="1440" inputmode="numeric" placeholder="Outro tempo, em minutos" aria-label="Minutos personalizados"
+        value={custom()} onInput={(e) => setCustom(e.currentTarget.value)} />
+      <button class="primary" onClick={submit}>Programar para {clock(at())}</button>
+    </Sheet>
+  )
+}
+
+/** Atalhos de teclado (PC). */
+export function HelpSheet(p: { onClose: () => void }) {
+  const rows: [string, string][] = [
+    ['← ↑ → ↓', 'Navegar'], ['Enter', 'OK'], ['Esc / Backspace', 'Voltar'], ['H', 'Home'], ['M', 'Menu'],
+    ['Espaço', 'Pausar / continuar'], ['+ / −', 'Volume'], ['0', 'Mudo'], ['T', 'Digitar no projetor'], ['?', 'Esta ajuda'],
+  ]
+  return (
+    <Sheet title="Atalhos de teclado" onClose={p.onClose}>
+      <For each={rows}>{(r) => <div class="kv"><span class="kbd">{r[0]}</span><span class="muted">{r[1]}</span></div>}</For>
+    </Sheet>
+  )
+}

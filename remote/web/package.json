@@ -1,0 +1,26 @@
+{
+  "name": "hy300-painel",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "node scripts/clean.mjs && tsc -b && vite build",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@solidjs/web": "^2.0.5",
+    "@tabler/icons": "^3.61.0",
+    "solid-js": "^2.0.5"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@solidjs/vite-plugin": "^3.0.1",
+    "@types/node": "^26.6.12",
+    "typescript": "~7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}
