@@ -7,7 +7,7 @@
         <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>
         <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LEANBACK_LAUNCHER" /></intent>
     </queries>
-    <application android:label="The Exorcist Beam" android:allowBackup="false">
+    <application android:label="The Exorcist Beam" android:icon="@mipmap/ic_launcher" android:banner="@drawable/banner" android:allowBackup="false">
         <!-- Aberta pelo agente (am start, uid shell) para mostrar o QR de login. Exportada mas protegida
              por DUMP: o shell tem, apps de terceiros nao conseguem obter. Nao aparece no launcher. -->
         <activity android:name=".PairActivity" android:exported="true" android:permission="android.permission.DUMP" android:launchMode="singleTask"

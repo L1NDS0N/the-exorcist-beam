@@ -6,6 +6,7 @@ import { api } from './lib/api'
 import { notify, online, press, scheduleRemaining, setState, startPolling, state, toast } from './lib/store'
 import { Ambient } from './components/Ambient'
 import { Icon } from './components/Icon'
+import { Logo } from './components/Logo'
 import { Tiles } from './components/Tiles'
 import { RemoteBlock, type Handlers } from './components/Remote'
 import { ControlSheet, HelpSheet, ScheduleSheet, TextSheet } from './components/Sheets'
@@ -72,7 +73,7 @@ export default function App() {
       </Show>
       <div class="app">
         <header class="top">
-          <h1>The Exorcist Beam</h1>
+          <h1 class="brand-head"><Logo size={28} /> The Exorcist Beam</h1>
           <div style={{ display: 'flex', gap: '8px', 'align-items': 'center' }}>
             <Show when={scheduleRemaining() !== null}>
               <span class="pill lilac" data-testid="schedule-pill">

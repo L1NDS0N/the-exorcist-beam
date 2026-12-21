@@ -1,6 +1,7 @@
 import { For, Match, Show, Switch, createSignal } from 'solid-js'
 import { authApi, needsSetup, refreshMe, takePairSecret, type PairRef, type UserInfo } from '../lib/auth'
 import { Icon } from '../components/Icon'
+import { Logo } from '../components/Logo'
 
 type Step = 'start' | 'waiting' | 'choose' | 'setup' | 'password'
 
@@ -44,7 +45,9 @@ export function Login() {
   return (
     <div class="login">
       <div class="card login-card">
-        <h1 style={{ 'font-size': '22px' }}>The Exorcist Beam</h1>
+        <Logo size={132} animated />
+        <h1 class="brand-title">The Exorcist <span>Beam</span></h1>
+        <p class="muted tagline">Expulsando o malware do seu projetor</p>
         <Switch>
           <Match when={step() === 'start'}>
             <p class="muted">{needsSetup() ? 'Primeiro acesso: o QR vai aparecer no projetor para criar o administrador.' : 'Entre pelo QR na tela do projetor.'}</p>

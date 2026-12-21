@@ -180,3 +180,21 @@ h1, h2, h3 { font-weight: 500; margin: 0; }
 .spark polyline.l2 { stroke-dasharray: 3 2; opacity: .7; }
 .tile small { font-size: 11px; opacity: .8; }
 .tile b.cpu { font-weight: 500; }
+
+/* Marca */
+.brand-head { display: flex; align-items: center; gap: 8px; }
+.login-card .logo { display: block; margin: 0 auto 4px; }
+.brand-title { font-size: 24px; text-align: center; margin: 0; }
+.brand-title span { color: var(--lilac-bg); }
+.tagline { text-align: center; margin: 0 0 6px; font-size: 13px; }
+.logo.animated .beam { transform-origin: 26px 64px; animation: beam-on 4.5s ease-in-out infinite; }
+.logo.animated .lens circle:first-of-type { animation: lens 4.5s ease-in-out infinite; }
+.logo.animated .ghost { transform-box: fill-box; transform-origin: center; animation: ghost 4.5s ease-in-out infinite; }
+.logo.animated .spark path { transform-box: fill-box; transform-origin: center; animation: spark 4.5s ease-in-out infinite; }
+.logo.animated .spark path:last-child { animation-delay: .25s; }
+@keyframes beam-on { 0%, 12% { opacity: 0; transform: scaleX(.2) } 22% { opacity: 1; transform: scaleX(1) } 26% { opacity: .55 } 30%, 78% { opacity: 1; transform: scaleX(1) } 92%, 100% { opacity: 0; transform: scaleX(1) } }
+@keyframes lens { 0%, 12% { fill: #6e6a99 } 22%, 80% { fill: #CECBF6 } 100% { fill: #6e6a99 } }
+@keyframes ghost { 0%, 18% { opacity: 1; transform: translate(0, 0) rotate(0) } 24% { transform: translate(-2px, 0) rotate(-6deg) } 28% { transform: translate(2px, 0) rotate(6deg) } 32% { transform: translate(0, 0) rotate(0) }
+  70% { opacity: .9; transform: translate(10px, -26px) scale(.8) rotate(8deg) } 80%, 92% { opacity: 0; transform: translate(14px, -40px) scale(.5) } 100% { opacity: 1; transform: translate(0, 0) } }
+@keyframes spark { 0%, 30% { opacity: 0; transform: scale(.2) } 50% { opacity: 1; transform: scale(1.2) rotate(45deg) } 75%, 100% { opacity: 0; transform: scale(.2) rotate(90deg) } }
+@media (prefers-reduced-motion: reduce) { .logo.animated * { animation: none !important; } }
