@@ -44,7 +44,7 @@ export function Login() {
   return (
     <div class="login">
       <div class="card login-card">
-        <h1 style={{ 'font-size': '22px' }}>HY300</h1>
+        <h1 style={{ 'font-size': '22px' }}>The Exorcist Beam</h1>
         <Switch>
           <Match when={step() === 'start'}>
             <p class="muted">{needsSetup() ? 'Primeiro acesso: o QR vai aparecer no projetor para criar o administrador.' : 'Entre pelo QR na tela do projetor.'}</p>

@@ -178,7 +178,7 @@ func (c *Catalog) List(ctx context.Context) ([]App, error) {
 		case <-time.After(200 * time.Millisecond):
 		}
 	}
-	return c.list, errors.New("o app HY300 Painel nao respondeu (versao 0.3+ instalada?)")
+	return c.list, errors.New("o app The Exorcist Beam nao respondeu (versao 0.3+ instalada?)")
 }
 
 // Installed diz se o pacote esta na lista (para validar "abrir app").

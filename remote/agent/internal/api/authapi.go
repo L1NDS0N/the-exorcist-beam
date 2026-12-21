@@ -198,7 +198,7 @@ func (s *Server) pairStart(w http.ResponseWriter, r *http.Request) {
 		"--es", "qr", rows.String(), "--es", "code", p.Code,
 		"--es", "host", r.Host, "--ei", "ttl", "120")
 	if err != nil {
-		http.Error(w, "não deu para mostrar o QR no projetor (o app HY300 Painel está instalado?)", http.StatusBadGateway)
+		http.Error(w, "não deu para mostrar o QR no projetor (o app The Exorcist Beam está instalado?)", http.StatusBadGateway)
 		return
 	}
 	writeJSON(w, map[string]any{"expiresAt": p.Expires})

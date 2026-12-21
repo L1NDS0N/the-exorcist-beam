@@ -1,4 +1,4 @@
-# HY300 Painel (APK)
+# The Exorcist Beam (APK)
 
 App mínimo (~13 KB, sem dependências) que roda no projetor. Por enquanto só tem a tela de **pareamento**: o agente (`hy300d`) a abre com `am start` para mostrar o QR e o código de login (#10).
 

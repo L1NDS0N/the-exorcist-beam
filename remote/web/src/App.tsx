@@ -72,7 +72,7 @@ export default function App() {
       </Show>
       <div class="app">
         <header class="top">
-          <h1>HY300</h1>
+          <h1>The Exorcist Beam</h1>
           <div style={{ display: 'flex', gap: '8px', 'align-items': 'center' }}>
             <Show when={scheduleRemaining() !== null}>
               <span class="pill lilac" data-testid="schedule-pill">
