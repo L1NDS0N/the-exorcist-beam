@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/cast"
 	"io/fs"
 	"net/http"
 	"path"
@@ -20,8 +21,8 @@ import (
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/device"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/input"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/media"
-	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/mirror"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/metrics"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/mirror"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/preview"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/schedule"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/settings"
@@ -48,17 +49,18 @@ type Server struct {
 	TmpDir  string // onde gravar APKs antes do pm install
 	fcache  findCache
 	Push    *Push // notificacoes Web Push; nil = desligado
+	Cast    *cast.Caster
 	Usage   *apps.Usage
 	// TLS: servido por HTTPS (cookie Secure, link do QR em https)
 	TLS bool
 	// Resolucao da tela do projetor, para toques vindos do espelho.
 	ScreenW, ScreenH int
-	Sched   *schedule.Scheduler
-	Stats   *stats.Tracker
-	Web     fs.FS // painel compilado
-	Now     func() time.Time
-	Capture func(ctx context.Context) ([]byte, error) // saida crua do screencap
-	Debug   func() []string                          // so no modo simulado
+	Sched            *schedule.Scheduler
+	Stats            *stats.Tracker
+	Web              fs.FS // painel compilado
+	Now              func() time.Time
+	Capture          func(ctx context.Context) ([]byte, error) // saida crua do screencap
+	Debug            func() []string                           // so no modo simulado
 
 	// MinPreviewEvery protege o aparelho: prints mais frequentes reaproveitam o ultimo.
 	MinPreviewEvery time.Duration
@@ -108,6 +110,7 @@ func (s *Server) Handler() http.Handler {
 		m.HandleFunc("POST /api/store/install", s.storeInstall)
 	}
 	s.pushRoutes(m)
+	s.castRoutes(m)
 	m.HandleFunc("GET /api/exorcism", s.exorcismScan)
 	m.HandleFunc("POST /api/exorcism", s.exorcismApply)
 	m.HandleFunc("GET /api/settings", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, public(s.Config.Get())) })
@@ -236,7 +239,9 @@ func (s *Server) preview(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) key(w http.ResponseWriter, r *http.Request) {
-	var body struct{ Key string `json:"key"` }
+	var body struct {
+		Key string `json:"key"`
+	}
 	if !readJSON(w, r, &body) {
 		return
 	}
@@ -252,7 +257,9 @@ func (s *Server) key(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) text(w http.ResponseWriter, r *http.Request) {
-	var body struct{ Text string `json:"text"` }
+	var body struct {
+		Text string `json:"text"`
+	}
 	if !readJSON(w, r, &body) {
 		return
 	}

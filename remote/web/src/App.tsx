@@ -11,7 +11,7 @@ import { Tiles } from './components/Tiles'
 import { RemoteBlock, type Handlers } from './components/Remote'
 import { ControlSheet, HelpSheet, ScheduleSheet, TextSheet } from './components/Sheets'
 import { Home } from './pages/Home'
-import { Mirror } from './pages/Mirror'
+import { Screen } from './pages/Screen'
 import { Monitor } from './pages/Monitor'
 import { Apps } from './pages/Apps'
 import { Config } from './pages/Config'
@@ -60,7 +60,7 @@ export default function App() {
 
   const view = (): JSX.Element => {
     switch (page()) {
-      case 'mirror': return <Mirror />
+      case 'mirror': return <Screen />
       case 'monitor': return <Monitor />
       case 'apps': return <Apps />
       case 'config': return <Config />

@@ -228,3 +228,7 @@ h1, h2, h3 { font-weight: 500; margin: 0; }
 button.danger { background: #4a2228; color: #ffc9cf; }
 .store-hit { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.06); }
 .store-hit img { border-radius: 10px; }
+
+/* Enviar midia */
+.cast-btns { display: flex; justify-content: center; gap: 8px; }
+.cast-btns button { min-width: 48px; font-size: 18px; }
