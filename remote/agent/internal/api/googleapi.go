@@ -178,6 +178,7 @@ func (s *Server) googleRun(f *gflow, d gauth.Device, agent string) {
 			return
 		}
 	}
+	_ = s.Auth.SetPicture(name, id.Picture)
 	tok, err := s.Auth.SessionFor(name, agent)
 	if err != nil {
 		f.set(gError, err.Error())

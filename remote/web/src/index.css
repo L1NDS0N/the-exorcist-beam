@@ -228,3 +228,27 @@ h1, h2, h3 { font-weight: 500; margin: 0; }
 button.danger { background: #4a2228; color: #ffc9cf; }
 .store-hit { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.06); }
 .store-hit img { border-radius: 10px; }
+
+/* Quem está online e chat */
+.online { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; background: none; position: relative; font-size: 18px; }
+.online .muted { font-size: 12px; }
+.avatars { display: inline-flex; }
+.avatars .avatar + .avatar { margin-left: -8px; }
+.avatar { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; flex-shrink: 0; border-radius: 50%; overflow: hidden; font-size: 12px; font-weight: 600; box-shadow: 0 0 0 2px var(--bg); }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.avatar.amber { background: var(--amber-bg); color: var(--amber-fg); }
+.avatar.teal { background: var(--teal-bg); color: var(--teal-fg); }
+.avatar.pink { background: var(--pink-bg); color: var(--pink-fg); }
+.avatar.lilac { background: var(--lilac-bg); color: var(--lilac-fg); }
+.unread { position: absolute; top: -2px; right: -2px; min-width: 18px; padding: 1px 5px; border-radius: 999px; background: var(--pink-bg); color: var(--pink-fg); font-size: 11px; font-weight: 600; }
+.online-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+.online-list li { display: flex; align-items: center; gap: 8px; }
+.online-list .hint { margin-left: auto; }
+.chat-log { min-height: 120px; max-height: 38dvh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.msg { align-self: flex-start; max-width: 85%; display: flex; flex-direction: column; gap: 2px; }
+.msg.mine { align-self: flex-end; align-items: flex-end; }
+.msg .txt { background: var(--surface-2); border-radius: 12px; padding: 8px 12px; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg.mine .txt { background: var(--lilac-bg); color: var(--lilac-fg); }
+.msg.reaction .txt { background: none; font-size: 30px; padding: 0; line-height: 1.2; }
+.chat-react { display: flex; gap: 8px; }
+.chat-react button { flex: 1; min-height: 44px; font-size: 20px; }

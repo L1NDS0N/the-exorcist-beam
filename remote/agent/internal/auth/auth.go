@@ -59,6 +59,7 @@ type account struct {
 	Created time.Time `json:"created"`
 	Google  string    `json:"google,omitempty"` // sub da conta Google ligada (sem senha)
 	Email   string    `json:"email,omitempty"`
+	Picture string    `json:"picture,omitempty"` // foto do Google (so o endereco)
 }
 
 // Session e o que o cookie representa.

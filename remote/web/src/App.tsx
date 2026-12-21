@@ -10,6 +10,8 @@ import { Logo } from './components/Logo'
 import { Tiles } from './components/Tiles'
 import { RemoteBlock, type Handlers } from './components/Remote'
 import { ControlSheet, HelpSheet, ScheduleSheet, TextSheet } from './components/Sheets'
+import { ChatSheet, OnlineButton } from './components/Chat'
+import { startLive } from './lib/live'
 import { Home } from './pages/Home'
 import { Mirror } from './pages/Mirror'
 import { Monitor } from './pages/Monitor'
@@ -18,7 +20,7 @@ import { Config } from './pages/Config'
 import type { IconName } from './lib/icons'
 
 type Page = 'home' | 'mirror' | 'monitor' | 'apps' | 'config'
-type SheetName = 'control' | 'pad' | 'text' | 'schedule' | 'help' | null
+type SheetName = 'control' | 'pad' | 'text' | 'schedule' | 'help' | 'chat' | null
 const pages: { id: Page; label: string; icon: IconName }[] = [
   { id: 'home', label: 'Início', icon: 'home' },
   { id: 'mirror', label: 'Espelho', icon: 'cast' },
@@ -50,7 +52,8 @@ export default function App() {
     window.addEventListener('keydown', onKey)
   })
   const stop = startPolling()
-  onCleanup(() => { stop(); window.removeEventListener('keydown', onKey) })
+  const stopLive = startLive()
+  onCleanup(() => { stop(); stopLive(); window.removeEventListener('keydown', onKey) })
 
   const cancelSchedule = async () => {
     await api.cancelSchedule().catch(() => {})
@@ -87,6 +90,7 @@ export default function App() {
             <Show when={state() && !state()!.awake}>
               <span class="pill off"><Icon name="bulbOff" /> luz apagada</span>
             </Show>
+            <OnlineButton onClick={() => setSheet('chat')} />
           </div>
         </header>
 
@@ -131,6 +135,7 @@ export default function App() {
       </Show>
       <Show when={sheet() === 'text'}><TextSheet onClose={() => setSheet(null)} /></Show>
       <Show when={sheet() === 'schedule'}><ScheduleSheet onClose={() => setSheet(null)} /></Show>
+      <Show when={sheet() === 'chat'}><ChatSheet onClose={() => setSheet(null)} /></Show>
       <Show when={sheet() === 'help'}><HelpSheet onClose={() => setSheet(null)} /></Show>
       <Show when={toast()}><div class="toast" role="status">{toast()}</div></Show>
     </>
