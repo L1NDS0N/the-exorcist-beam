@@ -17,6 +17,7 @@ import (
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/device"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/input"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/media"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/mirror"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/metrics"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/preview"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/schedule"
@@ -31,6 +32,11 @@ type Server struct {
 	Runner  device.Runner
 	Input   *input.Injector
 	Auth    *auth.Store
+	Mirror  *mirror.Hub
+	// TLS: servido por HTTPS (cookie Secure, link do QR em https)
+	TLS bool
+	// Resolucao da tela do projetor, para toques vindos do espelho.
+	ScreenW, ScreenH int
 	Sched   *schedule.Scheduler
 	Stats   *stats.Tracker
 	Web     fs.FS // painel compilado
@@ -69,6 +75,10 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("GET /api/preview", s.preview)
 	m.HandleFunc("POST /api/input/key", s.key)
 	m.HandleFunc("POST /api/input/text", s.text)
+	m.HandleFunc("POST /api/input/tap", s.tap)
+	if s.Mirror != nil {
+		m.HandleFunc("GET /api/mirror", s.mirrorStream)
+	}
 	m.HandleFunc("GET /api/schedule", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, s.Sched.Get()) })
 	m.HandleFunc("POST /api/schedule", s.setSchedule)
 	m.HandleFunc("DELETE /api/schedule", func(w http.ResponseWriter, _ *http.Request) {

@@ -146,3 +146,9 @@ h1, h2, h3 { font-weight: 500; margin: 0; }
 .login-card { width: 100%; max-width: 380px; gap: 14px; }
 .login-card p { margin: 0; }
 .code { font-size: 28px; letter-spacing: 10px; text-align: center; font-family: ui-monospace, monospace; }
+
+/* Espelho */
+.mirror { position: relative; padding: 0; overflow: hidden; }
+.mirror canvas { display: block; width: 100%; aspect-ratio: 1024 / 600; background: #000; touch-action: none; cursor: pointer; }
+.mirror-status { position: absolute; left: 10px; top: 10px; background: rgba(0, 0, 0, .65); }
+.mirror-bar { display: flex; gap: 10px; align-items: center; }
