@@ -1,7 +1,7 @@
 import { Show, createSignal, onCleanup, onSettled } from 'solid-js'
 import { api } from '../lib/api'
 import { brandColors, extractPalette } from '../lib/palette'
-import { now, press, previewEvery, setPalette, state } from '../lib/store'
+import { now, press, previewEvery, refreshState, setPalette, setShotUrl, state } from '../lib/store'
 import { duration } from '../lib/format'
 import { Icon } from './Icon'
 
@@ -30,11 +30,13 @@ export function NowPlaying() {
     if (busy || document.visibilityState !== 'visible') return
     busy = true
     try {
-      const r = await api.preview(wantedWidth())
+      // "tocando agora" so e consultado junto com o print
+      const [r] = await Promise.all([api.preview(wantedWidth()), refreshState({ np: true })])
       const url = URL.createObjectURL(r.blob)
       const old = src()
       setSrc(url)
-      if (old) URL.revokeObjectURL(old)
+      setShotUrl(url)
+      if (old) setTimeout(() => URL.revokeObjectURL(old), 5000)
       setShotAt(Date.now())
       setBlack(r.black)
       const pkg = state()?.nowPlaying.package ?? ''
@@ -52,7 +54,7 @@ export function NowPlaying() {
     const every = previewEvery()
     if (every > 0 && Date.now() - shotAt() >= every * 1000) load()
   }, 1000)
-  onCleanup(() => { clearInterval(timer); const s = src(); if (s) URL.revokeObjectURL(s) })
+  onCleanup(() => clearInterval(timer)) // a URL fica viva: o Espelho reaproveita o ultimo print
 
   const np = () => state()?.nowPlaying
   const title = () => np()?.title || np()?.app || 'Projetor'

@@ -104,12 +104,17 @@ type stateResp struct {
 	ServerTime time.Time        `json:"serverTime"`
 }
 
+// state devolve so o que o painel pediu: ?stats=1 (sensores, RAM, CPU) e
+// ?np=1 (tocando agora, que roda dumpsys). Sem parametros: so o basico (barato).
 func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 	var st stateResp
-	st.Thermal, _ = metrics.ReadThermal(s.Sys)
-	st.Mem, _ = metrics.ReadMem(s.Proc)
-	st.CPU, _ = s.cpu.Sample(s.Proc)
-	st.UptimeSec, _ = metrics.ReadUptime(s.Proc)
+	q := r.URL.Query()
+	if q.Get("stats") == "1" {
+		st.Thermal, _ = metrics.ReadThermal(s.Sys)
+		st.Mem, _ = metrics.ReadMem(s.Proc)
+		st.CPU, _ = s.cpu.Sample(s.Proc)
+		st.UptimeSec, _ = metrics.ReadUptime(s.Proc)
+	}
 	s.mu.Lock()
 	st.Awake = s.awake
 	s.mu.Unlock()
@@ -122,11 +127,13 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 			st.Today = d
 		}
 	}
-	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
-	defer cancel()
-	win, _ := s.Runner.Run(ctx, "dumpsys", "window", "displays")
-	sess, _ := s.Runner.Run(ctx, "dumpsys", "media_session")
-	st.NowPlaying = media.Parse(string(win), string(sess))
+	if q.Get("np") == "1" {
+		ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+		defer cancel()
+		win, _ := s.Runner.Run(ctx, "dumpsys", "window", "displays")
+		sess, _ := s.Runner.Run(ctx, "dumpsys", "media_session")
+		st.NowPlaying = media.Parse(string(win), string(sess))
+	}
 	writeJSON(w, st)
 }
 

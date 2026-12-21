@@ -18,7 +18,9 @@ test.beforeEach(async ({ page }) => {
 
 test('mostra estado e tocando agora', async ({ page }) => {
   await expect(page.getByTestId('now-title')).toHaveText('Pôr do sol na praia')
-  await expect(page.getByTestId('tile-temp').first()).toContainText('84°')
+  await expect(page.getByTestId('tile-temp')).toHaveCount(0) // recolhido por padrao
+  await page.getByTestId('stats-toggle').locator('visible=true').first().click()
+  await expect(page.getByTestId('tile-temp').locator('visible=true').first()).toContainText('84°')
   await expect(page.getByRole('img', { name: /Tela do projetor/ })).toBeVisible()
 })
 
@@ -53,6 +55,8 @@ test('digitar texto envia para o projetor', async ({ page, isMobile }) => {
 test('monitor lista temperatura e apps', async ({ page, isMobile }) => {
   const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
   await nav.getByRole('button', { name: 'Monitor' }).click()
+  await expect(page.getByText('soc-thermal')).toHaveCount(0) // nada medido antes de abrir
+  await page.getByRole('main').getByTestId('stats-toggle').click()
   await expect(page.getByText('soc-thermal')).toBeVisible()
   await expect(page.getByText(/flow/i).first()).toBeVisible()
   void isMobile
@@ -87,4 +91,28 @@ test.describe('pc', () => {
     await page.keyboard.press('Escape')
     await expect(page.getByRole('dialog')).toBeHidden()
   })
+})
+
+test('estatisticas abertas valem para as outras telas e persistem', async ({ page }) => {
+  await page.getByTestId('stats-toggle').locator('visible=true').first().click()
+  await page.reload()
+  await expect(page.getByTestId('tile-temp').locator('visible=true').first()).toBeVisible()
+  const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
+  await nav.getByRole('button', { name: 'Monitor' }).click()
+  await expect(page.getByText('soc-thermal')).toBeVisible()
+})
+
+test('espelho so transmite depois do toque e para ao sair', async ({ page }) => {
+  const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
+  await nav.getByRole('button', { name: 'Espelho' }).click()
+  await expect(page.getByTestId('mirror-canvas')).toHaveCount(0)
+  const mirrorReqs: string[] = []
+  page.on('request', (r) => { if (r.url().includes('/api/mirror')) mirrorReqs.push(r.url()) })
+  await page.waitForTimeout(500)
+  expect(mirrorReqs).toHaveLength(0)
+  await page.getByTestId('mirror-start').click()
+  await expect(page.getByTestId('mirror-canvas')).toBeVisible()
+  await expect.poll(() => mirrorReqs.length).toBeGreaterThan(0)
+  await page.getByRole('button', { name: 'Parar' }).click()
+  await expect(page.getByTestId('mirror-start')).toBeVisible()
 })

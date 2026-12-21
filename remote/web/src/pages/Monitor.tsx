@@ -1,6 +1,7 @@
-import { For, createSignal, onCleanup, onSettled } from 'solid-js'
+import { For, Show, createSignal, onCleanup } from 'solid-js'
 import { api, type Day, type Proc } from '../lib/api'
-import { state } from '../lib/store'
+import { state, statsOpen } from '../lib/store'
+import { StatsToggle } from '../components/Tiles'
 import { duration } from '../lib/format'
 
 const Bar = (p: { pct: number; color: string }) => (
@@ -8,14 +9,23 @@ const Bar = (p: { pct: number; color: string }) => (
 )
 
 export function Monitor() {
+  return (
+    <Show when={statsOpen()} fallback={<div class="card"><h2>Monitor</h2><p class="hint" style={{ margin: 0 }}>Para deixar o projetor mais leve, nada é medido até você abrir.</p><StatsToggle /></div>}>
+      <StatsToggle />
+      <MonitorOpen />
+    </Show>
+  )
+}
+
+function MonitorOpen() {
   const [procs, setProcs] = createSignal<Proc[]>([])
   const [days, setDays] = createSignal<Day[]>([])
   const load = () => {
     api.procs().then((p) => setProcs(p)).catch(() => {})
     api.stats(7).then((d) => setDays(d)).catch(() => {})
   }
-  onSettled(() => load())
-  const t = window.setInterval(load, 5000)
+  load()
+  const t = window.setInterval(() => { if (document.visibilityState === 'visible') load() }, 5000)
   onCleanup(() => clearInterval(t))
 
   const mem = () => state()?.mem

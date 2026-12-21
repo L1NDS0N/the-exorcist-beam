@@ -1,6 +1,7 @@
 import { Show, createSignal, onCleanup } from 'solid-js'
 import { AnnexBReader, codecFromSps } from '../lib/h264'
-import { notify, press } from '../lib/store'
+import { notify, press, setShotUrl, shotUrl } from '../lib/store'
+import { api } from '../lib/api'
 import { NowPlaying } from '../components/NowPlaying'
 import { Icon } from '../components/Icon'
 
@@ -75,6 +76,8 @@ export function Mirror() {
   const stop = () => { abort?.abort(); abort = null; setLive(false); setFps(0); setKbps(0) }
   const goLive = () => { stopped = false; setStatus("conectando…"); setLive(true); setTimeout(start, 0) } // setTimeout: espera o canvas aparecer
   onCleanup(() => { stopped = true; abort?.abort() })
+  // sem print ainda (abriu direto no Espelho): busca um so, para o fundo congelado
+  if (!shotUrl()) api.preview(640).then((r) => setShotUrl(URL.createObjectURL(r.blob))).catch(() => {})
 
   const changeQ = (v: Q) => { setQ(v); localStorage.setItem('hy300.mirrorQ', v); if (live()) start() }
 
@@ -110,9 +113,11 @@ export function Mirror() {
     }>
       <Show when={live()} fallback={
         <>
-          <NowPlaying />
-          <button class="primary" onClick={goLive}><Icon name="cast" /> Ver ao vivo</button>
-          <p class="hint" style={{ margin: 0 }}>A transmissão só liga quando você pede e desliga ao sair desta aba (poupa o projetor).</p>
+          <button class="frozen" onClick={goLive} data-testid="mirror-start" aria-label="Ver a tela ao vivo">
+            <Show when={shotUrl()} fallback={<div class="shot" />}><img src={shotUrl()!} alt="" /></Show>
+            <span class="play"><Icon name="cast" /> Toque para ver ao vivo</span>
+          </button>
+          <p class="hint" style={{ margin: 0 }}>Nada é transmitido até você tocar. Ao sair desta aba, a transmissão para.</p>
         </>
       }>
       <section class="mirror glass">
