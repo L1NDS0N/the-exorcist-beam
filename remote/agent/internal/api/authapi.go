@@ -86,6 +86,7 @@ func (s *Server) guard(next http.Handler) http.Handler {
 			w.Write([]byte(`{"error":"login necessário"}`))
 			return
 		}
+		s.panelSeen.Store(s.Now().UnixMilli())
 		if strings.HasPrefix(p, "/api/users") && u.Role != auth.Admin {
 			http.Error(w, "só administradores", http.StatusForbidden)
 			return

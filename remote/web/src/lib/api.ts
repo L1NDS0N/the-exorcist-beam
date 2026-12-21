@@ -17,7 +17,11 @@ export type State = {
   nowPlaying: NowPlaying
   serverTime: string
 }
-export type Settings = { lightHistory: boolean }
+export type Settings = {
+  lightHistory: boolean
+  idle: { enabled: boolean; minutes: number; warnSeconds: number; keepIfPlaying: boolean; keepIfPanel: boolean }
+  thermal: { enabled: boolean; limitC: number; noReplySeconds: number; reAlertDeltaC: number; reAlertMinutes: number; dnd: boolean }
+}
 export type Proc = { pid: number; name: string; rssMB: number }
 
 async function req<T>(method: string, url: string, body?: unknown): Promise<T> {

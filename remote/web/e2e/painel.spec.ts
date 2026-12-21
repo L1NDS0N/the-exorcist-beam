@@ -128,3 +128,16 @@ test('admin liga o historico de luz em Config', async ({ page }) => {
   await box.click() // volta como estava
   await expect.poll(async () => (await (await page.request.get('/api/settings')).json()).lightHistory).toBe(before)
 })
+
+test('admin ajusta o timer de luz e a protecao termica', async ({ page }) => {
+  const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
+  await nav.getByRole('button', { name: 'Config' }).click()
+  const min = page.getByTestId('idle-minutes')
+  await expect(min).toHaveValue(/\d+/)
+  await min.fill('12')
+  await min.blur()
+  await expect.poll(async () => (await (await page.request.get('/api/settings')).json()).idle.minutes).toBe(12)
+  await min.fill('5')
+  await min.blur()
+  await expect.poll(async () => (await (await page.request.get('/api/settings')).json()).idle.minutes).toBe(5)
+})

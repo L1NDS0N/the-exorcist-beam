@@ -8,11 +8,50 @@ import (
 	"sync"
 )
 
+// Idle: apagar a luz quando ninguem esta usando (issue #13).
+type Idle struct {
+	Enabled       bool `json:"enabled"`
+	Minutes       int  `json:"minutes"`       // sem uso por este tempo -> aviso
+	WarnSeconds   int  `json:"warnSeconds"`   // aviso na tela antes de apagar
+	KeepIfPlaying bool `json:"keepIfPlaying"` // video/audio tocando conta como uso
+	KeepIfPanel   bool `json:"keepIfPanel"`   // alguem com o painel web aberto conta como uso
+}
+
+// Thermal: alerta de superaquecimento na tela (issue #13).
+type Thermal struct {
+	Enabled        bool    `json:"enabled"`
+	LimitC         float64 `json:"limitC"`
+	NoReplySeconds int     `json:"noReplySeconds"` // sem resposta -> apaga a luz
+	ReAlertDeltaC  float64 `json:"reAlertDeltaC"`  // avisa de novo se subir mais X graus (0 = nao)
+	ReAlertMinutes int     `json:"reAlertMinutes"` // avisa de novo depois de X min ainda quente (0 = nao)
+	DND            bool    `json:"dnd"`            // "nao perturbe novamente" marcado no aviso
+}
+
 // Values: tudo que muda o comportamento do agente em segundo plano.
 type Values struct {
 	// LightHistory: mede a luz acesa a cada 30 s para o historico por dia.
-	// Desligado (padrao), nada roda em segundo plano alem do relogio do programador.
-	LightHistory bool `json:"lightHistory"`
+	LightHistory bool    `json:"lightHistory"`
+	Idle         Idle    `json:"idle"`
+	Thermal      Thermal `json:"thermal"`
+}
+
+// Defaults: protecoes ligadas (pedido do usuario), historico desligado.
+func Defaults() Values {
+	return Values{
+		Idle:    Idle{Enabled: true, Minutes: 5, WarnSeconds: 30, KeepIfPlaying: true, KeepIfPanel: true},
+		Thermal: Thermal{Enabled: true, LimitC: 85, NoReplySeconds: 60, ReAlertDeltaC: 3},
+	}
+}
+
+// Validate corrige valores fora da faixa.
+func (v *Values) Validate() {
+	clamp := func(x, lo, hi int) int { return min(max(x, lo), hi) }
+	v.Idle.Minutes = clamp(v.Idle.Minutes, 1, 240)
+	v.Idle.WarnSeconds = clamp(v.Idle.WarnSeconds, 5, 300)
+	v.Thermal.NoReplySeconds = clamp(v.Thermal.NoReplySeconds, 10, 600)
+	v.Thermal.ReAlertMinutes = clamp(v.Thermal.ReAlertMinutes, 0, 600)
+	v.Thermal.LimitC = min(max(v.Thermal.LimitC, 50), 110)
+	v.Thermal.ReAlertDeltaC = min(max(v.Thermal.ReAlertDeltaC, 0), 20)
 }
 
 type Store struct {
@@ -23,7 +62,7 @@ type Store struct {
 }
 
 func New(path string) (*Store, error) {
-	s := &Store{path: path}
+	s := &Store{path: path, v: Defaults()}
 	if path == "" {
 		return s, nil
 	}
@@ -34,7 +73,9 @@ func New(path string) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
-	return s, json.Unmarshal(b, &s.v)
+	err = json.Unmarshal(b, &s.v) // campos ausentes ficam com o padrao
+	s.v.Validate()
+	return s, err
 }
 
 func (s *Store) Get() Values { s.mu.Lock(); defer s.mu.Unlock(); return s.v }
@@ -42,7 +83,15 @@ func (s *Store) Get() Values { s.mu.Lock(); defer s.mu.Unlock(); return s.v }
 // OnChange registra quem reage a mudancas (ex.: laco de observacao).
 func (s *Store) OnChange(f func(Values)) { s.mu.Lock(); s.subs = append(s.subs, f); s.mu.Unlock() }
 
+// Update aplica uma mudanca sobre o valor atual (evita sobrescrever campos de outros).
+func (s *Store) Update(f func(*Values)) error {
+	v := s.Get()
+	f(&v)
+	return s.Set(v)
+}
+
 func (s *Store) Set(v Values) error {
+	v.Validate()
 	s.mu.Lock()
 	s.v = v
 	subs := append([]func(Values){}, s.subs...)
