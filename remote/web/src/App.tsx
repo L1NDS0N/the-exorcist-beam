@@ -13,17 +13,17 @@ import { ControlSheet, HelpSheet, ScheduleSheet, TextSheet } from './components/
 import { Home } from './pages/Home'
 import { Mirror } from './pages/Mirror'
 import { Monitor } from './pages/Monitor'
-import { Exorcism } from './pages/Exorcism'
+import { Apps } from './pages/Apps'
 import { Config } from './pages/Config'
 import type { IconName } from './lib/icons'
 
-type Page = 'home' | 'mirror' | 'monitor' | 'exorcism' | 'config'
+type Page = 'home' | 'mirror' | 'monitor' | 'apps' | 'config'
 type SheetName = 'control' | 'pad' | 'text' | 'schedule' | 'help' | null
 const pages: { id: Page; label: string; icon: IconName }[] = [
   { id: 'home', label: 'Início', icon: 'home' },
   { id: 'mirror', label: 'Espelho', icon: 'cast' },
   { id: 'monitor', label: 'Monitor', icon: 'activity' },
-  { id: 'exorcism', label: 'Exorcismo', icon: 'ghost' },
+  { id: 'apps', label: 'Apps', icon: 'apps' },
   { id: 'config', label: 'Config', icon: 'settings' },
 ]
 
@@ -62,7 +62,7 @@ export default function App() {
     switch (page()) {
       case 'mirror': return <Mirror />
       case 'monitor': return <Monitor />
-      case 'exorcism': return <Exorcism />
+      case 'apps': return <Apps />
       case 'config': return <Config />
       default: return <Home on={on} />
     }

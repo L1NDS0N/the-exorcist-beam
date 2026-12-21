@@ -215,3 +215,16 @@ h1, h2, h3 { font-weight: 500; margin: 0; }
 .exo-item input { margin-top: 4px; width: 18px; height: 18px; }
 .exo-off { color: #9be29b; width: 18px; text-align: center; }
 .exo-go { width: 100%; padding: 14px; font-size: 16px; }
+
+/* Apps: gerenciar e loja */
+.app-list { gap: 0; }
+.app-line { border-top: 1px solid rgba(255,255,255,.06); }
+.app-line:first-child { border-top: 0; }
+.app-head { width: 100%; display: flex; align-items: center; gap: 10px; background: none; padding: 8px 2px; }
+.app-head img { border-radius: 8px; }
+.app-actions { padding: 4px 2px 10px 44px; display: flex; flex-direction: column; gap: 6px; }
+.app-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.app-btns button { padding: 6px 10px; font-size: 13px; }
+button.danger { background: #4a2228; color: #ffc9cf; }
+.store-hit { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.06); }
+.store-hit img { border-radius: 10px; }

@@ -181,6 +181,13 @@ func (c *Catalog) List(ctx context.Context) ([]App, error) {
 	return c.list, errors.New("o app The Exorcist Beam nao respondeu (versao 0.3+ instalada?)")
 }
 
+// Invalidate forca reler a lista na proxima consulta (apos instalar/desinstalar).
+func (c *Catalog) Invalidate() {
+	c.mu.Lock()
+	c.list = nil
+	c.mu.Unlock()
+}
+
 // Installed diz se o pacote esta na lista (para validar "abrir app").
 func (c *Catalog) Installed(ctx context.Context, pkg string) bool {
 	l, _ := c.List(ctx)

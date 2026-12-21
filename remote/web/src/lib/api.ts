@@ -40,6 +40,9 @@ export type CertStatus = { domain?: string; active: boolean; notAfter?: string; 
 
 export type Threat = { package: string; name: string; kind: 'malware' | 'vendor' | 'optional'; why: string; default: boolean; installed: boolean; active: boolean }
 
+export type ManagedApp = { package: string; label: string; system: boolean; enabled: boolean; locked: boolean }
+export type StoreHit = { package: string; name: string; summary: string; icon: string }
+
 export type AppInfo = { package: string; label: string; score: number }
 
 export const api = {
@@ -47,6 +50,15 @@ export const api = {
   renewCert: () => req<void>('POST', '/api/cert/renew'),
   exorcism: () => req<Threat[]>('GET', '/api/exorcism'),
   exorcise: (packages: string[], disable: boolean) => req<{ failed: string[]; status: Threat[] }>('POST', '/api/exorcism', { packages, disable }),
+  manageApps: () => req<ManagedApp[]>('GET', '/api/apps/manage'),
+  appVersion: (pkg: string) => req<{ version: string }>('GET', `/api/apps/${encodeURIComponent(pkg)}/version`),
+  appDo: (pkg: string, action: string, system: boolean) => req<void>('POST', `/api/apps/${encodeURIComponent(pkg)}/do`, { action, system }),
+  async uploadApk(f: File) {
+    const r = await fetch('/api/apps/upload', { method: 'POST', body: f, headers: { 'Content-Type': 'application/vnd.android.package-archive' } })
+    if (!r.ok) throw new Error((await r.text()).trim() || `HTTP ${r.status}`)
+  },
+  storeSearch: (q: string) => req<StoreHit[]>('GET', `/api/store/search?q=${encodeURIComponent(q)}`),
+  storeInstall: (pkg: string) => req<{ version: string }>('POST', '/api/store/install', { package: pkg }),
   apps: () => req<AppInfo[]>('GET', '/api/apps'),
   openApp: (pkg: string) => req<void>('POST', `/api/apps/${encodeURIComponent(pkg)}/open`),
   action: (name: string) => req<void>('POST', '/api/action', { name }),

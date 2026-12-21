@@ -199,7 +199,8 @@ test('espelho: toggle de toque/mouse liga e desliga os cliques na tela', async (
 test('exorcismo: detecta malware conhecido e desativa so os escolhidos', async ({ page }) => {
   page.on('dialog', (d) => d.accept())
   const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
-  await nav.getByRole('button', { name: 'Exorcismo' }).click()
+  await nav.getByRole('button', { name: 'Apps' }).click()
+  await page.getByRole('button', { name: 'Exorcismo' }).click()
   await expect(page.getByTestId('exo-summary')).toContainText('3') // adups, fungo, systemadplayer (toofifi ja desativado)
   await expect(page.getByRole('checkbox', { name: 'Google Play Services' })).not.toBeChecked() // opcional: desmarcado
   await expect(page.getByRole('checkbox', { name: 'Adups FOTA' })).toBeChecked()
@@ -208,4 +209,28 @@ test('exorcismo: detecta malware conhecido e desativa so os escolhidos', async (
     const c: string[] = await (await page.request.get('/api/debug/calls')).json()
     return [...new Set(c.filter((x) => x.startsWith('pm disable-user')).map((x) => x.split(' ').pop()))].sort().join(',')
   }).toBe('com.adups.fota,com.android.fungo,com.xintu.systemadplayer')
+})
+
+test('apps: gerenciar (limpar cache, desinstalar) e instalar do F-Droid', async ({ page }) => {
+  page.on('dialog', (d) => d.accept())
+  const calls = async () => (await (await page.request.get('/api/debug/calls')).json()) as string[]
+  const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
+  await nav.getByRole('button', { name: 'Apps' }).click()
+  await page.getByRole('button', { name: 'Instalados' }).click()
+  await page.getByTestId('managed-app').filter({ hasText: 'org.fdroid.fdroid' }).getByRole('button').first().click()
+  await page.getByRole('button', { name: 'Limpar cache' }).click()
+  await expect.poll(async () => (await calls()).includes('cmd package clear --cache-only org.fdroid.fdroid')).toBe(true)
+  await page.getByRole('button', { name: 'Desinstalar' }).click()
+  await expect.poll(async () => (await calls()).includes('pm uninstall org.fdroid.fdroid')).toBe(true)
+  // o proprio painel e protegido: sem botao de desinstalar
+  await page.getByTestId('managed-app').filter({ hasText: 'io.hy300.painel' }).getByRole('button').first().click()
+  await expect(page.getByTestId('managed-app').filter({ hasText: 'io.hy300.painel' }).getByRole('button', { name: 'Desinstalar' })).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Loja F-Droid' }).click()
+  await page.getByTestId('store-q').fill('newpipe')
+  await page.getByTestId('store-q').press('Enter')
+  await expect(page.getByTestId('store-hit').first()).toContainText('NewPipe')
+  await page.getByTestId('store-hit').first().getByRole('button', { name: 'Instalar' }).click()
+  await expect.poll(async () => (await calls()).some((c) => c.startsWith('pm install -r /data/local/tmp/fdroid-org.schabi.newpipe'))).toBe(true)
+  await page.evaluate(() => localStorage.removeItem('hy300.appsTab'))
 })

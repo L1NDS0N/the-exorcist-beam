@@ -44,6 +44,9 @@ type Server struct {
 	Ask     Asker        // confirmacao na tela do projetor
 	HTTP    *http.Client // saida para a internet (foto do Google)
 	gflows  googleFlows
+	Store   Store  // loja F-Droid; nil = desligada
+	TmpDir  string // onde gravar APKs antes do pm install
+	fcache  findCache
 	Usage   *apps.Usage
 	// TLS: servido por HTTPS (cookie Secure, link do QR em https)
 	TLS bool
@@ -95,6 +98,14 @@ func (s *Server) Handler() http.Handler {
 		m.HandleFunc("POST /api/apps/{pkg}/open", s.openApp)
 	}
 	m.HandleFunc("POST /api/action", s.action)
+	m.HandleFunc("GET /api/apps/manage", s.manageList)
+	m.HandleFunc("GET /api/apps/{pkg}/version", s.appVersion)
+	m.HandleFunc("POST /api/apps/{pkg}/do", s.appDo)
+	m.HandleFunc("POST /api/apps/upload", s.appUpload)
+	if s.Store != nil {
+		m.HandleFunc("GET /api/store/search", s.storeFind)
+		m.HandleFunc("POST /api/store/install", s.storeInstall)
+	}
 	m.HandleFunc("GET /api/exorcism", s.exorcismScan)
 	m.HandleFunc("POST /api/exorcism", s.exorcismApply)
 	m.HandleFunc("GET /api/settings", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, public(s.Config.Get())) })
