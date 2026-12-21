@@ -26,22 +26,34 @@ export function Mirror() {
     const ctx = canvas.getContext('2d')!
     let frames = 0, bytes = 0, configured = '', ts = 0, waitingKey = true
     const tick = setInterval(() => { setFps(frames); setKbps(Math.round((bytes * 8) / 1000)); frames = 0; bytes = 0 }, 1000)
-    const dec = new VideoDecoder({
+    let hw: HardwareAcceleration = 'prefer-hardware'
+    let errors = 0
+    // o decodificador fecha sozinho quando da erro: recria, espera o proximo quadro-chave e,
+    // se o hardware falhar, tenta por software
+    const make = () => new VideoDecoder({
       output: (f) => {
         if (canvas.width !== f.displayWidth) { canvas.width = f.displayWidth; canvas.height = f.displayHeight }
         ctx.drawImage(f, 0, 0)
         f.close()
         frames++
+        errors = 0
       },
-      error: (e) => setStatus(`erro no decodificador: ${e.message}`),
+      error: (e) => {
+        errors++
+        if (hw === 'prefer-hardware') hw = 'no-preference'
+        setStatus(errors > 3 ? `erro no decodificador: ${e.message}` : '')
+        configured = ''; waitingKey = true
+      },
     })
+    let dec = make()
     const reader = new AnnexBReader()
     let idle: number | undefined
     const feed = (fr: { data: Uint8Array; key: boolean }) => {
+      if (dec.state === 'closed') { dec = make(); configured = ''; waitingKey = true }
       if (fr.key && reader.sps) {
         const codec = codecFromSps(reader.sps)
         if (codec !== configured) {
-          dec.configure({ codec, optimizeForLatency: true, hardwareAcceleration: 'prefer-hardware' })
+          dec.configure({ codec, optimizeForLatency: true, hardwareAcceleration: hw })
           configured = codec
         }
         waitingKey = false
