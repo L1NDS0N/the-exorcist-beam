@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="start_desc">Só inicia o servidor do The Exorcist Beam quando o projetor liga. Não lê a tela nem eventos.</string>
+</resources>

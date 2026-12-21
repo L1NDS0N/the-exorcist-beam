@@ -158,6 +158,10 @@ func main() {
 			log.Printf("servidor de midia local: %v", err)
 		}
 	}()
+	if !*fake {
+		keepAwake()
+		go ensureBootTrigger(runner)
+	}
 	go protect(srv, runner)
 	srv.TLS = *useTLS == "on" || (*useTLS == "auto" && !*fake)
 	ln, err := net.Listen("tcp", *addr)
@@ -426,4 +430,40 @@ func (fakeStore) Find(_ context.Context, q string) ([]appmgr.Hit, error) {
 func (fakeStore) Install(ctx context.Context, run appmgr.Runner, _, pkg string) (string, error) {
 	_, err := run(ctx, "pm", "install", "-r", "/data/local/tmp/fdroid-"+pkg+".apk")
 	return "0.29.3", err
+}
+
+// keepAwake impede a suspensao profunda do kernel. Neste firmware (RK3326) o aparelho as vezes
+// nao volta da suspensao: Wi-Fi some, o controle e o botao nao acordam e so tirando da tomada.
+// Com o wakelock, "apagar a luz" so desliga a tela/lampada; o sistema e a rede seguem no ar.
+// Precisa de root (o APK sobe o agente como root); sem root apenas avisa no log.
+func keepAwake() {
+	if err := os.WriteFile("/sys/power/wake_lock", []byte("hy300d"), 0); err != nil {
+		log.Printf("wakelock indisponivel (%v): apagar a luz pode suspender o aparelho", err)
+		return
+	}
+	log.Printf("wakelock ativo: apagar a luz nao suspende o sistema")
+}
+
+// ensureBootTrigger liga o servico de acessibilidade do APK que sobe o agente no boot
+// (o firmware descarta o BOOT_COMPLETED para apps de terceiros). Preserva outros servicos ligados.
+func ensureBootTrigger(r device.Runner) {
+	const svc = "io.hy300.painel/.StartService"
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	if out, _ := r.Run(ctx, "pm", "path", "io.hy300.painel"); !strings.Contains(string(out), "package:") {
+		return
+	}
+	cur, _ := r.Run(ctx, "settings", "get", "secure", "enabled_accessibility_services")
+	v := strings.TrimSpace(string(cur))
+	if strings.Contains(v, svc) {
+		return
+	}
+	if v == "" || v == "null" {
+		v = svc
+	} else {
+		v += ":" + svc
+	}
+	r.Run(ctx, "settings", "put", "secure", "enabled_accessibility_services", v)
+	r.Run(ctx, "settings", "put", "secure", "accessibility_enabled", "1")
+	log.Printf("gatilho de boot ligado (%s)", svc)
 }
