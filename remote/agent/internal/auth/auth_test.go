@@ -121,3 +121,32 @@ func TestUltimoAdminEPersistencia(t *testing.T) {
 		t.Fatal("nome invalido aceito")
 	}
 }
+
+func TestContaGoogleSemSenha(t *testing.T) {
+	s, _ := New(filepath.Join(t.TempDir(), "u.json"), time.Now)
+	n, err := s.AddGoogle("sub1", "Ana.Silva+x@gmail.com", "Ana")
+	if err != nil || n != "ana.silvax" {
+		t.Fatal(n, err)
+	}
+	if u := s.Users(); u[0].Role != Admin || u[0].Email != "Ana.Silva+x@gmail.com" {
+		t.Fatal("primeiro usuario deveria ser admin", u)
+	}
+	if _, err := s.Login(n, "", ""); err == nil {
+		t.Fatal("conta Google nao deveria entrar com senha vazia")
+	}
+	n2, _ := s.AddGoogle("sub2", "ana.silvax@outro.com", "Ana 2")
+	if n2 != "ana.silvax2" {
+		t.Fatal(n2)
+	}
+	if got, ok := s.GoogleUser("sub2"); !ok || got != n2 {
+		t.Fatal("ligacao")
+	}
+	s.BlockGoogle("sub3", "mal@x.com")
+	s2, _ := New(s.path, time.Now)
+	if !s2.GoogleBlocked("sub3") || s2.GoogleBlocked("sub1") {
+		t.Fatal("bloqueio nao persistiu")
+	}
+	if tok, err := s2.SessionFor(n, "ua"); err != nil || tok == "" {
+		t.Fatal(err)
+	}
+}

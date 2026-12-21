@@ -5,6 +5,6 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   plugins: [solid()],
   build: { outDir: '../agent/internal/webui/dist', emptyOutDir: false, target: 'es2022' },
-  server: { proxy: { '/api': 'http://localhost:8300' } },
+  server: { proxy: { '/api': { target: 'http://localhost:8300', ws: true } } },
   test: { include: ['src/**/*.test.ts'] },
 })

@@ -1,7 +1,13 @@
 package device
 
 import (
+	"bytes"
+	"context"
 	"encoding/binary"
+	"fmt"
+	"image"
+	"image/png"
+	"strings"
 	"testing/fstest"
 	"time"
 )
@@ -36,6 +42,10 @@ func SimFake() *Fake {
 		"dumpsys window": []byte("  mCurrentFocus=Window{13d203f u0 io.github.aedev.flow/io.github.aedev.flow.MainActivity}\n"),
 		"dumpsys media_session": []byte("    package=io.github.aedev.flow\n      state=PlaybackState {state=3, position=1}\n      metadata: size=3, description=Pôr do sol na praia, Canal, null\n"),
 		"dumpsys power": []byte("  mWakefulness=Awake\n"),
+		"pm list packages -3": []byte("package:org.fdroid.fdroid\npackage:io.github.aedev.flow\npackage:com.amazon.amazonvideo.livingroom\npackage:io.hy300.painel\n"),
+		"pm install":          []byte("Success\n"),
+		"pm list packages -d": []byte("package:com.android.toofifi\n"),
+		"pm list packages":    []byte("package:com.adups.fota\npackage:com.android.fungo\npackage:com.android.toofifi\npackage:com.xintu.systemadplayer\npackage:com.google.android.gms\npackage:com.google.android.gsf\npackage:io.github.aedev.flow\n"),
 	}}
 }
 
@@ -64,4 +74,30 @@ func SimScreencap(now time.Time) []byte {
 		}
 	}
 	return b
+}
+
+// SimApps imita o APK exportando a lista de apps (com icones coloridos) no modo simulado.
+func SimApps(_ context.Context, name string, args ...string) ([]byte, error) {
+	if name != "cat" || len(args) == 0 {
+		return nil, nil
+	}
+	f := args[0]
+	if strings.HasSuffix(f, "/apps.json") {
+		return []byte(fmt.Sprintf(`{"generated":%d,"apps":[`+
+			`{"package":"io.github.aedev.flow","label":"Flow"},`+
+			`{"package":"com.amazon.amazonvideo.livingroom","label":"Prime Video"},`+
+			`{"package":"org.fdroid.fdroid","label":"F-Droid"},`+
+			`{"package":"com.spocky.projengmenu","label":"Projectivy Launcher"}]}`, time.Now().UnixMilli())), nil
+	}
+	if strings.HasSuffix(f, ".png") {
+		img := image.NewRGBA(image.Rect(0, 0, 48, 48))
+		h := byte(len(f) * 37)
+		for i := 0; i < len(img.Pix); i += 4 {
+			img.Pix[i], img.Pix[i+1], img.Pix[i+2], img.Pix[i+3] = h, 120, 255-h, 255
+		}
+		var b bytes.Buffer
+		_ = png.Encode(&b, img)
+		return b.Bytes(), nil
+	}
+	return nil, nil
 }

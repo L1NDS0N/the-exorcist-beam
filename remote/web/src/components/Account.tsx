@@ -1,6 +1,7 @@
 import { For, Show, createSignal, onSettled } from 'solid-js'
 import { authApi, me, refreshMe, setMe, type Role, type UserInfo } from '../lib/auth'
 import { notify } from '../lib/store'
+import { OnlineList } from './Chat'
 
 /** Conta atual (sair, trocar senha) e, para admin, gerencia de usuarios. */
 export function Account() {
@@ -25,6 +26,10 @@ export function Account() {
           <button type="submit" style={{ padding: '10px' }}>Trocar senha</button>
         </form>
         <button class="danger" style={{ padding: '10px' }} onClick={async () => { await authApi.logout().catch(() => {}); setMe(null); refreshMe() }}>Sair</button>
+      </section>
+      <section class="card">
+        <h2>Online agora</h2>
+        <OnlineList />
       </section>
       <Show when={me()?.role === 'admin'}>
         <section class="card">

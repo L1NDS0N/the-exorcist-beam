@@ -2,8 +2,12 @@ import { For, Show, createSignal } from 'solid-js'
 import { api, type Settings } from '../lib/api'
 import { me } from '../lib/auth'
 import { notify } from '../lib/store'
+import { ShortcutsConfig } from '../components/ShortcutsConfig'
+import { PwaConfig } from '../components/PwaConfig'
+import { SecureAddress } from '../components/SecureAddress'
 import { Protection } from '../components/Protection'
 import { Account } from '../components/Account'
+import { AssistantSettings } from '../components/AssistantSettings'
 import { ambientOn, previewEvery, setAmbientOn, setPreviewEvery } from '../lib/store'
 
 const intervals: [number, string][] = [[0, 'Desligado'], [15, '15 s'], [30, '30 s'], [60, '1 min (padrão)'], [120, '2 min'], [300, '5 min']]
@@ -16,7 +20,10 @@ export function Config() {
   }
   return (
     <>
+      <ShortcutsConfig />
       <Show when={cfg()}>{(c) => <Protection cfg={c()} admin={me()?.role === 'admin'} save={save} />}</Show>
+      <PwaConfig />
+      <Show when={cfg()}>{(c) => <SecureAddress cfg={c()} admin={me()?.role === 'admin'} save={save} />}</Show>
       <section class="card">
         <h2>Projetor</h2>
         <label class="switch">
@@ -45,9 +52,10 @@ export function Config() {
         </label>
       </section>
       <Account />
+      <Show when={me()?.role === 'admin'}><AssistantSettings /></Show>
       <section class="card">
         <h2>Em breve</h2>
-        <p class="hint" style={{ margin: 0 }}>Mídia (#18), chat (#21), espelhamento (#5) e loja F-Droid (#17).</p>
+        <p class="hint" style={{ margin: 0 }}>Mídia (#18), espelhamento (#5) e loja F-Droid (#17).</p>
       </section>
     </>
   )

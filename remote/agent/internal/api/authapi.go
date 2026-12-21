@@ -70,7 +70,7 @@ func (s *Server) guard(next http.Handler) http.Handler {
 				}
 			}
 		}
-		if !strings.HasPrefix(p, "/api/") || p == "/api/health" || strings.HasPrefix(p, "/api/auth/") || strings.HasPrefix(p, "/api/debug/") {
+		if !strings.HasPrefix(p, "/api/") || p == "/api/health" || strings.HasPrefix(p, "/api/auth/") || strings.HasPrefix(p, "/api/debug/") || strings.HasPrefix(p, guestPrefix) {
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -87,6 +87,10 @@ func (s *Server) guard(next http.Handler) http.Handler {
 			return
 		}
 		s.panelSeen.Store(s.Now().UnixMilli())
+		if s.Cert != nil {
+			d := s.Config.Get().DuckDNS
+			s.Cert.Kick(d.Domain, d.Token, false)
+		}
 		if strings.HasPrefix(p, "/api/users") && u.Role != auth.Admin {
 			http.Error(w, "só administradores", http.StatusForbidden)
 			return
@@ -102,6 +106,10 @@ func (s *Server) authRoutes(m *http.ServeMux) {
 	m.HandleFunc("POST /api/auth/pair/start", s.pairStart)
 	m.HandleFunc("POST /api/auth/pair/users", s.pairUsers)
 	m.HandleFunc("POST /api/auth/pair/claim", s.pairClaim)
+	if s.Google != nil && s.Ask != nil {
+		m.HandleFunc("POST /api/auth/google/start", s.googleStart)
+		m.HandleFunc("GET /api/auth/google/{id}", s.googleStatus)
+	}
 	m.HandleFunc("GET /api/users", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, s.Auth.Users()) })
 	m.HandleFunc("POST /api/users", s.addUser)
 	m.HandleFunc("PATCH /api/users/{name}", s.updateUser)
@@ -123,7 +131,7 @@ func (s *Server) me(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusUnauthorized)
-	writeJSONBody(w, map[string]any{"setup": s.Auth.NeedsSetup(), "pairing": s.Auth.PairingActive()})
+	writeJSONBody(w, map[string]any{"setup": s.Auth.NeedsSetup(), "pairing": s.Auth.PairingActive(), "google": s.Google != nil && s.Ask != nil})
 }
 
 func (s *Server) login(w http.ResponseWriter, r *http.Request) {
@@ -198,7 +206,7 @@ func (s *Server) pairStart(w http.ResponseWriter, r *http.Request) {
 		"--es", "qr", rows.String(), "--es", "code", p.Code,
 		"--es", "host", r.Host, "--ei", "ttl", "120")
 	if err != nil {
-		http.Error(w, "não deu para mostrar o QR no projetor (o app HY300 Painel está instalado?)", http.StatusBadGateway)
+		http.Error(w, "não deu para mostrar o QR no projetor (o app The Exorcist Beam está instalado?)", http.StatusBadGateway)
 		return
 	}
 	writeJSON(w, map[string]any{"expiresAt": p.Expires})

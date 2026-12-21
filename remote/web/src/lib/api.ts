@@ -1,5 +1,6 @@
 import type { RemoteKey } from './keymap'
 import { refreshMe, setMe } from './auth'
+import type { ToolDef, ToolResult } from './assistant'
 
 export type Zone = { name: string; celsius: number }
 export type Day = { date: string; onSec: number; lightSec: number }
@@ -20,11 +21,12 @@ export type State = {
 export type Settings = {
   lightHistory: boolean
   idle: { enabled: boolean; minutes: number; warnSeconds: number; keepIfPlaying: boolean; keepIfPanel: boolean }
+  duckdns: { domain: string; token?: string; hasToken: boolean }
   thermal: { enabled: boolean; limitC: number; noReplySeconds: number; reAlertDeltaC: number; reAlertMinutes: number; dnd: boolean }
 }
 export type Proc = { pid: number; name: string; rssMB: number }
 
-async function req<T>(method: string, url: string, body?: unknown): Promise<T> {
+export async function req<T>(method: string, url: string, body?: unknown): Promise<T> {
   const r = await fetch(url, {
     method,
     headers: body ? { 'Content-Type': 'application/json' } : undefined,
@@ -35,7 +37,47 @@ async function req<T>(method: string, url: string, body?: unknown): Promise<T> {
   return (r.status === 204 ? undefined : await r.json()) as T
 }
 
+export type CertStatus = { domain?: string; active: boolean; notAfter?: string; ip?: string; lastError?: string; busy: boolean }
+
+export type Threat = { package: string; name: string; kind: 'malware' | 'vendor' | 'optional'; why: string; default: boolean; installed: boolean; active: boolean }
+
+export type ManagedApp = { package: string; label: string; system: boolean; enabled: boolean; locked: boolean }
+export type StoreHit = { package: string; name: string; summary: string; icon: string }
+
+export type CastItem = { id: string; name: string; kind: 'video' | 'audio' | 'image' }
+export type PlayerStatus = { title: string; kind: string; playing: boolean; position: number; duration: number; speed: number; boost: number; eq: number; presets: string[] }
+export type CastState = { queue: CastItem[]; current: number; status: PlayerStatus | null }
+
+export type AppInfo = { package: string; label: string; score: number }
+
 export const api = {
+  assistantTools: () => req<ToolDef[]>('GET', '/api/assistant/tools'),
+  assistantTool: (name: string, args: unknown) => req<ToolResult>('POST', '/api/assistant/tool', { name, args }),
+  cert: () => req<CertStatus>('GET', '/api/cert'),
+  renewCert: () => req<void>('POST', '/api/cert/renew'),
+  exorcism: () => req<Threat[]>('GET', '/api/exorcism'),
+  exorcise: (packages: string[], disable: boolean) => req<{ failed: string[]; status: Threat[] }>('POST', '/api/exorcism', { packages, disable }),
+  manageApps: () => req<ManagedApp[]>('GET', '/api/apps/manage'),
+  appVersion: (pkg: string) => req<{ version: string }>('GET', `/api/apps/${encodeURIComponent(pkg)}/version`),
+  appDo: (pkg: string, action: string, system: boolean) => req<void>('POST', `/api/apps/${encodeURIComponent(pkg)}/do`, { action, system }),
+  async uploadApk(f: File) {
+    const r = await fetch('/api/apps/upload', { method: 'POST', body: f, headers: { 'Content-Type': 'application/vnd.android.package-archive' } })
+    if (!r.ok) throw new Error((await r.text()).trim() || `HTTP ${r.status}`)
+  },
+  storeSearch: (q: string) => req<StoreHit[]>('GET', `/api/store/search?q=${encodeURIComponent(q)}`),
+  storeInstall: (pkg: string) => req<{ version: string }>('POST', '/api/store/install', { package: pkg }),
+  cast: () => req<CastState>('GET', '/api/cast'),
+  async castUpload(f: File, play: boolean) {
+    const r = await fetch(`/api/cast/upload?name=${encodeURIComponent(f.name)}${play ? '&play=1' : ''}`, { method: 'POST', body: f })
+    if (!r.ok) throw new Error((await r.text()).trim() || `HTTP ${r.status}`)
+  },
+  castLink: (url: string, play: boolean) => req<CastItem>('POST', '/api/cast/link', { url, play }),
+  castPlay: (id: string, step: number) => req<CastItem>('POST', '/api/cast/play', { id, step }),
+  castControl: (cmd: string, v: string) => req<void>('POST', '/api/cast/control', { cmd, v }),
+  castRemove: (id: string) => req<void>('DELETE', `/api/cast/${id}`),
+  apps: () => req<AppInfo[]>('GET', '/api/apps'),
+  openApp: (pkg: string) => req<void>('POST', `/api/apps/${encodeURIComponent(pkg)}/open`),
+  action: (name: string) => req<void>('POST', '/api/action', { name }),
   state: (qs = '') => req<State>('GET', `/api/state${qs ? '?' + qs : ''}`),
   settings: () => req<Settings>('GET', '/api/settings'),
   saveSettings: (v: Settings) => req<Settings>('PUT', '/api/settings', v),

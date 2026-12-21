@@ -1,11 +1,13 @@
 import { createSignal } from 'solid-js'
 
 export type Role = 'admin' | 'user'
-export type UserInfo = { name: string; role: Role; qr: boolean }
+export type UserInfo = { name: string; role: Role; qr: boolean; email?: string }
 
 /** undefined = verificando; null = deslogado. */
 export const [me, setMe] = createSignal<UserInfo | null | undefined>(undefined)
 export const [needsSetup, setNeedsSetup] = createSignal(false)
+/** O agente tem login com Google configurado. */
+export const [googleOn, setGoogleOn] = createSignal(false)
 
 async function call<T>(method: string, url: string, body?: unknown): Promise<T> {
   const r = await fetch(url, {
@@ -24,6 +26,7 @@ export async function refreshMe() {
   } else {
     const b = await r.json().catch(() => ({}))
     setNeedsSetup(!!b.setup)
+    setGoogleOn(!!b.google)
     setMe(null)
   }
 }
@@ -32,6 +35,8 @@ export type PairRef = { secret?: string; code?: string }
 
 export const authApi = {
   login: (name: string, password: string) => call<void>('POST', '/api/auth/login', { name, password }),
+  googleStart: () => call<{ id: string; code: string; url: string }>('POST', '/api/auth/google/start'),
+  googleStatus: (id: string) => call<{ status: string; message?: string; name?: string; picture?: string }>('GET', `/api/auth/google/${id}`),
   logout: () => call<void>('POST', '/api/auth/logout'),
   pairStart: () => call<{ expiresAt: string }>('POST', '/api/auth/pair/start'),
   pairUsers: (p: PairRef) => call<{ users: UserInfo[]; setup: boolean }>('POST', '/api/auth/pair/users', p),

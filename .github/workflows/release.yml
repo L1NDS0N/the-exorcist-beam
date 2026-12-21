@@ -1,0 +1,85 @@
+# Gera a release: agente (ARMv7) com o painel embutido + APK assinado.
+# Dispara ao enviar uma tag v* (ex.: git tag v1.0.0 && git push origin v1.0.0) ou manualmente.
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag da release (ex.: v1.0.0)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: remote/web/package-lock.json
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: remote/agent/go.mod
+          cache-dependency-path: remote/agent/go.sum
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Painel web (testes + build)
+        working-directory: remote/web
+        run: |
+          npm ci
+          npx vitest run
+          npm run build
+
+      - name: Agente (testes + build ARMv7)
+        working-directory: remote/agent
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          go vet ./...
+          go test ./...
+          mkdir -p ../../dist
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7 go build -trimpath \
+            -ldflags="-s -w -X main.version=$TAG -X main.googleID=$GOOGLE_CLIENT_ID -X main.googleSecret=$GOOGLE_CLIENT_SECRET" \
+            -o ../../dist/hy300d ./cmd/hy300d
+
+      - name: APK
+        working-directory: remote/apk
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-30" "build-tools;34.0.0" > /dev/null
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            export KEYSTORE="$RUNNER_TEMP/release.jks"
+          else
+            echo "::warning::sem ANDROID_KEYSTORE_B64: APK assinado com chave temporaria (nao atualiza instalacoes existentes)"
+            export KEYSTORE="$RUNNER_TEMP/temp.jks"
+          fi
+          bash build.sh
+          cp build/hy300-painel.apk ../../dist/the-exorcist-beam.apk
+
+      - name: Checksums
+        working-directory: dist
+        run: sha256sum hy300d the-exorcist-beam.apk > SHA256SUMS
+
+      - name: Publicar release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "The Exorcist Beam $TAG" --generate-notes
+          gh release upload "$TAG" dist/hy300d dist/the-exorcist-beam.apk dist/SHA256SUMS --clobber

@@ -11,6 +11,11 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Outline;
+import android.view.ViewOutlineProvider;
+import android.widget.ImageView;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.FrameLayout;
@@ -84,6 +89,24 @@ public class AlertActivity extends Activity {
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(28), dp(24), dp(28), dp(20));
         card.setBackground(round(Color.rgb(27, 27, 33), 18));
+
+        String img = in.getStringExtra("img");
+        if (img != null) {
+            Bitmap bm = BitmapFactory.decodeFile(img);
+            if (bm != null) {
+                ImageView iv = new ImageView(this);
+                iv.setImageBitmap(bm);
+                iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                iv.setOutlineProvider(new ViewOutlineProvider() {
+                    @Override public void getOutline(View v, Outline o) { o.setOval(0, 0, v.getWidth(), v.getHeight()); }
+                });
+                iv.setClipToOutline(true);
+                LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(dp(150), dp(150));
+                ip.gravity = Gravity.CENTER_HORIZONTAL;
+                ip.bottomMargin = dp(14);
+                card.addView(iv, ip);
+            }
+        }
 
         TextView title = new TextView(this);
         title.setText(in.getStringExtra("title"));

@@ -1,4 +1,7 @@
-import { press, notify } from '../lib/store'
+import { For, Show, createSignal, onSettled } from 'solid-js'
+import { api, type AppInfo } from '../lib/api'
+import { press, notify, shortcuts } from '../lib/store'
+import { catalog, type ShortcutId } from '../lib/shortcuts'
 import { Icon } from './Icon'
 
 /** D-pad circular do controle. */
@@ -14,29 +17,83 @@ export function DPad() {
   )
 }
 
-/** Fileira de teclas rapidas: voltar, home, voz, teclado e (opcional) programador ou volume. */
-export function QuickKeys(p: { onKeyboard: () => void; onSchedule?: () => void }) {
+/** Fluxo principal do controle, em destaque: voltar, home, play/pausa e volume. */
+export function MainKeys() {
   return (
-    <div class="keys">
+    <div class="keys main-keys">
       <button aria-label="Voltar" onClick={() => press('back')}><Icon name="back" /></button>
       <button aria-label="Home" onClick={() => press('home')}><Icon name="home" /></button>
-      <button class="lilac" aria-label="Falar" onClick={() => notify('Comando de voz chega no marco 2 (precisa de HTTPS)')}><Icon name="mic" /></button>
-      <button class="blue" aria-label="Teclado" onClick={() => p.onKeyboard()}><Icon name="keyboard" /></button>
-      {p.onSchedule
-        ? <button class="pink" aria-label="Programar" onClick={() => p.onSchedule!()}><Icon name="clock" /></button>
-        : <button aria-label="Menu" onClick={() => press('menu')}><Icon name="menu" /></button>}
+      <button class="lilac" aria-label="Pausar" onClick={() => press('playpause')}><Icon name="pause" /></button>
+      <button aria-label="Diminuir volume" onClick={() => press('voldown')}><Icon name="volDown" /></button>
+      <button aria-label="Aumentar volume" onClick={() => press('volup')}><Icon name="volUp" /></button>
     </div>
   )
 }
 
-/** Volume e pausa. */
-export function MediaKeys() {
+export type Handlers = { keyboard: () => void; touchpad: () => void; schedule: () => void }
+
+/** Atalhos secundarios (configuraveis em Config), menores e separados do fluxo principal. */
+export function MoreKeys(p: { on: Handlers }) {
+  const run = async (id: ShortcutId) => {
+    switch (id) {
+      case 'keyboard': return p.on.keyboard()
+      case 'touchpad': return p.on.touchpad()
+      case 'schedule': return p.on.schedule()
+      case 'mute': return press('mute')
+      case 'menu': return press('menu')
+      case 'mic': return notify('Comando de voz chega com o certificado válido (#29)')
+      default:
+        try { await api.action(id) } catch { notify('Não deu para abrir no projetor') }
+    }
+  }
   return (
-    <div class="keys" style={{ 'grid-template-columns': 'repeat(4, minmax(0, 1fr))' }}>
-      <button aria-label="Diminuir volume" onClick={() => press('voldown')}><Icon name="volDown" /></button>
-      <button aria-label="Mudo" onClick={() => press('mute')}><Icon name="mute" /></button>
-      <button aria-label="Pausar" onClick={() => press('playpause')}><Icon name="pause" /></button>
-      <button aria-label="Aumentar volume" onClick={() => press('volup')}><Icon name="volUp" /></button>
-    </div>
+    <Show when={shortcuts().length > 0}>
+      <div class="more" role="group" aria-label="Atalhos">
+        <For each={shortcuts()}>{(id) => (
+          <button aria-label={catalog[id].label} title={catalog[id].label} onClick={() => run(id)}>
+            <Icon name={catalog[id].icon} /><span>{catalog[id].label}</span>
+          </button>
+        )}</For>
+      </div>
+    </Show>
+  )
+}
+
+const [apps, setApps] = createSignal<AppInfo[] | null>(null)
+let loading = false
+
+/** Fileira de apps: mais usados primeiro (padrao quando ainda nao ha historico). Carrega uma vez, sem polling. */
+export function AppsRow(p: { max?: number }) {
+  onSettled(() => {
+    if (apps() || loading) return
+    loading = true
+    api.apps().then(setApps).catch(() => setApps([])).finally(() => { loading = false })
+  })
+  const open = async (a: AppInfo) => {
+    try { await api.openApp(a.package); notify(`Abrindo ${a.label}`) } catch { notify(`Não deu para abrir ${a.label}`) }
+  }
+  return (
+    <Show when={(apps() ?? []).length > 0}>
+      <div class="apps-row" role="group" aria-label="Apps">
+        <For each={(apps() ?? []).slice(0, p.max ?? 8)}>{(a) => (
+          <button class="app" onClick={() => open(a)} title={a.label} data-testid="app">
+            <img src={`/api/apps/${a.package}/icon`} alt="" loading="lazy" width="40" height="40" />
+            <span>{a.label}</span>
+          </button>
+        )}</For>
+      </div>
+    </Show>
+  )
+}
+
+/** Controle completo na ordem: direcional, principais, apps, atalhos. */
+export function RemoteBlock(p: { on: Handlers; pad?: boolean }) {
+  return (
+    <>
+      <Show when={!p.pad}><DPad /></Show>
+      <MainKeys />
+      <AppsRow />
+      <MoreKeys on={p.on} />
+    </>
   )
 }

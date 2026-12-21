@@ -81,20 +81,28 @@ export function Mirror() {
 
   const changeQ = (v: Q) => { setQ(v); localStorage.setItem('hy300.mirrorQ', v); if (live()) start() }
 
+  // Entradas de toque/mouse na tela espelhada (desligado = so assistir, sem clicar sem querer)
+  const [touch, setTouchRaw] = createSignal(localStorage.getItem('hy300.mirrorTouch') !== '0')
+  const setTouch = (v: boolean) => { localStorage.setItem('hy300.mirrorTouch', v ? '1' : '0'); setTouchRaw(v); notify(v ? 'Toque na tela ligado' : 'Toque na tela desligado: só assistir') }
+
   // toque = tap; arrastar = swipe (coordenadas relativas ao video)
   let sx = 0, sy = 0, st = 0
   const rel = (e: PointerEvent) => {
     const r = canvas.getBoundingClientRect()
     return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height }
   }
-  const down = (e: PointerEvent) => { const p = rel(e); sx = p.x; sy = p.y; st = performance.now() }
+  const down = (e: PointerEvent) => {
+    if (!touch()) return
+    const p = rel(e); sx = p.x; sy = p.y; st = performance.now() }
   const up = async (e: PointerEvent) => {
+    if (!touch() || !st) return
     const p = rel(e)
     const moved = Math.hypot(p.x - sx, p.y - sy) > 0.02
     const body = moved
       ? { x: sx, y: sy, x2: p.x, y2: p.y, swipe: true, ms: Math.round(performance.now() - st) }
       : { x: p.x, y: p.y }
     const r = await fetch('/api/input/tap', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null)
+    st = 0
     if (!r?.ok) notify('Não deu para tocar na tela')
   }
 
@@ -121,7 +129,7 @@ export function Mirror() {
         </>
       }>
       <section class="mirror glass">
-        <canvas ref={canvas} width="1024" height="600" data-testid="mirror-canvas" aria-label="Tela do projetor ao vivo; toque para clicar, arraste para deslizar"
+        <canvas ref={canvas} width="1024" height="600" data-testid="mirror-canvas" class={touch() ? undefined : 'no-touch'} aria-label="Tela do projetor ao vivo; toque para clicar, arraste para deslizar"
           onPointerDown={down} onPointerUp={up} />
         <Show when={status()}><span class="pill mirror-status">{status()}</span></Show>
       </section>
@@ -131,6 +139,7 @@ export function Mirror() {
           <button aria-pressed={String(q() === 'media') as 'true' | 'false'} onClick={() => changeQ('media')}>Normal</button>
           <button aria-pressed={String(q() === 'alta') as 'true' | 'false'} onClick={() => changeQ('alta')}>Nítida</button>
         </div>
+        <button class="touch-toggle" aria-pressed={String(touch()) as 'true' | 'false'} data-testid="mirror-touch" title="Toque/mouse na tela" aria-label="Toque e mouse na tela espelhada" onClick={() => setTouch(!touch())}><Icon name="finger" /></button>
         <button onClick={stop} style={{ padding: '8px 14px' }}>Parar</button>
         <span class="muted" data-testid="mirror-stats" style={{ 'font-size': '12px', 'white-space': 'nowrap' }}>{fps()} fps · {kbps()} kbps</span>
       </div>

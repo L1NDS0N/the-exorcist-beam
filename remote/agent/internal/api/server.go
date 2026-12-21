@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/cast"
 	"io/fs"
 	"net/http"
 	"path"
@@ -14,12 +15,16 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/acmex"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/apps"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/auth"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/device"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/games"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/hub"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/input"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/media"
-	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/mirror"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/metrics"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/mirror"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/preview"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/schedule"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/settings"
@@ -36,16 +41,32 @@ type Server struct {
 	Auth    *auth.Store
 	Mirror  *mirror.Hub
 	Config  *settings.Store
+	Apps    *apps.Catalog
+	Cert    *acmex.Manager
+	Google  GoogleAuth   // login com Google (fluxo de dispositivo); nil = desligado
+	Ask     Asker        // confirmacao na tela do projetor
+	HTTP    *http.Client // saida para a internet (foto do Google)
+	gflows  googleFlows
+	Store   Store  // loja F-Droid; nil = desligada
+	TmpDir  string // onde gravar APKs antes do pm install
+	fcache  findCache
+	Push    *Push // notificacoes Web Push; nil = desligado
+	Cast    *cast.Caster
+	Usage   *apps.Usage
+	Hub      *hub.Hub   // quem esta online e chat; nil = criado no Handler
+	WSTiming hub.Timing // sinal de vida do WebSocket; zero = padrao
+	Games    *games.Manager // salas de jogos; nil = criado no Handler
+	roomLim  limiter        // codigos de sala errados, por IP
 	// TLS: servido por HTTPS (cookie Secure, link do QR em https)
 	TLS bool
 	// Resolucao da tela do projetor, para toques vindos do espelho.
 	ScreenW, ScreenH int
-	Sched   *schedule.Scheduler
-	Stats   *stats.Tracker
-	Web     fs.FS // painel compilado
-	Now     func() time.Time
-	Capture func(ctx context.Context) ([]byte, error) // saida crua do screencap
-	Debug   func() []string                          // so no modo simulado
+	Sched            *schedule.Scheduler
+	Stats            *stats.Tracker
+	Web              fs.FS // painel compilado
+	Now              func() time.Time
+	Capture          func(ctx context.Context) ([]byte, error) // saida crua do screencap
+	Debug            func() []string                           // so no modo simulado
 
 	// MinPreviewEvery protege o aparelho: prints mais frequentes reaproveitam o ultimo.
 	MinPreviewEvery time.Duration
@@ -70,6 +91,8 @@ func (s *Server) Handler() http.Handler {
 	s.lim.fails = map[string][]time.Time{}
 	m := http.NewServeMux()
 	s.authRoutes(m)
+	s.wsRoutes(m)
+	s.gamesRoutes(m)
 	m.HandleFunc("GET /api/health", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, map[string]any{"status": "ok", "version": s.Version})
 	})
@@ -80,7 +103,29 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("POST /api/input/key", s.key)
 	m.HandleFunc("POST /api/input/text", s.text)
 	m.HandleFunc("POST /api/input/tap", s.tap)
-	m.HandleFunc("GET /api/settings", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, s.Config.Get()) })
+	if s.Apps != nil {
+		m.HandleFunc("GET /api/apps", s.listApps)
+		m.HandleFunc("GET /api/apps/{pkg}/icon", s.appIcon)
+		m.HandleFunc("POST /api/apps/{pkg}/open", s.openApp)
+	}
+	m.HandleFunc("POST /api/action", s.action)
+	m.HandleFunc("GET /api/apps/manage", s.manageList)
+	m.HandleFunc("GET /api/apps/{pkg}/version", s.appVersion)
+	m.HandleFunc("POST /api/apps/{pkg}/do", s.appDo)
+	m.HandleFunc("POST /api/apps/upload", s.appUpload)
+	if s.Store != nil {
+		m.HandleFunc("GET /api/store/search", s.storeFind)
+		m.HandleFunc("POST /api/store/install", s.storeInstall)
+	}
+	s.pushRoutes(m)
+	s.castRoutes(m)
+	m.HandleFunc("GET /api/exorcism", s.exorcismScan)
+	m.HandleFunc("POST /api/exorcism", s.exorcismApply)
+	m.HandleFunc("GET /api/assistant/tools", s.assistantTools)
+	m.HandleFunc("POST /api/assistant/tool", s.assistantTool)
+	m.HandleFunc("GET /api/settings", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, public(s.Config.Get())) })
+	m.HandleFunc("GET /api/cert", s.certStatus)
+	m.HandleFunc("POST /api/cert/renew", s.certRenew)
 	m.HandleFunc("PUT /api/settings", s.putSettings)
 	if s.Mirror != nil {
 		m.HandleFunc("GET /api/mirror", s.mirrorStream)
@@ -144,6 +189,9 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 		win, _ := s.Runner.Run(ctx, "dumpsys", "window", "displays")
 		sess, _ := s.Runner.Run(ctx, "dumpsys", "media_session")
 		st.NowPlaying = media.Parse(string(win), string(sess))
+		if s.Usage != nil && st.NowPlaying.Package != "" {
+			s.Usage.Record(st.NowPlaying.Package, 0.2, s.Now(), observedMinGap)
+		}
 	}
 	writeJSON(w, st)
 }
@@ -201,7 +249,9 @@ func (s *Server) preview(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) key(w http.ResponseWriter, r *http.Request) {
-	var body struct{ Key string `json:"key"` }
+	var body struct {
+		Key string `json:"key"`
+	}
 	if !readJSON(w, r, &body) {
 		return
 	}
@@ -217,7 +267,9 @@ func (s *Server) key(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) text(w http.ResponseWriter, r *http.Request) {
-	var body struct{ Text string `json:"text"` }
+	var body struct {
+		Text string `json:"text"`
+	}
 	if !readJSON(w, r, &body) {
 		return
 	}
@@ -299,11 +351,27 @@ func (s *Server) putSettings(w http.ResponseWriter, r *http.Request) {
 	if !readJSON(w, r, &v) {
 		return
 	}
+	old := s.Config.Get()
+	if v.DuckDNS.Domain != "" {
+		d, err := acmex.Normalize(v.DuckDNS.Domain)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		v.DuckDNS.Domain = d
+	}
+	if v.DuckDNS.Token == "" && v.DuckDNS.Domain != "" {
+		v.DuckDNS.Token = old.DuckDNS.Token // painel nao recebe o token; vazio = manter
+	}
 	if err := s.Config.Set(v); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	writeJSON(w, v)
+	nv := s.Config.Get()
+	if s.Cert != nil && (nv.DuckDNS.Domain != old.DuckDNS.Domain || nv.DuckDNS.Token != old.DuckDNS.Token) {
+		s.Cert.Kick(nv.DuckDNS.Domain, nv.DuckDNS.Token, true)
+	}
+	writeJSON(w, public(nv))
 }
 
 // PanelSeen e a hora do ultimo acesso autenticado ao painel (criterio de uso do timer de luz).
@@ -313,4 +381,34 @@ func (s *Server) PanelSeen() time.Time {
 		return time.Time{}
 	}
 	return time.UnixMilli(ms)
+}
+
+// public tira o token do DuckDNS antes de mandar ao painel.
+func public(v settings.Values) settings.Values {
+	v.DuckDNS.HasToken = v.DuckDNS.Token != ""
+	v.DuckDNS.Token = ""
+	return v
+}
+
+func (s *Server) certStatus(w http.ResponseWriter, _ *http.Request) {
+	d := s.Config.Get().DuckDNS
+	if s.Cert == nil {
+		writeJSON(w, acmex.Status{Domain: d.Domain})
+		return
+	}
+	writeJSON(w, s.Cert.Status(d.Domain))
+}
+
+func (s *Server) certRenew(w http.ResponseWriter, r *http.Request) {
+	if userFrom(r).Role != auth.Admin {
+		http.Error(w, "só administradores", http.StatusForbidden)
+		return
+	}
+	d := s.Config.Get().DuckDNS
+	if s.Cert == nil || d.Domain == "" || d.Token == "" {
+		http.Error(w, "configure o nome e o token do DuckDNS", http.StatusBadRequest)
+		return
+	}
+	s.Cert.Kick(d.Domain, d.Token, true)
+	w.WriteHeader(http.StatusAccepted)
 }
