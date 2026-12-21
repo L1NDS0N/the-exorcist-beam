@@ -1,0 +1,25 @@
+import { describe, expect, it } from 'vitest'
+import { cleanCode, names, places, roomInPath, secondsLeft } from './games'
+
+describe('jogos', () => {
+  it('lê o código da sala no endereço', () => {
+    expect(roomInPath('/sala/kxpt')).toBe('KXPT')
+    expect(roomInPath('/sala/KXPT/')).toBe('KXPT')
+    expect(roomInPath('/sala')).toBe('')
+    expect(roomInPath('/')).toBeNull()
+    expect(roomInPath('/salada/KXPT')).toBeNull()
+    expect(cleanCode(' kx-p t9z')).toBe('KXPT')
+  })
+  it('ordena o placar sem trocar empatados de lugar', () => {
+    expect(places([{ id: 'a', score: 5 }, { id: 'b', score: 9 }, { id: 'c', score: 5 }])).toEqual({ b: 0, a: 1, c: 2 })
+  })
+  it('conta o tempo pelo relógio do projetor', () => {
+    expect(secondsLeft(10_000, 4_000, 2_000)).toBe(4)
+    expect(secondsLeft(10_000, 9_500, 0)).toBe(1)
+    expect(secondsLeft(10_000, 20_000, 0)).toBe(0)
+    expect(secondsLeft(undefined, 0, 0)).toBe(0)
+  })
+  it('junta nomes', () => {
+    expect([names([]), names(['Ana']), names(['Ana', 'Bia']), names(['Ana', 'Bia', 'Caio'])]).toEqual(['', 'Ana', 'Ana e Bia', 'Ana, Bia e Caio'])
+  })
+})

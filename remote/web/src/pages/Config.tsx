@@ -53,7 +53,7 @@ export function Config() {
       <Account />
       <section class="card">
         <h2>Em breve</h2>
-        <p class="hint" style={{ margin: 0 }}>Mídia (#18), chat (#21), espelhamento (#5) e loja F-Droid (#17).</p>
+        <p class="hint" style={{ margin: 0 }}>Mídia (#18), espelhamento (#5) e loja F-Droid (#17).</p>
       </section>
     </>
   )

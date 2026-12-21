@@ -70,7 +70,7 @@ func (s *Server) guard(next http.Handler) http.Handler {
 				}
 			}
 		}
-		if !strings.HasPrefix(p, "/api/") || p == "/api/health" || strings.HasPrefix(p, "/api/auth/") || strings.HasPrefix(p, "/api/debug/") {
+		if !strings.HasPrefix(p, "/api/") || p == "/api/health" || strings.HasPrefix(p, "/api/auth/") || strings.HasPrefix(p, "/api/debug/") || strings.HasPrefix(p, guestPrefix) {
 			next.ServeHTTP(w, r)
 			return
 		}

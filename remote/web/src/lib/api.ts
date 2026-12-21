@@ -25,7 +25,7 @@ export type Settings = {
 }
 export type Proc = { pid: number; name: string; rssMB: number }
 
-async function req<T>(method: string, url: string, body?: unknown): Promise<T> {
+export async function req<T>(method: string, url: string, body?: unknown): Promise<T> {
   const r = await fetch(url, {
     method,
     headers: body ? { 'Content-Type': 'application/json' } : undefined,
