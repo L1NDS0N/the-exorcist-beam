@@ -1,6 +1,14 @@
 /* @refresh reload */
 import { render } from '@solidjs/web'
 import './index.css'
+import { Show } from 'solid-js'
 import App from './App.tsx'
+import { Login } from './pages/Login'
+import { me, refreshMe } from './lib/auth'
 
-render(() => <App />, document.getElementById('root')!)
+refreshMe()
+render(() => (
+  <Show when={me() !== undefined}>
+    <Show when={me()} fallback={<Login />}><App /></Show>
+  </Show>
+), document.getElementById('root')!)

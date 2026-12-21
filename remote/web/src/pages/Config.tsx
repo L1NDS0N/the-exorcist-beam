@@ -1,4 +1,5 @@
 import { For } from 'solid-js'
+import { Account } from '../components/Account'
 import { ambientOn, previewEvery, setAmbientOn, setPreviewEvery } from '../lib/store'
 
 const intervals: [number, string][] = [[0, 'Desligado'], [15, '15 s'], [30, '30 s'], [60, '1 min (padrão)'], [120, '2 min'], [300, '5 min']]
@@ -23,9 +24,10 @@ export function Config() {
           <input type="checkbox" checked={ambientOn()} onChange={(e) => setAmbientOn(e.currentTarget.checked)} />
         </label>
       </section>
+      <Account />
       <section class="card">
         <h2>Em breve</h2>
-        <p class="hint" style={{ margin: 0 }}>Timer de luz (#13), usuários e login por QR (#10), espelhamento (#5) e loja F-Droid (#17).</p>
+        <p class="hint" style={{ margin: 0 }}>Timer de luz (#13), mídia (#18), espelhamento (#5) e loja F-Droid (#17).</p>
       </section>
     </>
   )

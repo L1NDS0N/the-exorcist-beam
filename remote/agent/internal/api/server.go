@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/auth"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/device"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/input"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/media"
@@ -29,6 +30,7 @@ type Server struct {
 	Proc    fs.FS // /proc
 	Runner  device.Runner
 	Input   *input.Injector
+	Auth    *auth.Store
 	Sched   *schedule.Scheduler
 	Stats   *stats.Tracker
 	Web     fs.FS // painel compilado
@@ -38,11 +40,15 @@ type Server struct {
 
 	// MinPreviewEvery protege o aparelho: prints mais frequentes reaproveitam o ultimo.
 	MinPreviewEvery time.Duration
+	// PairEvery e o intervalo minimo entre QRs na tela (anti-spam). 0 = sem limite (simulado).
+	PairEvery time.Duration
 
+	lim       limiter
 	cpu       metrics.CPU
 	mu        sync.Mutex
 	awake     bool
 	lastShot  time.Time
+	lastW     int
 	lastFrame preview.Frame
 }
 
@@ -51,7 +57,9 @@ func (s *Server) SetAwake(v bool) { s.mu.Lock(); s.awake = v; s.mu.Unlock() }
 
 // Handler monta as rotas.
 func (s *Server) Handler() http.Handler {
+	s.lim.fails = map[string][]time.Time{}
 	m := http.NewServeMux()
+	s.authRoutes(m)
 	m.HandleFunc("GET /api/health", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, map[string]any{"status": "ok", "version": s.Version})
 	})
@@ -71,7 +79,7 @@ func (s *Server) Handler() http.Handler {
 		m.HandleFunc("GET /api/debug/calls", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, s.Debug()) })
 	}
 	m.Handle("/", s.static())
-	return m
+	return s.guard(m)
 }
 
 type stateResp struct {
@@ -133,8 +141,14 @@ func (s *Server) stats(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) preview(w http.ResponseWriter, r *http.Request) {
+	// largura pedida pelo painel (tamanho real na tela do usuario), de 160 a 1024 px
+	width, err := strconv.Atoi(r.URL.Query().Get("w"))
+	if err != nil {
+		width = 640
+	}
+	width = min(max(width, 160), 1024)
 	s.mu.Lock()
-	fresh := !s.lastShot.IsZero() && s.Now().Sub(s.lastShot) < s.MinPreviewEvery
+	fresh := !s.lastShot.IsZero() && s.Now().Sub(s.lastShot) < s.MinPreviewEvery && s.lastW >= width
 	f := s.lastFrame
 	s.mu.Unlock()
 	if !fresh {
@@ -142,14 +156,14 @@ func (s *Server) preview(w http.ResponseWriter, r *http.Request) {
 		defer cancel()
 		raw, err := s.Capture(ctx)
 		if err == nil {
-			f, err = preview.FromRaw(raw, 320, 70)
+			f, err = preview.FromRaw(raw, width, 82)
 		}
 		if err != nil {
 			http.Error(w, "falha no print: "+err.Error(), http.StatusBadGateway)
 			return
 		}
 		s.mu.Lock()
-		s.lastShot, s.lastFrame = s.Now(), f
+		s.lastShot, s.lastFrame, s.lastW = s.Now(), f, width
 		s.mu.Unlock()
 	}
 	w.Header().Set("Content-Type", "image/jpeg")
@@ -243,5 +257,7 @@ func readJSON(w http.ResponseWriter, r *http.Request, v any) bool {
 
 func writeJSON(w http.ResponseWriter, v any) {
 	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(v)
+	writeJSONBody(w, v)
 }
+
+func writeJSONBody(w http.ResponseWriter, v any) { _ = json.NewEncoder(w).Encode(v) }

@@ -1,0 +1,422 @@
+// Package auth: usuarios com senha, sessoes por cookie e pareamento por QR/codigo (issue #10).
+//
+// Modelo de confianca: quem ve a tela do projetor esta na sala. O QR e o codigo
+// de 6 digitos so aparecem no projetor, valem 2 minutos e uma unica vez.
+package auth
+
+import (
+	"crypto/pbkdf2"
+	"crypto/rand"
+	"crypto/sha256"
+	"crypto/subtle"
+	"encoding/base64"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"math/big"
+	"os"
+	"regexp"
+	"sort"
+	"sync"
+	"time"
+)
+
+const (
+	iterations  = 120_000 // ~0,3 s no RK3326; caro para forca bruta offline
+	SessionTTL  = 90 * 24 * time.Hour
+	PairTTL     = 2 * time.Minute
+	maxCodeTry  = 5
+	MinPassword = 6
+)
+
+var (
+	ErrBadLogin   = errors.New("usuário ou senha incorretos")
+	ErrExists     = errors.New("usuário já existe")
+	ErrNotFound   = errors.New("usuário não encontrado")
+	ErrBadName    = errors.New("nome: 2 a 32 letras, números, ponto, hífen ou _")
+	ErrWeakPass   = fmt.Errorf("senha precisa de ao menos %d caracteres", MinPassword)
+	ErrPairing    = errors.New("QR ou código inválido ou expirado")
+	ErrLastAdmin  = errors.New("não é possível remover o último administrador")
+	ErrNeedsSetup = errors.New("crie o primeiro administrador")
+	nameRe        = regexp.MustCompile(`^[\p{L}\p{N}._-]{2,32}$`)
+)
+
+type Role string
+
+const (
+	Admin Role = "admin"
+	User  Role = "user"
+)
+
+type account struct {
+	Name    string    `json:"name"`
+	Role    Role      `json:"role"`
+	QR      bool      `json:"qr"` // pode entrar pelo QR sem senha
+	Salt    string    `json:"salt"`
+	Hash    string    `json:"hash"`
+	Created time.Time `json:"created"`
+}
+
+// Session e o que o cookie representa.
+type Session struct {
+	User     string    `json:"user"`
+	Created  time.Time `json:"created"`
+	LastSeen time.Time `json:"lastSeen"`
+	Agent    string    `json:"agent"`
+}
+
+// UserInfo e a versao publica de uma conta.
+type UserInfo struct {
+	Name string `json:"name"`
+	Role Role   `json:"role"`
+	QR   bool   `json:"qr"`
+}
+
+// Pairing e um QR/codigo ativo na tela.
+type Pairing struct {
+	Secret  string
+	Code    string
+	Expires time.Time
+	tries   int
+}
+
+type Store struct {
+	path string
+	now  func() time.Time
+	mu   sync.Mutex
+	acc  map[string]*account
+	ses  map[string]*Session // chave: sha256 do token
+	pair *Pairing
+}
+
+type disk struct {
+	Users    []*account          `json:"users"`
+	Sessions map[string]*Session `json:"sessions"`
+}
+
+// New carrega (ou cria) o arquivo de usuarios. path vazio = so memoria.
+func New(path string, now func() time.Time) (*Store, error) {
+	s := &Store{path: path, now: now, acc: map[string]*account{}, ses: map[string]*Session{}}
+	if path == "" {
+		return s, nil
+	}
+	b, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return s, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var d disk
+	if err := json.Unmarshal(b, &d); err != nil {
+		return nil, fmt.Errorf("users.json corrompido: %w", err)
+	}
+	for _, a := range d.Users {
+		s.acc[a.Name] = a
+	}
+	for k, v := range d.Sessions {
+		if s.now().Sub(v.LastSeen) < SessionTTL {
+			s.ses[k] = v
+		}
+	}
+	return s, nil
+}
+
+func (s *Store) saveLocked() error {
+	if s.path == "" {
+		return nil
+	}
+	d := disk{Sessions: s.ses}
+	for _, a := range s.acc {
+		d.Users = append(d.Users, a)
+	}
+	b, _ := json.MarshalIndent(d, "", " ")
+	tmp := s.path + ".tmp"
+	if err := os.WriteFile(tmp, b, 0o600); err != nil {
+		return err
+	}
+	return os.Rename(tmp, s.path)
+}
+
+func hashPass(pass, salt string) string {
+	k, _ := pbkdf2.Key(sha256.New, pass, []byte(salt), iterations, 32)
+	return hex.EncodeToString(k)
+}
+
+func randToken(n int) string {
+	b := make([]byte, n)
+	rand.Read(b)
+	return base64.RawURLEncoding.EncodeToString(b)
+}
+
+func tokenKey(tok string) string {
+	h := sha256.Sum256([]byte(tok))
+	return hex.EncodeToString(h[:])
+}
+
+// NeedsSetup: ainda nao ha nenhum usuario.
+func (s *Store) NeedsSetup() bool { s.mu.Lock(); defer s.mu.Unlock(); return len(s.acc) == 0 }
+
+// AddUser cria uma conta.
+func (s *Store) AddUser(name, pass string, role Role, qr bool) error {
+	if !nameRe.MatchString(name) {
+		return ErrBadName
+	}
+	if len([]rune(pass)) < MinPassword {
+		return ErrWeakPass
+	}
+	if role != Admin && role != User {
+		return errors.New("papel inválido")
+	}
+	salt := randToken(16)
+	h := hashPass(pass, salt)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, ok := s.acc[name]; ok {
+		return ErrExists
+	}
+	s.acc[name] = &account{Name: name, Role: role, QR: qr, Salt: salt, Hash: h, Created: s.now()}
+	return s.saveLocked()
+}
+
+// SetPassword troca a senha e derruba as outras sessoes do usuario (exceto keepToken).
+func (s *Store) SetPassword(name, pass, keepToken string) error {
+	if len([]rune(pass)) < MinPassword {
+		return ErrWeakPass
+	}
+	salt := randToken(16)
+	h := hashPass(pass, salt)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	a, ok := s.acc[name]
+	if !ok {
+		return ErrNotFound
+	}
+	a.Salt, a.Hash = salt, h
+	keep := tokenKey(keepToken)
+	for k, v := range s.ses {
+		if v.User == name && k != keep {
+			delete(s.ses, k)
+		}
+	}
+	return s.saveLocked()
+}
+
+// Update muda papel e permissao de QR.
+func (s *Store) Update(name string, role Role, qr bool) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	a, ok := s.acc[name]
+	if !ok {
+		return ErrNotFound
+	}
+	if a.Role == Admin && role != Admin && s.adminsLocked() == 1 {
+		return ErrLastAdmin
+	}
+	if role != Admin && role != User {
+		return errors.New("papel inválido")
+	}
+	a.Role, a.QR = role, qr
+	return s.saveLocked()
+}
+
+func (s *Store) adminsLocked() int {
+	n := 0
+	for _, a := range s.acc {
+		if a.Role == Admin {
+			n++
+		}
+	}
+	return n
+}
+
+// DeleteUser remove a conta e suas sessoes.
+func (s *Store) DeleteUser(name string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	a, ok := s.acc[name]
+	if !ok {
+		return ErrNotFound
+	}
+	if a.Role == Admin && s.adminsLocked() == 1 {
+		return ErrLastAdmin
+	}
+	delete(s.acc, name)
+	for k, v := range s.ses {
+		if v.User == name {
+			delete(s.ses, k)
+		}
+	}
+	return s.saveLocked()
+}
+
+// Users lista as contas (ordem alfabetica).
+func (s *Store) Users() []UserInfo {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := make([]UserInfo, 0, len(s.acc))
+	for _, a := range s.acc {
+		out = append(out, UserInfo{a.Name, a.Role, a.QR})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+	return out
+}
+
+// Login confere a senha (tempo constante) e abre sessao.
+func (s *Store) Login(name, pass, agent string) (string, error) {
+	s.mu.Lock()
+	a, ok := s.acc[name]
+	var salt, want string
+	if ok {
+		salt, want = a.Salt, a.Hash
+	} else {
+		salt, want = "x", "" // gasta o mesmo tempo para nao revelar se o usuario existe
+	}
+	s.mu.Unlock()
+	got := hashPass(pass, salt)
+	if !ok || subtle.ConstantTimeCompare([]byte(got), []byte(want)) != 1 {
+		return "", ErrBadLogin
+	}
+	return s.newSession(name, agent)
+}
+
+func (s *Store) newSession(name, agent string) (string, error) {
+	if len(agent) > 120 {
+		agent = agent[:120]
+	}
+	tok := randToken(32)
+	now := s.now()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.ses[tokenKey(tok)] = &Session{User: name, Created: now, LastSeen: now, Agent: agent}
+	return tok, s.saveLocked()
+}
+
+// Check valida o token do cookie e devolve o usuario.
+func (s *Store) Check(tok string) (UserInfo, bool) {
+	if tok == "" {
+		return UserInfo{}, false
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	k := tokenKey(tok)
+	v, ok := s.ses[k]
+	if !ok {
+		return UserInfo{}, false
+	}
+	now := s.now()
+	if now.Sub(v.LastSeen) > SessionTTL {
+		delete(s.ses, k)
+		return UserInfo{}, false
+	}
+	a, ok := s.acc[v.User]
+	if !ok {
+		delete(s.ses, k)
+		return UserInfo{}, false
+	}
+	if now.Sub(v.LastSeen) > time.Hour { // evita gravar a cada requisicao
+		v.LastSeen = now
+		_ = s.saveLocked()
+	}
+	return UserInfo{a.Name, a.Role, a.QR}, true
+}
+
+// Logout encerra a sessao.
+func (s *Store) Logout(tok string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	delete(s.ses, tokenKey(tok))
+	_ = s.saveLocked()
+}
+
+// StartPairing gera um novo QR/codigo (substitui o anterior).
+func (s *Store) StartPairing() Pairing {
+	n, _ := rand.Int(rand.Reader, big.NewInt(1_000_000))
+	p := &Pairing{Secret: randToken(24), Code: fmt.Sprintf("%06d", n.Int64()), Expires: s.now().Add(PairTTL)}
+	s.mu.Lock()
+	s.pair = p
+	s.mu.Unlock()
+	return *p
+}
+
+// PairingActive diz se ha um QR valido na tela.
+func (s *Store) PairingActive() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.pair != nil && s.now().Before(s.pair.Expires)
+}
+
+// CancelPairing apaga o QR.
+func (s *Store) CancelPairing() { s.mu.Lock(); s.pair = nil; s.mu.Unlock() }
+
+// checkPairLocked valida segredo do QR ou codigo digitado. Codigo errado gasta tentativa.
+func (s *Store) checkPairLocked(secret, code string) bool {
+	p := s.pair
+	if p == nil || !s.now().Before(p.Expires) {
+		return false
+	}
+	if secret != "" {
+		return subtle.ConstantTimeCompare([]byte(secret), []byte(p.Secret)) == 1
+	}
+	if subtle.ConstantTimeCompare([]byte(code), []byte(p.Code)) == 1 {
+		return true
+	}
+	p.tries++
+	if p.tries >= maxCodeTry {
+		s.pair = nil
+	}
+	return false
+}
+
+// PairUsers lista quem pode entrar pelo QR (exige QR valido, sem consumir).
+func (s *Store) PairUsers(secret, code string) ([]UserInfo, bool, error) {
+	s.mu.Lock()
+	ok := s.checkPairLocked(secret, code)
+	setup := len(s.acc) == 0
+	s.mu.Unlock()
+	if !ok {
+		return nil, false, ErrPairing
+	}
+	var out []UserInfo
+	for _, u := range s.Users() {
+		if u.QR {
+			out = append(out, u)
+		}
+	}
+	return out, setup, nil
+}
+
+// ClaimPairing consome o QR e abre sessao. Sem usuarios (primeiro uso),
+// cria o administrador com newPass. Usuario sem permissao de QR precisa da senha.
+func (s *Store) ClaimPairing(secret, code, name, newPass, agent string) (string, error) {
+	s.mu.Lock()
+	if !s.checkPairLocked(secret, code) {
+		s.mu.Unlock()
+		return "", ErrPairing
+	}
+	setup := len(s.acc) == 0
+	a, exists := s.acc[name]
+	s.mu.Unlock()
+
+	if setup {
+		if err := s.AddUser(name, newPass, Admin, true); err != nil {
+			return "", err
+		}
+	} else if !exists || !a.QR {
+		return "", ErrPairing
+	}
+	s.CancelPairing()
+	return s.newSession(name, agent)
+}
+
+// Verify confere a senha sem abrir sessao (ex.: trocar a propria senha).
+func (s *Store) Verify(name, pass string) bool {
+	s.mu.Lock()
+	a, ok := s.acc[name]
+	s.mu.Unlock()
+	if !ok {
+		return false
+	}
+	return subtle.ConstantTimeCompare([]byte(hashPass(pass, a.Salt)), []byte(a.Hash)) == 1
+}
