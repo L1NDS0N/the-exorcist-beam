@@ -1,0 +1,83 @@
+<p align="center">
+  <img src="remote/brand/banner-1280.png" alt="The Exorcist Beam" width="720">
+</p>
+
+<h1 align="center">The Exorcist Beam 👻🔦</h1>
+
+<p align="center"><b>Seu projetor chinês veio com fantasmas. A gente expulsa.</b><br>
+<i>Casting out the malware from your projector.</i></p>
+
+<p align="center">
+  <img alt="Android 11" src="https://img.shields.io/badge/Android-11-3DDC84?logo=android&logoColor=white">
+  <img alt="Go" src="https://img.shields.io/badge/agente-Go-00ADD8?logo=go&logoColor=white">
+  <img alt="SolidJS" src="https://img.shields.io/badge/painel-SolidJS-2C4F7C?logo=solid&logoColor=white">
+  <img alt="RAM" src="https://img.shields.io/badge/RAM-~9%20MB-CECBF6">
+  <img alt="APK" src="https://img.shields.io/badge/APK-37%20KB-F6D58E">
+</p>
+
+---
+
+Projetores baratos como o **Magcubic HY300** chegam com um launcher cheio de apps suspeitos, controle remoto ruim e zero transparência. O **The Exorcist Beam** transforma o seu celular (ou PC) no **controle remoto mais completo que esse projetor já teve**, sem instalar nada no celular, sem nuvem e sem gastar a memória do aparelho.
+
+Abriu o navegador, apontou para o projetor, pronto. ✨
+
+## 🎮 Um controle remoto de verdade, no seu bolso
+- **Direcional, OK, voltar, home, play e volume em destaque**, do jeito que o dedo espera
+- **Teclado de verdade:** digite a busca do filme no celular, sem caçar letra com a setinha
+- **Touchpad** para apps que não foram feitos para TV
+- **Atalhos que você escolhe:** HDMI, Wi-Fi, Bluetooth, configurações, mudo, programar…
+- **Seus apps favoritos a um toque:** ele aprende quais você mais usa e coloca na frente
+
+## 📺 Veja a tela do projetor de qualquer lugar da casa
+- **Tela ao vivo** com um toque, em H.264 decodificado no seu navegador (o projetor só transmite)
+- **Toque e arraste na tela espelhada** para controlar direto
+- **Card "Tocando agora"** com prévia e um fundo ambiente que pega as cores do que está passando
+- Três qualidades: Leve, Normal e Nítida
+
+## 🛡️ Protege o projetor (e a lâmpada)
+- **Apaga a luz sozinho** quando ninguém está usando, com aviso na tela antes
+- **Alerta de superaquecimento** com um recado simpático e a opção de "não perturbe"
+- **Programador:** pausar, apagar a luz ou desligar daqui a X minutos
+
+## 🔐 Entrar é fácil, invadir não
+- **QR na tela do projetor:** aponte a câmera e pronto
+- **Login com Google** pelo código em `google.com/device`, com **foto e nome na tela do projetor** para você Autorizar, Bloquear ou Cancelar
+- Senha, vários usuários, administrador e sessões de 90 dias
+- HTTPS sempre; certificado **válido de verdade** opcional com DuckDNS + Let's Encrypt, renovado sozinho
+
+## 🪶 Leve como um fantasma
+- O agente usa **~9 MB de RAM**; o app Android tem **37 KB**
+- **Nada roda em segundo plano sem você pedir:** estatísticas, tela ao vivo e histórico só existem enquanto você olha
+- Estatísticas para nerds com **gráficos de temperatura, CPU e RAM**, feitos à mão, sem biblioteca
+
+## 🚀 Instalar em 1 minuto
+Baixe a **[última release](../../releases/latest)**: `hy300d` (o agente) e `the-exorcist-beam.apk`. Com o ADB conectado ao projetor:
+
+```sh
+adb install -r the-exorcist-beam.apk
+adb push hy300d /data/local/tmp/hy300d
+adb shell 'chmod 755 /data/local/tmp/hy300d; setsid /data/local/tmp/hy300d > /data/local/tmp/hy300d.log 2>&1 < /dev/null &'
+```
+
+Abra **`https://<ip-do-projetor>:8300`** no celular. No primeiro acesso, o QR aparece no projetor para criar o administrador.
+
+## 🛣️ Vem aí
+Chat entre quem está conectado · falar no projetor ao vivo (push-to-talk) · enviar fotos, músicas e vídeos · gerenciar e instalar apps (F-Droid) · app instalável com notificações · assistente de IA que caça malware e faz o debloat com confirmação na tela.
+
+## 🧑‍💻 Para desenvolvedores
+| Pasta | O quê |
+|---|---|
+| `remote/agent` | Agente em Go, binário estático ARMv7, com o painel embutido |
+| `remote/web` | Painel em SolidJS 2 + Vite |
+| `remote/apk` | App Android mínimo, compilado sem Gradle |
+| `remote/brand` | Logo, ícones e banner (`node render.mjs` gera os PNGs) |
+
+```sh
+cd remote/agent && go run ./cmd/hy300d -fake-device -addr 127.0.0.1:8300   # projetor simulado
+cd remote/web && npm ci && npm run dev                                      # painel
+npx playwright test                                                         # E2E (celular + PC)
+```
+
+Releases saem pelo GitHub Actions a cada tag `v*`.
+
+<p align="center"><sub>Feito com 💜 e um pouco de água benta.</sub></p>
