@@ -1,8 +1,10 @@
 *.apk
 *.apkm
 *.img
-hy300d
-hy300d-*
+/hy300d
+remote/agent/hy300d
+/hy300d-*
+remote/agent/hy300d-*
 node_modules/
 dist/
 !remote/agent/internal/webui/dist/

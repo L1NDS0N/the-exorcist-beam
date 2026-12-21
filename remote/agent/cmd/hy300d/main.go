@@ -1,0 +1,429 @@
+// hy300d: agente leve do controle remoto web do HY300 (issue #1).
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"strconv"
+	"crypto/tls"
+	"flag"
+	"io"
+	"net"
+	"os/exec"
+	"log"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/api"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/acmex"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/appmgr"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/apps"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/cast"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/auth"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/device"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/gauth"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/guard"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/media"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/metrics"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/input"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/mirror"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/tlsx"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/webpush"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/schedule"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/settings"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/stats"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/webui"
+)
+
+var version = "dev"
+
+// Credencial Google (tipo TV) injetada na compilacao: -ldflags "-X main.googleID=... -X main.googleSecret=..."
+var googleID, googleSecret string
+
+func main() {
+	addr := flag.String("addr", ":8300", "endereco de escuta")
+	fake := flag.Bool("fake-device", false, "dados simulados (dev/CI sem projetor)")
+	useTLS := flag.String("tls", "auto", "HTTPS na mesma porta: on, off ou auto (on no aparelho, off no simulado)")
+	acmeStaging := flag.Bool("acme-staging", false, "usar o ambiente de testes do Let's Encrypt")
+	dataDir := flag.String("data", "/data/local/tmp/hy300d-data", "pasta de dados (agendamento, estatisticas)")
+	flag.Parse()
+
+	if *fake && *dataDir == "/data/local/tmp/hy300d-data" {
+		*dataDir = "" // simulado: tudo em memoria
+	}
+	file := func(n string) string {
+		if *dataDir == "" {
+			return ""
+		}
+		_ = os.MkdirAll(*dataDir, 0o700)
+		return filepath.Join(*dataDir, n)
+	}
+
+	srv := &api.Server{Version: version, Now: time.Now, Web: webui.FS(), MinPreviewEvery: 10 * time.Second, PairEvery: 5 * time.Second, ScreenW: 1024, ScreenH: 600}
+	if *fake {
+		srv.PairEvery = 0
+	}
+	var runner device.Runner
+	if *fake {
+		f := device.SimFake()
+		runner = f
+		srv.Sys, srv.Proc, srv.Debug = device.SimSys(), device.SimProc(), f.History
+		srv.Capture = func(context.Context) ([]byte, error) { return device.SimScreencap(time.Now()), nil }
+		srv.Input = &input.Injector{Runner: f}
+		srv.Mirror = mirror.New(simStream)
+	} else {
+		runner = device.Local{}
+		srv.Sys, srv.Proc = os.DirFS("/sys"), os.DirFS("/proc")
+		srv.Capture = func(ctx context.Context) ([]byte, error) { return runner.Run(ctx, "screencap") }
+		inj := &input.Injector{Runner: runner}
+		if u, err := input.OpenUinput(); err == nil {
+			inj.Dev = u
+			log.Print("teclado virtual (uinput) ativo")
+		} else {
+			log.Printf("uinput indisponivel (%v); usando `input keyevent`", err)
+		}
+		srv.Input = inj
+		srv.Mirror = mirror.New(screenrecord)
+	}
+	srv.Runner = runner
+	st, err := auth.New(file("users.json"), time.Now)
+	if err != nil {
+		log.Fatal(err)
+	}
+	srv.Auth = st
+	cfg, err := settings.New(file("settings.json"))
+	if err != nil {
+		log.Fatal(err)
+	}
+	srv.Config = cfg
+	srv.Usage = apps.NewUsage(file("apps-usage.json"))
+	if *fake {
+		srv.Apps = apps.NewCatalog(device.SimApps, time.Now)
+	} else {
+		srv.Apps = apps.NewCatalog(func(ctx context.Context, n string, a ...string) ([]byte, error) { return runner.Run(ctx, n, a...) }, time.Now)
+	}
+	if st.NeedsSetup() {
+		log.Print("primeiro acesso: abra o painel e toque em Entrar com QR para criar o administrador")
+	}
+	srv.Stats = stats.New(file("stats.json"))
+	srv.Sched = schedule.New(file("schedule.json"), func(a string) error {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		log.Printf("programador: executando %q", a)
+		switch a {
+		case "pause", "sleep":
+			return srv.Input.Key(ctx, a)
+		case "poweroff":
+			_, err := runner.Run(ctx, "reboot", "-p")
+			return err
+		}
+		return nil
+	})
+
+	go background(srv, runner)
+	srv.HTTP = &http.Client{Timeout: 20 * time.Second}
+	if *fake {
+		srv.Google = fakeGoogle{}
+		srv.Ask = func(context.Context, guard.Alert, []byte) (guard.Result, error) { return guard.Result{Button: 1}, nil }
+	} else if googleID != "" && googleSecret != "" {
+		srv.Google = gauth.New(googleID, googleSecret)
+		srv.Ask = asker(srv, runner)
+	}
+	srv.TmpDir = "/data/local/tmp"
+	if *fake {
+		srv.TmpDir = os.TempDir()
+		srv.Store = fakeStore{}
+	} else {
+		srv.Store = appmgr.NewFDroid()
+	}
+	if v, err := webpush.LoadVAPID(file("vapid.pem")); err == nil {
+		srv.Push = &api.Push{VAPID: v, Subs: webpush.NewStore(file("push-subs.json")), HTTP: srv.HTTP}
+	} else {
+		log.Printf("push desligado: %v", err)
+	}
+	// midia enviada: o player do APK le por um servidor que so escuta em 127.0.0.1 (nao sai do aparelho)
+	mediaDir := file("media")
+	if mediaDir == "" {
+		mediaDir = filepath.Join(os.TempDir(), "hy300d-media")
+	}
+	os.RemoveAll(mediaDir) // a fila nao sobrevive a reinicio: nao acumular arquivos
+	srv.Cast = &cast.Caster{Dir: mediaDir, LocalURL: "http://127.0.0.1:8301", State: alertDir + "/player.json", MaxBytes: 4 << 30,
+		Run: func(ctx context.Context, n string, a ...string) ([]byte, error) { return runner.Run(ctx, n, a...) }}
+	go func() {
+		if err := http.ListenAndServe("127.0.0.1:8301", srv.Cast.Files()); err != nil {
+			log.Printf("servidor de midia local: %v", err)
+		}
+	}()
+	go protect(srv, runner)
+	srv.TLS = *useTLS == "on" || (*useTLS == "auto" && !*fake)
+	ln, err := net.Listen("tcp", *addr)
+	if err != nil {
+		log.Fatal(err)
+	}
+	if srv.TLS {
+		cert, err := tlsx.LoadOrCreate(file("cert.pem"), tlsx.LocalIPs(), time.Now())
+		if err != nil {
+			log.Fatal(err)
+		}
+		log.Printf("HTTPS ativo; impressao digital do certificado: %s", tlsx.Fingerprint(cert))
+		if !*fake {
+			acmex.UseResolvers()
+		}
+		cm := acmex.New(filepath.Dir(file("cert.pem")))
+		cm.Log = log.Printf
+		cm.Staging = *acmeStaging
+		cm.LocalIP = func() string {
+			if ips := tlsx.LocalIPs(); len(ips) > 0 {
+				return ips[0].String()
+			}
+			return ""
+		}
+		srv.Cert = cm
+		if d := cfg.Get().DuckDNS; !*fake {
+			cm.Kick(d.Domain, d.Token, false)
+		}
+		self := cert
+		ln = tlsx.NewListener(ln, &tls.Config{MinVersion: tls.VersionTLS12, GetCertificate: func(h *tls.ClientHelloInfo) (*tls.Certificate, error) {
+			if c := cm.Get(h.ServerName); c != nil {
+				return c, nil
+			}
+			return &self, nil
+		}})
+	}
+	log.Printf("hy300d %s escutando em %s (simulado=%v, https=%v)", version, *addr, *fake, srv.TLS)
+	log.Fatal(http.Serve(ln, srv.Handler()))
+}
+
+// screenrecord abre o encoder H.264 por hardware e devolve a saida padrao.
+func screenrecord(ctx context.Context, args ...string) (io.ReadCloser, error) {
+	cmd := exec.CommandContext(ctx, "screenrecord", args...)
+	out, err := cmd.StdoutPipe()
+	if err != nil {
+		return nil, err
+	}
+	if err := cmd.Start(); err != nil {
+		return nil, err
+	}
+	return waitCloser{out, cmd}, nil
+}
+
+type waitCloser struct {
+	io.ReadCloser
+	cmd *exec.Cmd
+}
+
+func (w waitCloser) Close() error {
+	_ = w.cmd.Process.Kill()
+	w.ReadCloser.Close()
+	return w.cmd.Wait()
+}
+
+// simStream imita o encoder no modo simulado (NALs sinteticos a ~30 fps).
+func simStream(ctx context.Context, _ ...string) (io.ReadCloser, error) {
+	pr, pw := io.Pipe()
+	go func() {
+		defer pw.Close()
+		t := time.NewTicker(33 * time.Millisecond)
+		defer t.Stop()
+		for i := 0; ; i++ {
+			select {
+			case <-ctx.Done():
+				return
+			case <-t.C:
+				if _, err := pw.Write([]byte{0, 0, 0, 1, 0x65, 0x88, byte(i)}); err != nil {
+					return
+				}
+			}
+		}
+	}()
+	return pr, nil
+}
+
+// background: relogio do programador (1 s, so memoria). Com o historico de luz
+// ligado em Config, tambem mede a luz a cada 30 s e grava a cada 5 min.
+func background(srv *api.Server, runner device.Runner) {
+	observe := func() {
+		if !srv.Config.Get().LightHistory {
+			return
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		out, _ := runner.Run(ctx, "dumpsys", "power")
+		awake := strings.Contains(string(out), "mWakefulness=Awake")
+		srv.SetAwake(awake)
+		srv.Stats.Observe(time.Now(), awake)
+	}
+	observe()
+	srv.Config.OnChange(func(v settings.Values) {
+		if v.LightHistory {
+			go observe()
+		} else {
+			_ = srv.Stats.Save()
+		}
+	})
+	sec := time.NewTicker(time.Second)
+	obs := time.NewTicker(30 * time.Second)
+	save := time.NewTicker(5 * time.Minute)
+	for {
+		select {
+		case now := <-sec.C:
+			if ran := srv.Sched.Tick(now); ran != nil {
+				observe()
+			}
+		case <-obs.C:
+			observe()
+		case <-save.C:
+			if !srv.Config.Get().LightHistory {
+				continue
+			}
+			if err := srv.Stats.Save(); err != nil {
+				log.Printf("stats: %v", err)
+			}
+		}
+	}
+}
+
+const alertDir = "/sdcard/Android/data/io.hy300.painel/files"
+
+// protect roda o timer de luz e o alerta termico (issue #13), so se algum estiver ligado.
+// A cada 15 s: uma leitura de sysfs e um dumpsys power. Com aviso na tela: confere a resposta a cada 2 s.
+func protect(srv *api.Server, runner device.Runner) {
+	run := func(ctx context.Context, name string, args ...string) ([]byte, error) { return runner.Run(ctx, name, args...) }
+	g := guard.New(guard.Deps{
+		Now:      time.Now,
+		Settings: srv.Config.Get,
+		SetDND:   func() { _ = srv.Config.Update(func(v *settings.Values) { v.Thermal.DND = true }) },
+		TempC: func() (float64, bool) {
+			z, err := metrics.ReadThermal(srv.Sys)
+			if err != nil || len(z) == 0 {
+				return 0, false
+			}
+			m := z[0].Celsius
+			for _, x := range z {
+				m = max(m, x.Celsius)
+			}
+			return m, true
+		},
+		Power: func(ctx context.Context) (bool, time.Duration, error) {
+			out, err := run(ctx, "dumpsys", "power")
+			if err != nil {
+				return false, 0, err
+			}
+			awake, idle, ok := guard.ParsePower(string(out))
+			if !ok {
+				return awake, 0, nil // formato desconhecido: nunca apaga por engano
+			}
+			return awake, idle, nil
+		},
+		Playing: func(ctx context.Context) bool {
+			out, _ := run(ctx, "dumpsys", "media_session")
+			return media.Parse("", string(out)).Playing
+		},
+		Panel: srv.PanelSeen,
+		Show: func(ctx context.Context, a guard.Alert) error {
+			// o mesmo aviso vai para os celulares inscritos (com atalho para apagar a luz)
+			srv.Notify(webpush.Notification{Title: a.Title, Body: a.Message, Tag: a.ID,
+				Actions: []webpush.Action{{Action: "sleep", Title: "Apagar luz"}}})
+			return showAlert(ctx, srv, run, a, "")
+		},
+		Poll: func(ctx context.Context, id string) (guard.Result, bool) { return pollAlert(ctx, run, id) },
+		Sleep: func(ctx context.Context) error { return srv.Input.Key(ctx, "sleep") },
+		Log:   log.Printf,
+	})
+	for {
+		wait := 15 * time.Second
+		if guard.Active(srv.Config.Get()) {
+			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			g.Tick(ctx)
+			cancel()
+			if g.Pending() {
+				wait = 2 * time.Second
+			}
+		}
+		time.Sleep(wait)
+	}
+}
+
+// showAlert abre a tela de aviso do APK (img = caminho de uma foto, opcional).
+func showAlert(ctx context.Context, srv *api.Server, run func(context.Context, string, ...string) ([]byte, error), a guard.Alert, img string) error {
+	args := []string{"start", "-n", "io.hy300.painel/.AlertActivity",
+		"--es", "id", a.ID, "--es", "title", a.Title, "--es", "msg", a.Message,
+		"--es", "buttons", strings.Join(a.Buttons, "|"), "--ei", "ttl", strconv.Itoa(a.TTL)}
+	if a.Check != "" {
+		args = append(args, "--es", "check", a.Check)
+	}
+	if img != "" {
+		args = append(args, "--es", "img", img)
+	}
+	_ = srv.Input.Key(ctx, "wakeup")
+	out, err := run(ctx, "am", args...)
+	if err == nil && strings.Contains(string(out), "Error") {
+		err = fmt.Errorf("%s", strings.TrimSpace(string(out)))
+	}
+	return err
+}
+
+func pollAlert(ctx context.Context, run func(context.Context, string, ...string) ([]byte, error), id string) (guard.Result, bool) {
+	f := alertDir + "/alert-" + id + ".json"
+	out, err := run(ctx, "cat", f)
+	var r guard.Result
+	if err != nil || json.Unmarshal(out, &r) != nil {
+		return r, false
+	}
+	_, _ = run(ctx, "rm", "-f", f)
+	return r, true
+}
+
+// asker: mostra o aviso e espera a resposta (ou o prazo do ctx: botao -1).
+func asker(srv *api.Server, runner device.Runner) api.Asker {
+	run := func(ctx context.Context, name string, args ...string) ([]byte, error) { return runner.Run(ctx, name, args...) }
+	return func(ctx context.Context, a guard.Alert, pic []byte) (guard.Result, error) {
+		img := ""
+		if len(pic) > 0 {
+			p := alertDir + "/alert-" + a.ID + ".img"
+			if os.WriteFile(p, pic, 0o644) == nil {
+				img = p
+				defer os.Remove(p)
+			}
+		}
+		if err := showAlert(ctx, srv, run, a, img); err != nil {
+			return guard.Result{Button: -1}, err
+		}
+		for {
+			select {
+			case <-ctx.Done():
+				return guard.Result{Button: -1}, nil
+			case <-time.After(time.Second):
+			}
+			if r, ok := pollAlert(ctx, run, a.ID); ok {
+				return r, nil
+			}
+		}
+	}
+}
+
+// fakeGoogle: login Google simulado (modo -fake-device): confirma na 1a consulta.
+type fakeGoogle struct{}
+
+func (fakeGoogle) Start(context.Context) (gauth.Device, error) {
+	return gauth.Device{DeviceCode: "dc", UserCode: "ABCD-EFGH", VerificationURL: "https://www.google.com/device", ExpiresIn: 600, Interval: 1}, nil
+}
+func (fakeGoogle) Poll(context.Context, string) (gauth.Identity, error) {
+	return gauth.Identity{Sub: "sim-1", Email: "ana.google@gmail.com", Verified: true, Name: "Ana Google"}, nil
+}
+
+// fakeStore: loja F-Droid simulada (modo -fake-device).
+type fakeStore struct{}
+
+func (fakeStore) Find(_ context.Context, q string) ([]appmgr.Hit, error) {
+	return []appmgr.Hit{{Package: "org.schabi.newpipe", Name: "NewPipe", Summary: "YouTube leve e sem anúncios (" + q + ")", Icon: "/favicon.svg"}}, nil
+}
+
+func (fakeStore) Install(ctx context.Context, run appmgr.Runner, _, pkg string) (string, error) {
+	_, err := run(ctx, "pm", "install", "-r", "/data/local/tmp/fdroid-"+pkg+".apk")
+	return "0.29.3", err
+}
