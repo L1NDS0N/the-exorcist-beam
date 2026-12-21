@@ -4,6 +4,7 @@ import { defineConfig, devices } from '@playwright/test'
 export default defineConfig({
   testDir: 'e2e',
   timeout: 20_000,
+  workers: 1, // o agente simulado e um so (estado de login compartilhado)
   use: { baseURL: 'http://127.0.0.1:8399', channel: process.env.PW_CHANNEL ?? 'msedge' },
   projects: [
     { name: 'celular', use: { ...devices['Pixel 7'], channel: process.env.PW_CHANNEL ?? 'msedge' } },

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { ensureLogin } from './login'
 
 /** Comandos que o agente simulado executou (so existe com -fake-device). */
 async function calls(page: Page): Promise<string[]> {
@@ -9,8 +10,10 @@ const sentKey = async (page: Page, code: number) =>
   expect.poll(async () => (await calls(page)).some((c) => c.includes(`keyevent ${code}`) || c.includes(`key ${code}`))).toBe(true)
 
 test.beforeEach(async ({ page }) => {
+  await ensureLogin(page)
   await page.request.delete('/api/schedule')
   await page.goto('/')
+  await expect(page.getByTestId('now-title')).toBeVisible() // painel carregado (atalhos ativos)
 })
 
 test('mostra estado e tocando agora', async ({ page }) => {

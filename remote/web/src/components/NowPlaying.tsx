@@ -22,12 +22,15 @@ export function NowPlaying() {
   const [black, setBlack] = createSignal(false)
   const [shotAt, setShotAt] = createSignal(0)
   let busy = false
+  let box!: HTMLDivElement
+  // largura real do card x densidade da tela, limitada a resolucao do projetor
+  const wantedWidth = () => Math.min(1024, Math.max(160, (box?.clientWidth || 640) * (window.devicePixelRatio || 1)))
 
   const load = async () => {
     if (busy || document.visibilityState !== 'visible') return
     busy = true
     try {
-      const r = await api.preview()
+      const r = await api.preview(wantedWidth())
       const url = URL.createObjectURL(r.blob)
       const old = src()
       setSrc(url)
@@ -57,7 +60,7 @@ export function NowPlaying() {
 
   return (
     <section class="now glass" aria-label="Tocando agora">
-      <div style={{ position: 'relative' }}>
+      <div ref={box} style={{ position: 'relative' }}>
         <Show when={src()} fallback={<div class="shot" />}>
           <img class="shot" src={src()!} alt={`Tela do projetor: ${title()}`} />
         </Show>

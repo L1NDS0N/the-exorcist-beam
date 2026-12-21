@@ -1,4 +1,5 @@
 import type { RemoteKey } from './keymap'
+import { refreshMe, setMe } from './auth'
 
 export type Zone = { name: string; celsius: number }
 export type Day = { date: string; onSec: number; lightSec: number }
@@ -24,6 +25,7 @@ async function req<T>(method: string, url: string, body?: unknown): Promise<T> {
     headers: body ? { 'Content-Type': 'application/json' } : undefined,
     body: body ? JSON.stringify(body) : undefined,
   })
+  if (r.status === 401) { setMe(null); refreshMe() }
   if (!r.ok) throw new Error((await r.text()) || `HTTP ${r.status}`)
   return (r.status === 204 ? undefined : await r.json()) as T
 }
@@ -37,8 +39,8 @@ export const api = {
   schedule: (actions: Action[], inSeconds: number) => req<Job>('POST', '/api/schedule', { actions, inSeconds }),
   cancelSchedule: () => req<void>('DELETE', '/api/schedule'),
   /** Busca o print; devolve a imagem e se veio preta (DRM). */
-  async preview(): Promise<{ blob: Blob; black: boolean }> {
-    const r = await fetch(`/api/preview?t=${Date.now()}`)
+  async preview(width = 640): Promise<{ blob: Blob; black: boolean }> {
+    const r = await fetch(`/api/preview?w=${Math.round(width)}&t=${Date.now()}`)
     if (!r.ok) throw new Error(`HTTP ${r.status}`)
     return { blob: await r.blob(), black: r.headers.get('X-Black') === 'true' }
   },

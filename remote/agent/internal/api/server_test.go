@@ -11,6 +11,7 @@ import (
 	"testing/fstest"
 	"time"
 
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/auth"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/device"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/input"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/schedule"
@@ -44,10 +45,25 @@ func newTest(t *testing.T) (*Server, *device.Fake, *time.Time) {
 		MinPreviewEvery: 10 * time.Second,
 	}
 	t.Cleanup(func() { _ = shots })
+	s.Auth, _ = auth.New("", s.Now)
+	s.Auth.AddUser("ana", "segredo1", auth.Admin, true)
+	testTok, _ = s.Auth.Login("ana", "segredo1", "")
 	return s, f, &now
 }
 
+var testTok string
+
+// do faz a requisicao ja logado (admin "ana").
 func do(h http.Handler, method, url, body string) *httptest.ResponseRecorder {
+	req := httptest.NewRequest(method, url, strings.NewReader(body))
+	req.AddCookie(&http.Cookie{Name: cookieName, Value: testTok})
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	return rec
+}
+
+// anon faz a requisicao sem login.
+func anon(h http.Handler, method, url, body string) *httptest.ResponseRecorder {
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequest(method, url, strings.NewReader(body)))
 	return rec

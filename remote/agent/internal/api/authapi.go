@@ -1,0 +1,317 @@
+package api
+
+import (
+	"context"
+	"errors"
+	"net"
+	"net/http"
+	"net/url"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/auth"
+	"rsc.io/qr"
+)
+
+const cookieName = "hy300_s"
+
+type ctxKey struct{}
+
+// limiter: falhas de login por IP (5 por 5 min) e intervalo minimo entre QRs.
+type limiter struct {
+	mu       sync.Mutex
+	fails    map[string][]time.Time
+	lastPair time.Time
+}
+
+func (l *limiter) blocked(ip string, now time.Time) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	keep := l.fails[ip][:0]
+	for _, t := range l.fails[ip] {
+		if now.Sub(t) < 5*time.Minute {
+			keep = append(keep, t)
+		}
+	}
+	l.fails[ip] = keep
+	return len(keep) >= 5
+}
+
+func (l *limiter) fail(ip string, now time.Time) {
+	l.mu.Lock()
+	l.fails[ip] = append(l.fails[ip], now)
+	l.mu.Unlock()
+}
+
+func clientIP(r *http.Request) string {
+	h, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return r.RemoteAddr
+	}
+	return h
+}
+
+func userFrom(r *http.Request) auth.UserInfo {
+	u, _ := r.Context().Value(ctxKey{}).(auth.UserInfo)
+	return u
+}
+
+// guard exige sessao em /api/* (exceto health e auth) e admin em /api/users.
+// Tambem barra requisicoes de escrita vindas de outra origem (CSRF).
+func (s *Server) guard(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		p := r.URL.Path
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			if o := r.Header.Get("Origin"); o != "" {
+				if u, err := url.Parse(o); err != nil || u.Host != r.Host {
+					http.Error(w, "origem não permitida", http.StatusForbidden)
+					return
+				}
+			}
+		}
+		if !strings.HasPrefix(p, "/api/") || p == "/api/health" || strings.HasPrefix(p, "/api/auth/") || strings.HasPrefix(p, "/api/debug/") {
+			next.ServeHTTP(w, r)
+			return
+		}
+		c, _ := r.Cookie(cookieName)
+		var tok string
+		if c != nil {
+			tok = c.Value
+		}
+		u, ok := s.Auth.Check(tok)
+		if !ok {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusUnauthorized)
+			w.Write([]byte(`{"error":"login necessário"}`))
+			return
+		}
+		if strings.HasPrefix(p, "/api/users") && u.Role != auth.Admin {
+			http.Error(w, "só administradores", http.StatusForbidden)
+			return
+		}
+		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxKey{}, u)))
+	})
+}
+
+func (s *Server) authRoutes(m *http.ServeMux) {
+	m.HandleFunc("GET /api/auth/me", s.me)
+	m.HandleFunc("POST /api/auth/login", s.login)
+	m.HandleFunc("POST /api/auth/logout", s.logout)
+	m.HandleFunc("POST /api/auth/pair/start", s.pairStart)
+	m.HandleFunc("POST /api/auth/pair/users", s.pairUsers)
+	m.HandleFunc("POST /api/auth/pair/claim", s.pairClaim)
+	m.HandleFunc("GET /api/users", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, s.Auth.Users()) })
+	m.HandleFunc("POST /api/users", s.addUser)
+	m.HandleFunc("PATCH /api/users/{name}", s.updateUser)
+	m.HandleFunc("DELETE /api/users/{name}", s.deleteUser)
+	m.HandleFunc("POST /api/me/password", s.changePassword)
+}
+
+func (s *Server) setCookie(w http.ResponseWriter, tok string, maxAge int) {
+	http.SetCookie(w, &http.Cookie{Name: cookieName, Value: tok, Path: "/", MaxAge: maxAge, HttpOnly: true, SameSite: http.SameSiteStrictMode})
+}
+
+func (s *Server) me(w http.ResponseWriter, r *http.Request) {
+	c, _ := r.Cookie(cookieName)
+	if c != nil {
+		if u, ok := s.Auth.Check(c.Value); ok {
+			writeJSON(w, map[string]any{"user": u})
+			return
+		}
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusUnauthorized)
+	writeJSONBody(w, map[string]any{"setup": s.Auth.NeedsSetup(), "pairing": s.Auth.PairingActive()})
+}
+
+func (s *Server) login(w http.ResponseWriter, r *http.Request) {
+	var b struct{ Name, Password string }
+	if !readJSON(w, r, &b) {
+		return
+	}
+	ip := clientIP(r)
+	if s.lim.blocked(ip, s.Now()) {
+		http.Error(w, "muitas tentativas; aguarde alguns minutos", http.StatusTooManyRequests)
+		return
+	}
+	tok, err := s.Auth.Login(b.Name, b.Password, r.UserAgent())
+	if err != nil {
+		s.lim.fail(ip, s.Now())
+		http.Error(w, err.Error(), http.StatusUnauthorized)
+		return
+	}
+	s.setCookie(w, tok, int(auth.SessionTTL.Seconds()))
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
+	if c, _ := r.Cookie(cookieName); c != nil {
+		s.Auth.Logout(c.Value)
+	}
+	s.setCookie(w, "", -1)
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// pairStart mostra QR e codigo na tela do projetor (acende a luz se preciso).
+func (s *Server) pairStart(w http.ResponseWriter, r *http.Request) {
+	now := s.Now()
+	s.lim.mu.Lock()
+	tooSoon := now.Sub(s.lim.lastPair) < s.PairEvery
+	if !tooSoon {
+		s.lim.lastPair = now
+	}
+	s.lim.mu.Unlock()
+	if tooSoon {
+		http.Error(w, "aguarde alguns segundos", http.StatusTooManyRequests)
+		return
+	}
+	p := s.Auth.StartPairing()
+	link := "http://" + r.Host + "/#pair=" + p.Secret
+	code, err := qr.Encode(link, qr.M)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	var rows strings.Builder
+	for y := 0; y < code.Size; y++ {
+		if y > 0 {
+			rows.WriteByte(',')
+		}
+		for x := 0; x < code.Size; x++ {
+			if code.Black(x, y) {
+				rows.WriteByte('1')
+			} else {
+				rows.WriteByte('0')
+			}
+		}
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+	defer cancel()
+	_ = s.Input.Key(ctx, "wakeup")
+	_, err = s.Runner.Run(ctx, "am", "start", "-n", PairActivity,
+		"--es", "qr", rows.String(), "--es", "code", p.Code,
+		"--es", "host", r.Host, "--ei", "ttl", "120")
+	if err != nil {
+		http.Error(w, "não deu para mostrar o QR no projetor (o app HY300 Painel está instalado?)", http.StatusBadGateway)
+		return
+	}
+	writeJSON(w, map[string]any{"expiresAt": p.Expires})
+}
+
+// PairActivity e a tela do APK que desenha o QR.
+const PairActivity = "io.hy300.painel/.PairActivity"
+
+func (s *Server) hidePairing() {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	_, _ = s.Runner.Run(ctx, "am", "start", "-n", PairActivity, "--ez", "close", "true")
+}
+
+type pairBody struct {
+	Secret, Code, Name, Password string
+}
+
+func (s *Server) pairUsers(w http.ResponseWriter, r *http.Request) {
+	var b pairBody
+	if !readJSON(w, r, &b) {
+		return
+	}
+	ip := clientIP(r)
+	if s.lim.blocked(ip, s.Now()) {
+		http.Error(w, "muitas tentativas; aguarde alguns minutos", http.StatusTooManyRequests)
+		return
+	}
+	us, setup, err := s.Auth.PairUsers(b.Secret, b.Code)
+	if err != nil {
+		s.lim.fail(ip, s.Now())
+		http.Error(w, err.Error(), http.StatusUnauthorized)
+		return
+	}
+	if us == nil {
+		us = []auth.UserInfo{}
+	}
+	writeJSON(w, map[string]any{"users": us, "setup": setup})
+}
+
+func (s *Server) pairClaim(w http.ResponseWriter, r *http.Request) {
+	var b pairBody
+	if !readJSON(w, r, &b) {
+		return
+	}
+	ip := clientIP(r)
+	if s.lim.blocked(ip, s.Now()) {
+		http.Error(w, "muitas tentativas; aguarde alguns minutos", http.StatusTooManyRequests)
+		return
+	}
+	tok, err := s.Auth.ClaimPairing(b.Secret, b.Code, b.Name, b.Password, r.UserAgent())
+	if err != nil {
+		code := http.StatusBadRequest
+		if errors.Is(err, auth.ErrPairing) {
+			s.lim.fail(ip, s.Now())
+			code = http.StatusUnauthorized
+		}
+		http.Error(w, err.Error(), code)
+		return
+	}
+	s.hidePairing()
+	s.setCookie(w, tok, int(auth.SessionTTL.Seconds()))
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Server) addUser(w http.ResponseWriter, r *http.Request) {
+	var b struct {
+		Name, Password string
+		Role           auth.Role
+		QR             bool
+	}
+	if !readJSON(w, r, &b) {
+		return
+	}
+	if err := s.Auth.AddUser(b.Name, b.Password, b.Role, b.QR); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	w.WriteHeader(http.StatusCreated)
+}
+
+func (s *Server) updateUser(w http.ResponseWriter, r *http.Request) {
+	var b struct {
+		Role auth.Role
+		QR   bool
+	}
+	if !readJSON(w, r, &b) {
+		return
+	}
+	if err := s.Auth.Update(r.PathValue("name"), b.Role, b.QR); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Server) deleteUser(w http.ResponseWriter, r *http.Request) {
+	if err := s.Auth.DeleteUser(r.PathValue("name")); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Server) changePassword(w http.ResponseWriter, r *http.Request) {
+	var b struct{ Current, Password string }
+	if !readJSON(w, r, &b) {
+		return
+	}
+	u := userFrom(r)
+	if !s.Auth.Verify(u.Name, b.Current) {
+		http.Error(w, "senha atual incorreta", http.StatusUnauthorized)
+		return
+	}
+	c, _ := r.Cookie(cookieName)
+	if err := s.Auth.SetPassword(u.Name, b.Password, c.Value); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
