@@ -1,3 +1,7 @@
 *.apk
 *.apkm
 *.img
+hy300d
+hy300d-*
+node_modules/
+dist/
