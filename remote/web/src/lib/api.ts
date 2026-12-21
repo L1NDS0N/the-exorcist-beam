@@ -35,7 +35,12 @@ async function req<T>(method: string, url: string, body?: unknown): Promise<T> {
   return (r.status === 204 ? undefined : await r.json()) as T
 }
 
+export type AppInfo = { package: string; label: string; score: number }
+
 export const api = {
+  apps: () => req<AppInfo[]>('GET', '/api/apps'),
+  openApp: (pkg: string) => req<void>('POST', `/api/apps/${encodeURIComponent(pkg)}/open`),
+  action: (name: string) => req<void>('POST', '/api/action', { name }),
   state: (qs = '') => req<State>('GET', `/api/state${qs ? '?' + qs : ''}`),
   settings: () => req<Settings>('GET', '/api/settings'),
   saveSettings: (v: Settings) => req<Settings>('PUT', '/api/settings', v),

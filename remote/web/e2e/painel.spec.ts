@@ -75,7 +75,7 @@ test.describe('celular', () => {
   test.skip(({ isMobile }) => !isMobile)
   test('gaveta com touchpad: toque = OK', async ({ page }) => {
     await page.getByRole('button', { name: 'Abrir controle' }).click()
-    await page.getByRole('button', { name: 'Touchpad' }).click()
+    await page.getByRole('group', { name: 'Modo do controle' }).getByRole('button', { name: 'Touchpad' }).click()
     await page.getByTestId('touchpad').click()
     await sentKey(page, 23)
   })
@@ -97,6 +97,11 @@ test('estatisticas abertas valem para as outras telas e persistem', async ({ pag
   await page.getByTestId('stats-toggle').locator('visible=true').first().click()
   await page.reload()
   await expect(page.getByTestId('tile-temp').locator('visible=true').first()).toBeVisible()
+  const ram = page.getByTestId('tile-ram').locator('visible=true').first()
+  await expect(ram).toContainText('CPU / RAM')
+  await expect(ram).toContainText(/\d+% \/ \d+%/)
+  // grafico ganha linha a partir da 2a amostra (3 s)
+  await expect.poll(async () => (await ram.locator('polyline').first().getAttribute('points')) ?? '', { timeout: 10000 }).not.toBe('')
   const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
   await nav.getByRole('button', { name: 'Monitor' }).click()
   await expect(page.getByText('soc-thermal')).toBeVisible()
@@ -140,4 +145,21 @@ test('admin ajusta o timer de luz e a protecao termica', async ({ page }) => {
   await min.fill('5')
   await min.blur()
   await expect.poll(async () => (await (await page.request.get('/api/settings')).json()).idle.minutes).toBe(5)
+})
+
+test('fileira de apps abre o app e atalhos secundarios sao configuraveis', async ({ page }) => {
+  const app = page.getByTestId('app').locator('visible=true').first()
+  await expect(app).toContainText('Flow') // sem historico: ordem padrao (Flow primeiro)
+  await app.click()
+  await expect.poll(async () => (await (await page.request.get('/api/debug/calls')).json()).some((c: string) => c.startsWith('monkey -p io.github.aedev.flow'))).toBe(true)
+
+  await page.getByRole('button', { name: 'HDMI' }).locator('visible=true').first().click()
+  await expect.poll(async () => (await (await page.request.get('/api/debug/calls')).json()).some((c: string) => c.includes('RockchipCamera2'))).toBe(true)
+
+  const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
+  await nav.getByRole('button', { name: 'Config' }).click()
+  await page.getByTestId('shortcuts-config').getByRole('checkbox', { name: 'HDMI' }).uncheck()
+  await nav.getByRole('button', { name: 'Início' }).click()
+  await expect(page.getByRole('button', { name: 'HDMI' }).locator('visible=true')).toHaveCount(0)
+  await page.evaluate(() => localStorage.removeItem('hy300.shortcuts'))
 })

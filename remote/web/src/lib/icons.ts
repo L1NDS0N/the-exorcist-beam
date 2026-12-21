@@ -23,10 +23,14 @@ import menu from '@tabler/icons/outline/menu-2.svg?raw'
 import check from '@tabler/icons/outline/check.svg?raw'
 import camera from '@tabler/icons/outline/camera.svg?raw'
 import backspace from '@tabler/icons/outline/backspace.svg?raw'
+import hdmi from '@tabler/icons/outline/device-tv.svg?raw'
+import wifi from '@tabler/icons/outline/wifi.svg?raw'
+import bluetooth from '@tabler/icons/outline/bluetooth.svg?raw'
+import appsIc from '@tabler/icons/outline/apps.svg?raw'
 import enter from '@tabler/icons/outline/corner-down-left.svg?raw'
 
 export const icons = {
   home, cast, activity, settings, back, mic, keyboard, volUp, volDown, mute, pause, clock: clockIc,
-  up, down, left, right, power, bulbOff, close, gamepad, finger, menu, check, camera, backspace, enter,
+  up, down, left, right, power, bulbOff, close, gamepad, finger, menu, check, camera, backspace, enter, hdmi, wifi, bluetooth, apps: appsIc,
 }
 export type IconName = keyof typeof icons

@@ -7,7 +7,7 @@ import { notify, online, press, scheduleRemaining, setState, startPolling, state
 import { Ambient } from './components/Ambient'
 import { Icon } from './components/Icon'
 import { Tiles } from './components/Tiles'
-import { DPad, MediaKeys, QuickKeys } from './components/Remote'
+import { RemoteBlock, type Handlers } from './components/Remote'
 import { ControlSheet, HelpSheet, ScheduleSheet, TextSheet } from './components/Sheets'
 import { Home } from './pages/Home'
 import { Mirror } from './pages/Mirror'
@@ -16,7 +16,7 @@ import { Config } from './pages/Config'
 import type { IconName } from './lib/icons'
 
 type Page = 'home' | 'mirror' | 'monitor' | 'config'
-type SheetName = 'control' | 'text' | 'schedule' | 'help' | null
+type SheetName = 'control' | 'pad' | 'text' | 'schedule' | 'help' | null
 const pages: { id: Page; label: string; icon: IconName }[] = [
   { id: 'home', label: 'Início', icon: 'home' },
   { id: 'mirror', label: 'Espelho', icon: 'cast' },
@@ -27,6 +27,7 @@ const pages: { id: Page; label: string; icon: IconName }[] = [
 export default function App() {
   const [page, setPage] = createSignal<Page>('home')
   const [sheet, setSheet] = createSignal<SheetName>(null)
+  const on: Handlers = { keyboard: () => setSheet('text'), touchpad: () => setSheet('pad'), schedule: () => setSheet('schedule') }
 
   const onKey = (e: KeyboardEvent) => {
     if (sheet()) {
@@ -59,7 +60,7 @@ export default function App() {
       case 'mirror': return <Mirror />
       case 'monitor': return <Monitor />
       case 'config': return <Config />
-      default: return <Home onKeyboard={() => setSheet('text')} onSchedule={() => setSheet('schedule')} />
+      default: return <Home on={on} />
     }
   }
 
@@ -100,9 +101,7 @@ export default function App() {
 
         <aside class="aside" aria-label="Controle">
           <Tiles />
-          <DPad />
-          <QuickKeys onKeyboard={() => setSheet('text')} onSchedule={() => setSheet('schedule')} />
-          <MediaKeys />
+          <RemoteBlock on={on} />
           <div class="shortcuts">
             <span><span class="kbd">←↑→↓</span> navegar</span><span><span class="kbd">Enter</span> OK</span>
             <span><span class="kbd">Esc</span> voltar</span><span><span class="kbd">T</span> digitar</span>
@@ -123,8 +122,8 @@ export default function App() {
 
       <button class="fab" aria-label="Abrir controle" onClick={() => setSheet('control')}><Icon name="gamepad" /></button>
 
-      <Show when={sheet() === 'control'}>
-        <ControlSheet onClose={() => setSheet(null)} onKeyboard={() => setSheet('text')} onSchedule={() => setSheet('schedule')} />
+      <Show when={sheet() === 'control' || sheet() === 'pad'}>
+        <ControlSheet onClose={() => setSheet(null)} on={on} pad={sheet() === 'pad'} />
       </Show>
       <Show when={sheet() === 'text'}><TextSheet onClose={() => setSheet(null)} /></Show>
       <Show when={sheet() === 'schedule'}><ScheduleSheet onClose={() => setSheet(null)} /></Show>

@@ -1,15 +1,14 @@
 import { NowPlaying } from '../components/NowPlaying'
 import { Tiles } from '../components/Tiles'
-import { DPad, QuickKeys } from '../components/Remote'
+import { RemoteBlock, type Handlers } from '../components/Remote'
 
-export function Home(p: { onKeyboard: () => void; onSchedule: () => void }) {
+export function Home(p: { on: Handlers }) {
   return (
     <>
       <NowPlaying />
       <div class="mobile-only" style={{ display: 'flex', 'flex-direction': 'column', gap: '14px' }}>
         <Tiles />
-        <DPad />
-        <QuickKeys onKeyboard={p.onKeyboard} onSchedule={p.onSchedule} />
+        <RemoteBlock on={p.on} />
       </div>
     </>
   )

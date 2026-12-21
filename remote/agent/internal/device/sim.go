@@ -1,7 +1,13 @@
 package device
 
 import (
+	"bytes"
+	"context"
 	"encoding/binary"
+	"fmt"
+	"image"
+	"image/png"
+	"strings"
 	"testing/fstest"
 	"time"
 )
@@ -64,4 +70,30 @@ func SimScreencap(now time.Time) []byte {
 		}
 	}
 	return b
+}
+
+// SimApps imita o APK exportando a lista de apps (com icones coloridos) no modo simulado.
+func SimApps(_ context.Context, name string, args ...string) ([]byte, error) {
+	if name != "cat" || len(args) == 0 {
+		return nil, nil
+	}
+	f := args[0]
+	if strings.HasSuffix(f, "/apps.json") {
+		return []byte(fmt.Sprintf(`{"generated":%d,"apps":[`+
+			`{"package":"io.github.aedev.flow","label":"Flow"},`+
+			`{"package":"com.amazon.amazonvideo.livingroom","label":"Prime Video"},`+
+			`{"package":"org.fdroid.fdroid","label":"F-Droid"},`+
+			`{"package":"com.spocky.projengmenu","label":"Projectivy Launcher"}]}`, time.Now().UnixMilli())), nil
+	}
+	if strings.HasSuffix(f, ".png") {
+		img := image.NewRGBA(image.Rect(0, 0, 48, 48))
+		h := byte(len(f) * 37)
+		for i := 0; i < len(img.Pix); i += 4 {
+			img.Pix[i], img.Pix[i+1], img.Pix[i+2], img.Pix[i+3] = h, 120, 255-h, 255
+		}
+		var b bytes.Buffer
+		_ = png.Encode(&b, img)
+		return b.Bytes(), nil
+	}
+	return nil, nil
 }

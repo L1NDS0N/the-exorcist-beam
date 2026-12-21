@@ -14,6 +14,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/apps"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/auth"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/device"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/input"
@@ -36,6 +37,8 @@ type Server struct {
 	Auth    *auth.Store
 	Mirror  *mirror.Hub
 	Config  *settings.Store
+	Apps    *apps.Catalog
+	Usage   *apps.Usage
 	// TLS: servido por HTTPS (cookie Secure, link do QR em https)
 	TLS bool
 	// Resolucao da tela do projetor, para toques vindos do espelho.
@@ -80,6 +83,12 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("POST /api/input/key", s.key)
 	m.HandleFunc("POST /api/input/text", s.text)
 	m.HandleFunc("POST /api/input/tap", s.tap)
+	if s.Apps != nil {
+		m.HandleFunc("GET /api/apps", s.listApps)
+		m.HandleFunc("GET /api/apps/{pkg}/icon", s.appIcon)
+		m.HandleFunc("POST /api/apps/{pkg}/open", s.openApp)
+	}
+	m.HandleFunc("POST /api/action", s.action)
 	m.HandleFunc("GET /api/settings", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, s.Config.Get()) })
 	m.HandleFunc("PUT /api/settings", s.putSettings)
 	if s.Mirror != nil {
@@ -144,6 +153,9 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 		win, _ := s.Runner.Run(ctx, "dumpsys", "window", "displays")
 		sess, _ := s.Runner.Run(ctx, "dumpsys", "media_session")
 		st.NowPlaying = media.Parse(string(win), string(sess))
+		if s.Usage != nil && st.NowPlaying.Package != "" {
+			s.Usage.Record(st.NowPlaying.Package, 0.2, s.Now(), observedMinGap)
+		}
 	}
 	writeJSON(w, st)
 }

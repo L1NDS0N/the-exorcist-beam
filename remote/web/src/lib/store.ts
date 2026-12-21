@@ -1,6 +1,8 @@
 import { createSignal } from 'solid-js'
 import { api, type State } from './api'
 import type { RGB } from './palette'
+import { push, type Sample } from './series'
+import { normalize, type ShortcutId } from './shortcuts'
 
 /** Persiste um valor simples no localStorage. */
 function persisted<T>(key: string, initial: T) {
@@ -16,6 +18,11 @@ function persisted<T>(key: string, initial: T) {
 // Padrao: 1 print por minuto
 export const [previewEvery, setPreviewEvery] = persisted('hy300.previewEvery', 60)
 export const [ambientOn, setAmbientOn] = persisted('hy300.ambient', true)
+
+const [rawShortcuts, saveShortcuts] = persisted<ShortcutId[] | null>('hy300.shortcuts', null)
+/** Atalhos secundarios do controle, na ordem escolhida (padrao enquanto nao configurado). */
+export const shortcuts = () => normalize(rawShortcuts())
+export const setShortcuts = (v: ShortcutId[]) => saveShortcuts(v)
 
 export const [state, setState] = createSignal<State | null>(null)
 export const [online, setOnline] = createSignal(true)
@@ -40,12 +47,19 @@ export const [statsOpen, setStatsOpen] = persisted('hy300.statsOpen', false)
 type Parts = { stats?: boolean; np?: boolean }
 
 /** Busca o estado, pedindo ao projetor so as partes desejadas, e mescla. */
+export const [samples, setSamples] = createSignal<Sample[]>([])
+
 export async function refreshState(p: Parts = {}) {
   const qs = [p.stats && 'stats=1', p.np && 'np=1'].filter(Boolean).join('&')
   try {
     const s = await api.state(qs)
     setClockSkew(new Date(s.serverTime).getTime() - Date.now())
     setOnline(true)
+    if (p.stats && s.mem) {
+      const z = s.thermal ?? []
+      const ram = s.mem.totalMB ? Math.round((1 - s.mem.availableMB / s.mem.totalMB) * 100) : 0
+      setSamples((l) => push(l, { t: Date.now(), temp: z.length ? Math.max(...z.map((x) => x.celsius)) : null, cpu: Math.round(s.cpu ?? 0), ram }))
+    }
     setState((old) => {
       const m: State = { ...(old ?? s), schedule: s.schedule, awake: s.awake, today: s.today, serverTime: s.serverTime }
       if (p.stats) Object.assign(m, { thermal: s.thermal, mem: s.mem, cpu: s.cpu, uptimeSec: s.uptimeSec })

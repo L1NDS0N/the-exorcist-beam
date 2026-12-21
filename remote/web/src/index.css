@@ -159,3 +159,24 @@ h1, h2, h3 { font-weight: 500; margin: 0; }
 .frozen img, .frozen .shot { display: block; width: 100%; aspect-ratio: 1024 / 600; object-fit: cover; filter: blur(6px) brightness(.6); transform: scale(1.04); background: var(--surface-2); }
 .frozen .play { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--text); font-size: 15px; }
 .frozen .play .ic { font-size: 40px; color: var(--lilac-bg); }
+
+/* Controle: fluxo principal em destaque, atalhos e apps abaixo (#31) */
+.main-keys button { height: 52px; font-size: 22px; }
+.apps-row { display: flex; gap: 10px; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: none; }
+.apps-row .app { flex: 0 0 68px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 2px; background: var(--surface-2); }
+.apps-row .app img { width: 40px; height: 40px; border-radius: 10px; }
+.apps-row .app span { font-size: 11px; max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.more { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--line, rgba(255,255,255,.08)); }
+.more button { height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 16px; background: transparent; color: var(--muted); }
+.more button span { font-size: 10px; }
+.sc-list { display: flex; flex-direction: column; gap: 4px; }
+.sc-item { display: flex; align-items: center; gap: 8px; }
+.sc-item label { flex: 1; display: flex; align-items: center; gap: 8px; }
+.sc-item button { padding: 4px 8px; }
+
+/* Graficos das estatisticas (SVG simples) */
+.spark { width: 100%; height: 30px; display: block; margin-top: 4px; overflow: visible; }
+.spark polyline { fill: none; stroke: currentColor; stroke-width: 1.6; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.spark polyline.l2 { stroke-dasharray: 3 2; opacity: .7; }
+.tile small { font-size: 11px; opacity: .8; }
+.tile b.cpu { font-weight: 500; }

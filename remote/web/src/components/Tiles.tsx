@@ -1,5 +1,6 @@
 import { Show } from 'solid-js'
-import { refreshState, setStatsOpen, state, statsOpen } from '../lib/store'
+import { refreshState, samples, setStatsOpen, state, statsOpen } from '../lib/store'
+import { Spark } from './Spark'
 import { duration } from '../lib/format'
 import { Icon } from './Icon'
 
@@ -26,8 +27,12 @@ export function Tiles() {
   return (
     <Show when={statsOpen()} fallback={<StatsToggle />}>
       <div class="tiles">
-        <div class="tile amber" data-testid="tile-temp"><span>Temperatura</span><strong>{temp() ?? '—'}°</strong></div>
-        <div class="tile teal" data-testid="tile-ram"><span>RAM livre</span><strong>{state()?.mem?.availableMB ?? '—'}M</strong></div>
+        <div class="tile amber" data-testid="tile-temp"><span>Temperatura</span><strong>{temp() ?? '—'}°</strong>
+          <Spark label="Temperatura recente" min={40} max={95} lines={[{ vals: samples().map((x) => x.temp), cls: 'l1' }]} /></div>
+        <div class="tile teal" data-testid="tile-ram"><span>CPU / RAM</span>
+          <strong><b class="cpu">{state()?.cpu != null ? Math.round(state()!.cpu) : '—'}%</b> / {samples().at(-1)?.ram ?? '—'}%</strong>
+          <Spark label="CPU e RAM recentes" min={0} max={100} lines={[{ vals: samples().map((x) => x.cpu), cls: 'l2' }, { vals: samples().map((x) => x.ram), cls: 'l1' }]} />
+          <small>{state()?.mem?.availableMB ?? '—'} MB livres</small></div>
         <div class="tile pink"><span>Ligado há</span><strong>{state()?.uptimeSec ? duration(state()!.uptimeSec) : '—'}</strong></div>
       </div>
       <StatsToggle />

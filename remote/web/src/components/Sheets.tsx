@@ -2,14 +2,14 @@ import { For, Show, createSignal } from 'solid-js'
 import { api, type Action } from '../lib/api'
 import { clock, countdown } from '../lib/format'
 import { clockSkew, notify, press, scheduleRemaining, setState, state } from '../lib/store'
-import { DPad, MediaKeys, QuickKeys } from './Remote'
+import { DPad, MainKeys, AppsRow, MoreKeys, type Handlers } from './Remote'
 import { Touchpad } from './Touchpad'
 import { Sheet } from './Sheet'
 import { Icon } from './Icon'
 
 /** Gaveta de controle: botoes ou touchpad. */
-export function ControlSheet(p: { onClose: () => void; onKeyboard: () => void; onSchedule: () => void }) {
-  const [mode, setMode] = createSignal<'buttons' | 'pad'>('buttons')
+export function ControlSheet(p: { onClose: () => void; on: Handlers; pad?: boolean }) {
+  const [mode, setMode] = createSignal<'buttons' | 'pad'>(p.pad ? 'pad' : 'buttons')
   return (
     <Sheet title="Controle" onClose={p.onClose}>
       <div class="seg" role="group" aria-label="Modo do controle">
@@ -19,8 +19,9 @@ export function ControlSheet(p: { onClose: () => void; onKeyboard: () => void; o
       <Show when={mode() === 'buttons'} fallback={<Touchpad />}>
         <DPad />
       </Show>
-      <QuickKeys onKeyboard={p.onKeyboard} onSchedule={p.onSchedule} />
-      <MediaKeys />
+      <MainKeys />
+      <AppsRow />
+      <MoreKeys on={{ ...p.on, touchpad: () => setMode('pad') }} />
     </Sheet>
   )
 }
