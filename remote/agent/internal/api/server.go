@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/auth"
@@ -52,6 +53,7 @@ type Server struct {
 	PairEvery time.Duration
 
 	lim       limiter
+	panelSeen atomic.Int64 // unix ms do ultimo acesso autenticado ao painel
 	cpu       metrics.CPU
 	mu        sync.Mutex
 	awake     bool
@@ -302,4 +304,13 @@ func (s *Server) putSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, v)
+}
+
+// PanelSeen e a hora do ultimo acesso autenticado ao painel (criterio de uso do timer de luz).
+func (s *Server) PanelSeen() time.Time {
+	ms := s.panelSeen.Load()
+	if ms == 0 {
+		return time.Time{}
+	}
+	return time.UnixMilli(ms)
 }

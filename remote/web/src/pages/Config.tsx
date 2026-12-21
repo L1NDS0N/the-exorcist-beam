@@ -2,6 +2,7 @@ import { For, Show, createSignal } from 'solid-js'
 import { api, type Settings } from '../lib/api'
 import { me } from '../lib/auth'
 import { notify } from '../lib/store'
+import { Protection } from '../components/Protection'
 import { Account } from '../components/Account'
 import { ambientOn, previewEvery, setAmbientOn, setPreviewEvery } from '../lib/store'
 
@@ -15,6 +16,7 @@ export function Config() {
   }
   return (
     <>
+      <Show when={cfg()}>{(c) => <Protection cfg={c()} admin={me()?.role === 'admin'} save={save} />}</Show>
       <section class="card">
         <h2>Projetor</h2>
         <label class="switch">
@@ -45,7 +47,7 @@ export function Config() {
       <Account />
       <section class="card">
         <h2>Em breve</h2>
-        <p class="hint" style={{ margin: 0 }}>Timer de luz (#13), mídia (#18), espelhamento (#5) e loja F-Droid (#17).</p>
+        <p class="hint" style={{ margin: 0 }}>Mídia (#18), chat (#21), espelhamento (#5) e loja F-Droid (#17).</p>
       </section>
     </>
   )
