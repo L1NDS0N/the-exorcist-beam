@@ -38,11 +38,15 @@ async function req<T>(method: string, url: string, body?: unknown): Promise<T> {
 
 export type CertStatus = { domain?: string; active: boolean; notAfter?: string; ip?: string; lastError?: string; busy: boolean }
 
+export type Threat = { package: string; name: string; kind: 'malware' | 'vendor' | 'optional'; why: string; default: boolean; installed: boolean; active: boolean }
+
 export type AppInfo = { package: string; label: string; score: number }
 
 export const api = {
   cert: () => req<CertStatus>('GET', '/api/cert'),
   renewCert: () => req<void>('POST', '/api/cert/renew'),
+  exorcism: () => req<Threat[]>('GET', '/api/exorcism'),
+  exorcise: (packages: string[], disable: boolean) => req<{ failed: string[]; status: Threat[] }>('POST', '/api/exorcism', { packages, disable }),
   apps: () => req<AppInfo[]>('GET', '/api/apps'),
   openApp: (pkg: string) => req<void>('POST', `/api/apps/${encodeURIComponent(pkg)}/open`),
   action: (name: string) => req<void>('POST', '/api/action', { name }),

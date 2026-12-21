@@ -195,3 +195,17 @@ test('espelho: toggle de toque/mouse liga e desliga os cliques na tela', async (
   await expect.poll(taps).toBeGreaterThan(before)
   await page.getByRole('button', { name: 'Parar' }).click()
 })
+
+test('exorcismo: detecta malware conhecido e desativa so os escolhidos', async ({ page }) => {
+  page.on('dialog', (d) => d.accept())
+  const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
+  await nav.getByRole('button', { name: 'Exorcismo' }).click()
+  await expect(page.getByTestId('exo-summary')).toContainText('3') // adups, fungo, systemadplayer (toofifi ja desativado)
+  await expect(page.getByRole('checkbox', { name: 'Google Play Services' })).not.toBeChecked() // opcional: desmarcado
+  await expect(page.getByRole('checkbox', { name: 'Adups FOTA' })).toBeChecked()
+  await page.getByTestId('exo-go').click()
+  await expect.poll(async () => {
+    const c: string[] = await (await page.request.get('/api/debug/calls')).json()
+    return [...new Set(c.filter((x) => x.startsWith('pm disable-user')).map((x) => x.split(' ').pop()))].sort().join(',')
+  }).toBe('com.adups.fota,com.android.fungo,com.xintu.systemadplayer')
+})

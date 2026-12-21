@@ -36,6 +36,12 @@ Abriu o navegador, apontou para o projetor, pronto. ✨
 - **Card "Tocando agora"** com prévia e um fundo ambiente que pega as cores do que está passando
 - Três qualidades: Leve, Normal e Nítida
 
+## 👻 Exorcismo com um toque
+- A tela **Exorcismo** examina o projetor e mostra os **malwares conhecidos** ainda ativos (Adups FOTA, System Ad Player, instalador silencioso…)
+- Um toque desativa tudo, **sem root e sem IA**, e **dá para reverter** na mesma tela
+- Os opcionais pesados (Google Play Services, ~280 MB de RAM) ficam desmarcados: você decide
+- Sem instalar nada? Use os scripts avulsos em [`remote/tools`](remote/tools) (Windows e Linux)
+
 ## 🛡️ Protege o projetor (e a lâmpada)
 - **Apaga a luz sozinho** quando ninguém está usando, com aviso na tela antes
 - **Alerta de superaquecimento** com um recado simpático e a opção de "não perturbe"

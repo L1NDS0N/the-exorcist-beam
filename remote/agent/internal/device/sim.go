@@ -42,6 +42,8 @@ func SimFake() *Fake {
 		"dumpsys window": []byte("  mCurrentFocus=Window{13d203f u0 io.github.aedev.flow/io.github.aedev.flow.MainActivity}\n"),
 		"dumpsys media_session": []byte("    package=io.github.aedev.flow\n      state=PlaybackState {state=3, position=1}\n      metadata: size=3, description=Pôr do sol na praia, Canal, null\n"),
 		"dumpsys power": []byte("  mWakefulness=Awake\n"),
+		"pm list packages -d": []byte("package:com.android.toofifi\n"),
+		"pm list packages":    []byte("package:com.adups.fota\npackage:com.android.fungo\npackage:com.android.toofifi\npackage:com.xintu.systemadplayer\npackage:com.google.android.gms\npackage:com.google.android.gsf\npackage:io.github.aedev.flow\n"),
 	}}
 }
 
