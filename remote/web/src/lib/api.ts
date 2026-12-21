@@ -31,7 +31,7 @@ async function req<T>(method: string, url: string, body?: unknown): Promise<T> {
 }
 
 export const api = {
-  state: () => req<State>('GET', '/api/state'),
+  state: (qs = '') => req<State>('GET', `/api/state${qs ? '?' + qs : ''}`),
   procs: () => req<Proc[]>('GET', '/api/procs'),
   stats: (days = 7) => req<Day[]>('GET', `/api/stats?days=${days}`),
   key: (key: RemoteKey) => req<void>('POST', '/api/input/key', { key }),

@@ -69,9 +69,15 @@ func anon(h http.Handler, method, url, body string) *httptest.ResponseRecorder {
 	return rec
 }
 
-func TestState(t *testing.T) {
-	s, _, _ := newTest(t)
+func TestStateSoOQueFoiPedido(t *testing.T) {
+	s, f, _ := newTest(t)
 	rec := do(s.Handler(), "GET", "/api/state", "")
+	var basic stateResp
+	json.Unmarshal(rec.Body.Bytes(), &basic)
+	if len(basic.Thermal) != 0 || basic.NowPlaying.App != "" || len(f.History()) != 0 {
+		t.Fatalf("sem parametros nao deveria ler sensores nem rodar dumpsys: %+v %v", basic, f.History())
+	}
+	rec = do(s.Handler(), "GET", "/api/state?stats=1&np=1", "")
 	var st stateResp
 	if err := json.Unmarshal(rec.Body.Bytes(), &st); err != nil {
 		t.Fatal(err)

@@ -13,11 +13,14 @@ function persisted<T>(key: string, initial: T) {
   return [get, (v: T) => { localStorage.setItem(key, JSON.stringify(v)); set(() => v) }] as const
 }
 
+// Padrao: 1 print por minuto
 export const [previewEvery, setPreviewEvery] = persisted('hy300.previewEvery', 60)
 export const [ambientOn, setAmbientOn] = persisted('hy300.ambient', true)
 
 export const [state, setState] = createSignal<State | null>(null)
 export const [online, setOnline] = createSignal(true)
+/** URL do ultimo print (compartilhado entre Inicio e Espelho). */
+export const [shotUrl, setShotUrl] = createSignal<string | null>(null)
 export const [palette, setPalette] = createSignal<RGB[] | null>(null)
 /** Diferenca entre o relogio do projetor e o do navegador (ms). */
 export const [clockSkew, setClockSkew] = createSignal(0)
@@ -31,30 +34,45 @@ export function notify(msg: string) {
   toastTimer = window.setTimeout(() => setToast(null), 2600)
 }
 
-/** Atualiza o estado a cada 3 s enquanto a aba esta visivel. Devolve a funcao de parada. */
-export function startPolling(): () => void {
-  let stopped = false
-  let timer: number | undefined
-  const tick = async () => {
-    if (stopped) return
-    if (document.visibilityState === 'visible') {
-      try {
-        const s = await api.state()
-        setState(() => s)
-        setClockSkew(new Date(s.serverTime).getTime() - Date.now())
-        setOnline(true)
-      } catch {
-        setOnline(false)
-      }
-    }
-    timer = window.setTimeout(tick, 3000)
+/** Estatisticas abertas (vale para todas as telas; fechadas = nada e medido). */
+export const [statsOpen, setStatsOpen] = persisted('hy300.statsOpen', false)
+
+type Parts = { stats?: boolean; np?: boolean }
+
+/** Busca o estado, pedindo ao projetor so as partes desejadas, e mescla. */
+export async function refreshState(p: Parts = {}) {
+  const qs = [p.stats && 'stats=1', p.np && 'np=1'].filter(Boolean).join('&')
+  try {
+    const s = await api.state(qs)
+    setClockSkew(new Date(s.serverTime).getTime() - Date.now())
+    setOnline(true)
+    setState((old) => {
+      const m: State = { ...(old ?? s), schedule: s.schedule, awake: s.awake, today: s.today, serverTime: s.serverTime }
+      if (p.stats) Object.assign(m, { thermal: s.thermal, mem: s.mem, cpu: s.cpu, uptimeSec: s.uptimeSec })
+      if (p.np) m.nowPlaying = s.nowPlaying
+      return m
+    })
+  } catch {
+    setOnline(false)
   }
-  tick()
+}
+
+/**
+ * So o basico ao abrir (programacao, luz). Estatisticas: a cada 3 s, apenas com o
+ * painel de estatisticas aberto e a aba visivel. Devolve a funcao de parada.
+ */
+export function startPolling(): () => void {
+  let timer: number | undefined
+  const loop = async () => {
+    if (statsOpen() && document.visibilityState === 'visible') await refreshState({ stats: true })
+    timer = window.setTimeout(loop, 3000)
+  }
+  refreshState({ stats: statsOpen() })
+  timer = window.setTimeout(loop, 3000)
   const clock = window.setInterval(() => setNow(Date.now()), 1000)
-  const onVis = () => { if (document.visibilityState === 'visible') { clearTimeout(timer); tick() } }
+  const onVis = () => { if (document.visibilityState === 'visible') refreshState({ stats: statsOpen() }) }
   document.addEventListener('visibilitychange', onVis)
   return () => {
-    stopped = true
     clearTimeout(timer)
     clearInterval(clock)
     document.removeEventListener('visibilitychange', onVis)

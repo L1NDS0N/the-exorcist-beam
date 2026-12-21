@@ -152,3 +152,10 @@ h1, h2, h3 { font-weight: 500; margin: 0; }
 .mirror canvas { display: block; width: 100%; aspect-ratio: 1024 / 600; background: #000; touch-action: none; cursor: pointer; }
 .mirror-status { position: absolute; left: 10px; top: 10px; background: rgba(0, 0, 0, .65); }
 .mirror-bar { display: flex; gap: 10px; align-items: center; }
+
+.stats-toggle { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 9px; font-size: 13px; color: var(--muted); background: var(--surface); border: .5px solid var(--line); }
+.stats-toggle[aria-expanded="true"] { background: none; border: 0; padding: 4px; font-size: 12px; }
+.frozen { position: relative; padding: 0; overflow: hidden; cursor: pointer; display: block; width: 100%; border-radius: var(--r-lg); }
+.frozen img, .frozen .shot { display: block; width: 100%; aspect-ratio: 1024 / 600; object-fit: cover; filter: blur(6px) brightness(.6); transform: scale(1.04); background: var(--surface-2); }
+.frozen .play { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--text); font-size: 15px; }
+.frozen .play .ic { font-size: 40px; color: var(--lilac-bg); }
