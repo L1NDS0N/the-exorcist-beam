@@ -109,7 +109,7 @@ func (s *Server) authRoutes(m *http.ServeMux) {
 }
 
 func (s *Server) setCookie(w http.ResponseWriter, tok string, maxAge int) {
-	http.SetCookie(w, &http.Cookie{Name: cookieName, Value: tok, Path: "/", MaxAge: maxAge, HttpOnly: true, SameSite: http.SameSiteStrictMode})
+	http.SetCookie(w, &http.Cookie{Name: cookieName, Value: tok, Path: "/", MaxAge: maxAge, HttpOnly: true, Secure: s.TLS, SameSite: http.SameSiteStrictMode})
 }
 
 func (s *Server) me(w http.ResponseWriter, r *http.Request) {
@@ -167,7 +167,11 @@ func (s *Server) pairStart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p := s.Auth.StartPairing()
-	link := "http://" + r.Host + "/#pair=" + p.Secret
+	scheme := "http://"
+	if s.TLS {
+		scheme = "https://"
+	}
+	link := scheme + r.Host + "/#pair=" + p.Secret
 	code, err := qr.Encode(link, qr.M)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
