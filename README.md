@@ -17,6 +17,8 @@
 
 ---
 
+> 🇺🇸 **The Exorcist Beam** is a lightweight, self-hosted **web remote control for the Magcubic HY300 Android projector** (Rockchip RK3326, Android 11). Control it from any phone or PC browser: D-pad and keyboard, **live screen mirroring** (H.264 + WebCodecs), app launcher, overheating protection, **Google sign-in via device code**, and a safe path to **remove preinstalled malware and debloat** the projector. No cloud, ~9 MB RAM.
+
 Projetores baratos como o **Magcubic HY300** chegam com um launcher cheio de apps suspeitos, controle remoto ruim e zero transparência. O **The Exorcist Beam** transforma o seu celular (ou PC) no **controle remoto mais completo que esse projetor já teve**, sem instalar nada no celular, sem nuvem e sem gastar a memória do aparelho.
 
 Abriu o navegador, apontou para o projetor, pronto. ✨
@@ -79,5 +81,8 @@ npx playwright test                                                         # E2
 ```
 
 Releases saem pelo GitHub Actions a cada tag `v*`.
+
+## 🔎 Palavras-chave
+<sub>HY300 · Magcubic HY300 · HY300 Pro · projetor HY300 · projetor chinês · projetor Android · Rockchip RK3326 · Android 11 · controle remoto web · controle remoto pelo celular · espelhar tela do projetor · screen mirroring · remover malware · remover vírus do projetor · debloat Android TV · ADB sem fio · root ADB · HY300 remote control · HY300 malware · HY300 debloat · projector web remote · Android TV remote app · self-hosted · open source</sub>
 
 <p align="center"><sub>Feito com 💜 e um pouco de água benta.</sub></p>
