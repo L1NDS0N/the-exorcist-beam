@@ -15,15 +15,17 @@ import { Mirror } from './pages/Mirror'
 import { Monitor } from './pages/Monitor'
 import { Exorcism } from './pages/Exorcism'
 import { Config } from './pages/Config'
+import { Assistant } from './pages/Assistant'
 import type { IconName } from './lib/icons'
 
-type Page = 'home' | 'mirror' | 'monitor' | 'exorcism' | 'config'
+type Page = 'home' | 'mirror' | 'monitor' | 'exorcism' | 'assistant' | 'config'
 type SheetName = 'control' | 'pad' | 'text' | 'schedule' | 'help' | null
 const pages: { id: Page; label: string; icon: IconName }[] = [
   { id: 'home', label: 'Início', icon: 'home' },
   { id: 'mirror', label: 'Espelho', icon: 'cast' },
   { id: 'monitor', label: 'Monitor', icon: 'activity' },
   { id: 'exorcism', label: 'Exorcismo', icon: 'ghost' },
+  { id: 'assistant', label: 'IA', icon: 'sparkles' },
   { id: 'config', label: 'Config', icon: 'settings' },
 ]
 
@@ -63,6 +65,7 @@ export default function App() {
       case 'mirror': return <Mirror />
       case 'monitor': return <Monitor />
       case 'exorcism': return <Exorcism />
+      case 'assistant': return <Assistant />
       case 'config': return <Config />
       default: return <Home on={on} />
     }

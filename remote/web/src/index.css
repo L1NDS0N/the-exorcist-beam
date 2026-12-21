@@ -215,3 +215,16 @@ h1, h2, h3 { font-weight: 500; margin: 0; }
 .exo-item input { margin-top: 4px; width: 18px; height: 18px; }
 .exo-off { color: #9be29b; width: 18px; text-align: center; }
 .exo-go { width: 100%; padding: 14px; font-size: 16px; }
+
+/* Assistente de IA */
+.ai-settings label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.ai-log { display: flex; flex-direction: column; gap: 8px; max-height: 55vh; overflow-y: auto; }
+.ai-line { padding: 8px 10px; border-radius: 10px; white-space: pre-wrap; line-height: 1.4; }
+.ai-user { align-self: flex-end; background: rgba(255,255,255,.08); }
+.ai-ai { background: rgba(160,130,255,.12); }
+.ai-tool { font-size: 13px; opacity: .8; padding: 2px 10px; }
+.ai-error { background: rgba(255,80,80,.15); }
+.ai-suggest { display: flex; flex-wrap: wrap; gap: 8px; }
+.ai-form { display: flex; gap: 8px; }
+.ai-form input { flex: 1; min-width: 0; }
+.ai-refs { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }

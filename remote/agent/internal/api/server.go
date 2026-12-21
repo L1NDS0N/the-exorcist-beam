@@ -97,6 +97,8 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("POST /api/action", s.action)
 	m.HandleFunc("GET /api/exorcism", s.exorcismScan)
 	m.HandleFunc("POST /api/exorcism", s.exorcismApply)
+	m.HandleFunc("GET /api/assistant/tools", s.assistantTools)
+	m.HandleFunc("POST /api/assistant/tool", s.assistantTool)
 	m.HandleFunc("GET /api/settings", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, public(s.Config.Get())) })
 	m.HandleFunc("GET /api/cert", s.certStatus)
 	m.HandleFunc("POST /api/cert/renew", s.certRenew)
