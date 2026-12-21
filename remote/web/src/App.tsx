@@ -1,0 +1,135 @@
+import { For, Show, createSignal, onCleanup, onSettled } from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { isTypingTarget, shortcutFor } from './lib/keymap'
+import { countdown } from './lib/format'
+import { api } from './lib/api'
+import { notify, online, press, scheduleRemaining, setState, startPolling, state, toast } from './lib/store'
+import { Ambient } from './components/Ambient'
+import { Icon } from './components/Icon'
+import { Tiles } from './components/Tiles'
+import { DPad, MediaKeys, QuickKeys } from './components/Remote'
+import { ControlSheet, HelpSheet, ScheduleSheet, TextSheet } from './components/Sheets'
+import { Home } from './pages/Home'
+import { Mirror } from './pages/Mirror'
+import { Monitor } from './pages/Monitor'
+import { Config } from './pages/Config'
+import type { IconName } from './lib/icons'
+
+type Page = 'home' | 'mirror' | 'monitor' | 'config'
+type SheetName = 'control' | 'text' | 'schedule' | 'help' | null
+const pages: { id: Page; label: string; icon: IconName }[] = [
+  { id: 'home', label: 'Início', icon: 'home' },
+  { id: 'mirror', label: 'Espelho', icon: 'cast' },
+  { id: 'monitor', label: 'Monitor', icon: 'activity' },
+  { id: 'config', label: 'Config', icon: 'settings' },
+]
+
+export default function App() {
+  const [page, setPage] = createSignal<Page>('home')
+  const [sheet, setSheet] = createSignal<SheetName>(null)
+
+  const onKey = (e: KeyboardEvent) => {
+    if (sheet()) {
+      if (e.key === 'Escape') setSheet(null)
+      return
+    }
+    if (isTypingTarget(document.activeElement)) return
+    const s = shortcutFor(e)
+    if (!s) return
+    e.preventDefault()
+    if (s.kind === 'key') press(s.key)
+    else if (s.action === 'type') setSheet('text')
+    else if (s.action === 'help') setSheet('help')
+    else notify('Comando de voz chega no marco 2')
+  }
+  onSettled(() => {
+    window.addEventListener('keydown', onKey)
+  })
+  const stop = startPolling()
+  onCleanup(() => { stop(); window.removeEventListener('keydown', onKey) })
+
+  const cancelSchedule = async () => {
+    await api.cancelSchedule().catch(() => {})
+    setState((s) => (s ? { ...s, schedule: null } : s))
+    notify('Programação cancelada')
+  }
+
+  const view = (): JSX.Element => {
+    switch (page()) {
+      case 'mirror': return <Mirror />
+      case 'monitor': return <Monitor />
+      case 'config': return <Config />
+      default: return <Home onKeyboard={() => setSheet('text')} onSchedule={() => setSheet('schedule')} />
+    }
+  }
+
+  return (
+    <>
+      <Ambient />
+      <Show when={!online()}>
+        <div class="offline" role="status">Sem conexão com o projetor. Tentando de novo…</div>
+      </Show>
+      <div class="app">
+        <header class="top">
+          <h1>HY300</h1>
+          <div style={{ display: 'flex', gap: '8px', 'align-items': 'center' }}>
+            <Show when={scheduleRemaining() !== null}>
+              <span class="pill lilac" data-testid="schedule-pill">
+                <Icon name="clock" /> {countdown(scheduleRemaining() ?? 0)}
+                <button aria-label="Cancelar programação" onClick={cancelSchedule}><Icon name="close" /></button>
+              </span>
+            </Show>
+            <Show when={state() && !state()!.awake}>
+              <span class="pill off"><Icon name="bulbOff" /> luz apagada</span>
+            </Show>
+          </div>
+        </header>
+
+        <nav class="side" aria-label="Seções">
+          <For each={pages}>
+            {(p) => (
+              <button aria-current={page() === p.id ? 'page' : undefined} onClick={() => setPage(p.id)}>
+                <Icon name={p.icon} /> {p.label}
+              </button>
+            )}
+          </For>
+          <button onClick={() => setSheet('schedule')}><Icon name="clock" /> Programar</button>
+        </nav>
+
+        <main class="main">{view()}</main>
+
+        <aside class="aside" aria-label="Controle">
+          <Tiles />
+          <DPad />
+          <QuickKeys onKeyboard={() => setSheet('text')} onSchedule={() => setSheet('schedule')} />
+          <MediaKeys />
+          <div class="shortcuts">
+            <span><span class="kbd">←↑→↓</span> navegar</span><span><span class="kbd">Enter</span> OK</span>
+            <span><span class="kbd">Esc</span> voltar</span><span><span class="kbd">T</span> digitar</span>
+            <span><span class="kbd">?</span> todos os atalhos</span>
+          </div>
+        </aside>
+
+        <nav class="nav" aria-label="Seções">
+          <For each={pages}>
+            {(p) => (
+              <button aria-current={page() === p.id ? 'page' : undefined} onClick={() => setPage(p.id)}>
+                <Icon name={p.icon} /><span>{p.label}</span>
+              </button>
+            )}
+          </For>
+        </nav>
+      </div>
+
+      <button class="fab" aria-label="Abrir controle" onClick={() => setSheet('control')}><Icon name="gamepad" /></button>
+
+      <Show when={sheet() === 'control'}>
+        <ControlSheet onClose={() => setSheet(null)} onKeyboard={() => setSheet('text')} onSchedule={() => setSheet('schedule')} />
+      </Show>
+      <Show when={sheet() === 'text'}><TextSheet onClose={() => setSheet(null)} /></Show>
+      <Show when={sheet() === 'schedule'}><ScheduleSheet onClose={() => setSheet(null)} /></Show>
+      <Show when={sheet() === 'help'}><HelpSheet onClose={() => setSheet(null)} /></Show>
+      <Show when={toast()}><div class="toast" role="status">{toast()}</div></Show>
+    </>
+  )
+}

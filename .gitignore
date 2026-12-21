@@ -5,3 +5,6 @@ hy300d
 hy300d-*
 node_modules/
 dist/
+!remote/agent/internal/webui/dist/
+remote/agent/internal/webui/dist/*
+!remote/agent/internal/webui/dist/.keep
