@@ -14,6 +14,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/acmex"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/apps"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/auth"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/device"
@@ -38,6 +39,7 @@ type Server struct {
 	Mirror  *mirror.Hub
 	Config  *settings.Store
 	Apps    *apps.Catalog
+	Cert    *acmex.Manager
 	Usage   *apps.Usage
 	// TLS: servido por HTTPS (cookie Secure, link do QR em https)
 	TLS bool
@@ -89,7 +91,9 @@ func (s *Server) Handler() http.Handler {
 		m.HandleFunc("POST /api/apps/{pkg}/open", s.openApp)
 	}
 	m.HandleFunc("POST /api/action", s.action)
-	m.HandleFunc("GET /api/settings", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, s.Config.Get()) })
+	m.HandleFunc("GET /api/settings", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, public(s.Config.Get())) })
+	m.HandleFunc("GET /api/cert", s.certStatus)
+	m.HandleFunc("POST /api/cert/renew", s.certRenew)
 	m.HandleFunc("PUT /api/settings", s.putSettings)
 	if s.Mirror != nil {
 		m.HandleFunc("GET /api/mirror", s.mirrorStream)
@@ -311,11 +315,27 @@ func (s *Server) putSettings(w http.ResponseWriter, r *http.Request) {
 	if !readJSON(w, r, &v) {
 		return
 	}
+	old := s.Config.Get()
+	if v.DuckDNS.Domain != "" {
+		d, err := acmex.Normalize(v.DuckDNS.Domain)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		v.DuckDNS.Domain = d
+	}
+	if v.DuckDNS.Token == "" && v.DuckDNS.Domain != "" {
+		v.DuckDNS.Token = old.DuckDNS.Token // painel nao recebe o token; vazio = manter
+	}
 	if err := s.Config.Set(v); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	writeJSON(w, v)
+	nv := s.Config.Get()
+	if s.Cert != nil && (nv.DuckDNS.Domain != old.DuckDNS.Domain || nv.DuckDNS.Token != old.DuckDNS.Token) {
+		s.Cert.Kick(nv.DuckDNS.Domain, nv.DuckDNS.Token, true)
+	}
+	writeJSON(w, public(nv))
 }
 
 // PanelSeen e a hora do ultimo acesso autenticado ao painel (criterio de uso do timer de luz).
@@ -325,4 +345,34 @@ func (s *Server) PanelSeen() time.Time {
 		return time.Time{}
 	}
 	return time.UnixMilli(ms)
+}
+
+// public tira o token do DuckDNS antes de mandar ao painel.
+func public(v settings.Values) settings.Values {
+	v.DuckDNS.HasToken = v.DuckDNS.Token != ""
+	v.DuckDNS.Token = ""
+	return v
+}
+
+func (s *Server) certStatus(w http.ResponseWriter, _ *http.Request) {
+	d := s.Config.Get().DuckDNS
+	if s.Cert == nil {
+		writeJSON(w, acmex.Status{Domain: d.Domain})
+		return
+	}
+	writeJSON(w, s.Cert.Status(d.Domain))
+}
+
+func (s *Server) certRenew(w http.ResponseWriter, r *http.Request) {
+	if userFrom(r).Role != auth.Admin {
+		http.Error(w, "só administradores", http.StatusForbidden)
+		return
+	}
+	d := s.Config.Get().DuckDNS
+	if s.Cert == nil || d.Domain == "" || d.Token == "" {
+		http.Error(w, "configure o nome e o token do DuckDNS", http.StatusBadRequest)
+		return
+	}
+	s.Cert.Kick(d.Domain, d.Token, true)
+	w.WriteHeader(http.StatusAccepted)
 }

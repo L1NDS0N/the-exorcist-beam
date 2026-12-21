@@ -87,6 +87,10 @@ func (s *Server) guard(next http.Handler) http.Handler {
 			return
 		}
 		s.panelSeen.Store(s.Now().UnixMilli())
+		if s.Cert != nil {
+			d := s.Config.Get().DuckDNS
+			s.Cert.Kick(d.Domain, d.Token, false)
+		}
 		if strings.HasPrefix(p, "/api/users") && u.Role != auth.Admin {
 			http.Error(w, "só administradores", http.StatusForbidden)
 			return

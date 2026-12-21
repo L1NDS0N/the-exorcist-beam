@@ -20,6 +20,7 @@ export type State = {
 export type Settings = {
   lightHistory: boolean
   idle: { enabled: boolean; minutes: number; warnSeconds: number; keepIfPlaying: boolean; keepIfPanel: boolean }
+  duckdns: { domain: string; token?: string; hasToken: boolean }
   thermal: { enabled: boolean; limitC: number; noReplySeconds: number; reAlertDeltaC: number; reAlertMinutes: number; dnd: boolean }
 }
 export type Proc = { pid: number; name: string; rssMB: number }
@@ -35,9 +36,13 @@ async function req<T>(method: string, url: string, body?: unknown): Promise<T> {
   return (r.status === 204 ? undefined : await r.json()) as T
 }
 
+export type CertStatus = { domain?: string; active: boolean; notAfter?: string; ip?: string; lastError?: string; busy: boolean }
+
 export type AppInfo = { package: string; label: string; score: number }
 
 export const api = {
+  cert: () => req<CertStatus>('GET', '/api/cert'),
+  renewCert: () => req<void>('POST', '/api/cert/renew'),
   apps: () => req<AppInfo[]>('GET', '/api/apps'),
   openApp: (pkg: string) => req<void>('POST', `/api/apps/${encodeURIComponent(pkg)}/open`),
   action: (name: string) => req<void>('POST', '/api/action', { name }),

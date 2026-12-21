@@ -2,6 +2,7 @@
 package settings
 
 import (
+	"strings"
 	"encoding/json"
 	"errors"
 	"os"
@@ -33,6 +34,14 @@ type Values struct {
 	LightHistory bool    `json:"lightHistory"`
 	Idle         Idle    `json:"idle"`
 	Thermal      Thermal `json:"thermal"`
+	// DuckDNS: endereco seguro opcional (certificado valido). Token nunca volta ao painel.
+	DuckDNS DuckDNS `json:"duckdns"`
+}
+
+type DuckDNS struct {
+	Domain   string `json:"domain"`
+	Token    string `json:"token,omitempty"`
+	HasToken bool   `json:"hasToken"`
 }
 
 // Defaults: protecoes ligadas (pedido do usuario), historico desligado.
@@ -45,6 +54,9 @@ func Defaults() Values {
 
 // Validate corrige valores fora da faixa.
 func (v *Values) Validate() {
+	v.DuckDNS.Domain = strings.ToLower(strings.TrimSpace(v.DuckDNS.Domain))
+	v.DuckDNS.Token = strings.TrimSpace(v.DuckDNS.Token)
+	v.DuckDNS.HasToken = v.DuckDNS.Token != ""
 	clamp := func(x, lo, hi int) int { return min(max(x, lo), hi) }
 	v.Idle.Minutes = clamp(v.Idle.Minutes, 1, 240)
 	v.Idle.WarnSeconds = clamp(v.Idle.WarnSeconds, 5, 300)

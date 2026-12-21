@@ -3,6 +3,7 @@ import { api, type Settings } from '../lib/api'
 import { me } from '../lib/auth'
 import { notify } from '../lib/store'
 import { ShortcutsConfig } from '../components/ShortcutsConfig'
+import { SecureAddress } from '../components/SecureAddress'
 import { Protection } from '../components/Protection'
 import { Account } from '../components/Account'
 import { ambientOn, previewEvery, setAmbientOn, setPreviewEvery } from '../lib/store'
@@ -19,6 +20,7 @@ export function Config() {
     <>
       <ShortcutsConfig />
       <Show when={cfg()}>{(c) => <Protection cfg={c()} admin={me()?.role === 'admin'} save={save} />}</Show>
+      <Show when={cfg()}>{(c) => <SecureAddress cfg={c()} admin={me()?.role === 'admin'} save={save} />}</Show>
       <section class="card">
         <h2>Projetor</h2>
         <label class="switch">

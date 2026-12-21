@@ -163,3 +163,14 @@ test('fileira de apps abre o app e atalhos secundarios sao configuraveis', async
   await expect(page.getByRole('button', { name: 'HDMI' }).locator('visible=true')).toHaveCount(0)
   await page.evaluate(() => localStorage.removeItem('hy300.shortcuts'))
 })
+
+test('endereco seguro opcional: token salvo nunca volta ao painel', async ({ page }) => {
+  const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
+  await nav.getByRole('button', { name: 'Config' }).click()
+  await page.getByTestId('duck-domain').fill('meuprojetor')
+  await page.getByTestId('duck-token').fill('segredo-123')
+  await page.getByRole('button', { name: 'Salvar e emitir' }).click()
+  await expect.poll(async () => (await (await page.request.get('/api/settings')).json()).duckdns).toEqual({ domain: 'meuprojetor.duckdns.org', hasToken: true })
+  await page.getByRole('button', { name: 'Desligar' }).click()
+  await expect.poll(async () => (await (await page.request.get('/api/settings')).json()).duckdns.domain).toBe('')
+})
