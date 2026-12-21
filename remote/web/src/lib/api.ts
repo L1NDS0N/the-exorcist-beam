@@ -1,5 +1,6 @@
 import type { RemoteKey } from './keymap'
 import { refreshMe, setMe } from './auth'
+import type { ToolDef, ToolResult } from './assistant'
 
 export type Zone = { name: string; celsius: number }
 export type Day = { date: string; onSec: number; lightSec: number }
@@ -50,6 +51,8 @@ export type CastState = { queue: CastItem[]; current: number; status: PlayerStat
 export type AppInfo = { package: string; label: string; score: number }
 
 export const api = {
+  assistantTools: () => req<ToolDef[]>('GET', '/api/assistant/tools'),
+  assistantTool: (name: string, args: unknown) => req<ToolResult>('POST', '/api/assistant/tool', { name, args }),
   cert: () => req<CertStatus>('GET', '/api/cert'),
   renewCert: () => req<void>('POST', '/api/cert/renew'),
   exorcism: () => req<Threat[]>('GET', '/api/exorcism'),

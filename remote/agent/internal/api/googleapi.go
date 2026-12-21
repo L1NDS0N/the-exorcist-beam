@@ -106,7 +106,7 @@ func (f *gflow) set(st, msg string) {
 
 // googleRun espera o usuario no Google, depois pede a confirmacao no projetor (contas novas).
 func (s *Server) googleRun(f *gflow, d gauth.Device, agent string) {
-	ctx, cancel := context.WithDeadline(context.Background(), f.expires)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(d.ExpiresIn)*time.Second) // relogio real (s.Now pode ser simulado)
 	defer cancel()
 	every := time.Duration(d.Interval) * time.Second
 	var id gauth.Identity

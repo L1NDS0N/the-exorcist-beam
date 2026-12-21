@@ -4,8 +4,9 @@ import { me } from '../lib/auth'
 import { notify } from '../lib/store'
 import { Icon } from '../components/Icon'
 import { Exorcism } from './Exorcism'
+import { Assistant } from './Assistant'
 
-type Tab = 'installed' | 'store' | 'exorcism'
+type Tab = 'installed' | 'store' | 'exorcism' | 'assistant'
 
 /** Apps: instalados (gerenciar), loja F-Droid e exorcismo. */
 export function Apps() {
@@ -16,13 +17,14 @@ export function Apps() {
   )
   return (
     <>
-      <div class="seg" style={{ 'grid-template-columns': 'repeat(3, 1fr)' }} role="group" aria-label="Seção de apps">
-        {b('installed', 'Instalados')}{b('store', 'Loja F-Droid')}{b('exorcism', 'Exorcismo')}
+      <div class="seg" style={{ 'grid-template-columns': 'repeat(4, 1fr)' }} role="group" aria-label="Seção de apps">
+        {b('installed', 'Instalados')}{b('store', 'Loja F-Droid')}{b('exorcism', 'Exorcismo')}{b('assistant', 'IA')}
       </div>
       <Switch>
         <Match when={tab() === 'installed'}><Installed /></Match>
         <Match when={tab() === 'store'}><Store /></Match>
         <Match when={tab() === 'exorcism'}><Exorcism /></Match>
+        <Match when={tab() === 'assistant'}><Assistant /></Match>
       </Switch>
     </>
   )

@@ -33,9 +33,10 @@ import dice from '@tabler/icons/outline/dice-5.svg?raw'
 import trophy from '@tabler/icons/outline/trophy.svg?raw'
 import chat from '@tabler/icons/outline/message-circle.svg?raw'
 import enter from '@tabler/icons/outline/corner-down-left.svg?raw'
+import sparkles from '@tabler/icons/outline/sparkles.svg?raw'
 
 export const icons = {
   home, cast, activity, settings, back, mic, keyboard, volUp, volDown, mute, pause, clock: clockIc,
-  up, down, left, right, power, bulbOff, close, gamepad, finger, menu, check, camera, backspace, enter, search, chat, dice, trophy, ghost, hdmi, wifi, bluetooth, apps: appsIc,
+  up, down, left, right, power, bulbOff, close, gamepad, finger, menu, check, camera, backspace, enter, search, chat, dice, trophy, ghost, hdmi, wifi, bluetooth, apps: appsIc, sparkles,
 }
 export type IconName = keyof typeof icons
