@@ -199,3 +199,10 @@ h1, h2, h3 { font-weight: 500; margin: 0; }
 @keyframes spark { 0%, 30% { opacity: 0; transform: scale(.2) } 50% { opacity: 1; transform: scale(1.2) rotate(45deg) } 75%, 100% { opacity: 0; transform: scale(.2) rotate(90deg) } }
 @media (prefers-reduced-motion: reduce) { .logo.animated * { animation: none !important; } }
 .error { color: #F4A3A3; margin: 0; }
+
+/* Login com Google (fluxo de dispositivo) */
+.google-btn { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 11px; background: #fff; color: #1f1f1f; font-weight: 500; }
+.google-login { display: flex; flex-direction: column; gap: 8px; text-align: center; }
+.google-login p { margin: 0; }
+.gcode { font: 600 30px/1.2 ui-monospace, Consolas, monospace; letter-spacing: 3px; padding: 12px; background: var(--surface-2); color: var(--lilac-bg); }
+.gpic { width: 96px; height: 96px; border-radius: 50%; margin: 0 auto; object-fit: cover; }

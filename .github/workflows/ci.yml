@@ -1,0 +1,35 @@
+# Testes em todo PR/push: Go, Vitest e E2E (Playwright, modo simulado).
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: remote/web/package-lock.json
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: remote/agent/go.mod
+          cache-dependency-path: remote/agent/go.sum
+      - name: Go
+        working-directory: remote/agent
+        run: go vet ./... && go test ./...
+      - name: Web
+        working-directory: remote/web
+        run: |
+          npm ci
+          npx vitest run
+          npm run build
+          npx playwright install --with-deps chromium
+          npx playwright test
+        env:
+          PW_CHANNEL: chromium

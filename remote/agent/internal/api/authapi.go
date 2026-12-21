@@ -106,6 +106,10 @@ func (s *Server) authRoutes(m *http.ServeMux) {
 	m.HandleFunc("POST /api/auth/pair/start", s.pairStart)
 	m.HandleFunc("POST /api/auth/pair/users", s.pairUsers)
 	m.HandleFunc("POST /api/auth/pair/claim", s.pairClaim)
+	if s.Google != nil && s.Ask != nil {
+		m.HandleFunc("POST /api/auth/google/start", s.googleStart)
+		m.HandleFunc("GET /api/auth/google/{id}", s.googleStatus)
+	}
 	m.HandleFunc("GET /api/users", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, s.Auth.Users()) })
 	m.HandleFunc("POST /api/users", s.addUser)
 	m.HandleFunc("PATCH /api/users/{name}", s.updateUser)
@@ -127,7 +131,7 @@ func (s *Server) me(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusUnauthorized)
-	writeJSONBody(w, map[string]any{"setup": s.Auth.NeedsSetup(), "pairing": s.Auth.PairingActive()})
+	writeJSONBody(w, map[string]any{"setup": s.Auth.NeedsSetup(), "pairing": s.Auth.PairingActive(), "google": s.Google != nil && s.Ask != nil})
 }
 
 func (s *Server) login(w http.ResponseWriter, r *http.Request) {

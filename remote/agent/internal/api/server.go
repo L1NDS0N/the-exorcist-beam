@@ -40,6 +40,10 @@ type Server struct {
 	Config  *settings.Store
 	Apps    *apps.Catalog
 	Cert    *acmex.Manager
+	Google  GoogleAuth   // login com Google (fluxo de dispositivo); nil = desligado
+	Ask     Asker        // confirmacao na tela do projetor
+	HTTP    *http.Client // saida para a internet (foto do Google)
+	gflows  googleFlows
 	Usage   *apps.Usage
 	// TLS: servido por HTTPS (cookie Secure, link do QR em https)
 	TLS bool

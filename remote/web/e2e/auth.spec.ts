@@ -27,3 +27,12 @@ test('entrar com senha e sair', async ({ page }) => {
   await page.getByRole('button', { name: 'Entrar', exact: true }).click()
   await expect(page.getByTestId('now-title')).toBeVisible()
 })
+
+test('entrar com Google pelo codigo (simulado): codigo, confirmacao e sessao', async ({ page, context }) => {
+  await context.clearCookies()
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Entrar com Google' }).click()
+  await expect(page.getByTestId('google-code')).toHaveText('ABCD-EFGH')
+  await expect(page.getByRole('link', { name: /google\.com\/device/ })).toBeVisible()
+  await expect(page.getByTestId('now-title').locator('visible=true').first()).toBeVisible({ timeout: 15000 })
+})

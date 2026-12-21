@@ -13,6 +13,6 @@ cp build/base.apk build/unsigned.apk
 (cd build/dex && jar uMf ../unsigned.apk classes.dex)  # jar do JDK (sem depender de zip)
 "$(x zipalign)" -f 4 build/unsigned.apk build/aligned.apk
 KS=${KEYSTORE:-$HOME/.hy300-painel.jks}
-[ -f "$KS" ] || keytool -genkeypair -keystore "$KS" -storepass hy300painel -keypass hy300painel -alias painel -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=HY300 Painel" >/dev/null 2>&1
-"$(x apksigner)" sign --ks "$KS" --ks-pass pass:hy300painel --out build/hy300-painel.apk build/aligned.apk
+[ -f "$KS" ] || keytool -genkeypair -keystore "$KS" -storepass "${KS_PASS:-hy300painel}" -keypass "${KS_PASS:-hy300painel}" -alias painel -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=HY300 Painel" >/dev/null 2>&1
+"$(x apksigner)" sign --ks "$KS" --ks-pass "pass:${KS_PASS:-hy300painel}" --out build/hy300-painel.apk build/aligned.apk
 ls -la build/hy300-painel.apk

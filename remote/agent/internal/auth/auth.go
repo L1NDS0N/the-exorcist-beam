@@ -5,6 +5,7 @@
 package auth
 
 import (
+	"strings"
 	"crypto/pbkdf2"
 	"crypto/rand"
 	"crypto/sha256"
@@ -56,6 +57,8 @@ type account struct {
 	Salt    string    `json:"salt"`
 	Hash    string    `json:"hash"`
 	Created time.Time `json:"created"`
+	Google  string    `json:"google,omitempty"` // sub da conta Google ligada (sem senha)
+	Email   string    `json:"email,omitempty"`
 }
 
 // Session e o que o cookie representa.
@@ -68,9 +71,10 @@ type Session struct {
 
 // UserInfo e a versao publica de uma conta.
 type UserInfo struct {
-	Name string `json:"name"`
-	Role Role   `json:"role"`
-	QR   bool   `json:"qr"`
+	Name  string `json:"name"`
+	Role  Role   `json:"role"`
+	QR    bool   `json:"qr"`
+	Email string `json:"email,omitempty"` // conta Google
 }
 
 // Pairing e um QR/codigo ativo na tela.
@@ -88,16 +92,18 @@ type Store struct {
 	acc  map[string]*account
 	ses  map[string]*Session // chave: sha256 do token
 	pair *Pairing
+	blk  map[string]string // sub Google bloqueado -> e-mail
 }
 
 type disk struct {
 	Users    []*account          `json:"users"`
 	Sessions map[string]*Session `json:"sessions"`
+	Blocked  map[string]string   `json:"blocked,omitempty"`
 }
 
 // New carrega (ou cria) o arquivo de usuarios. path vazio = so memoria.
 func New(path string, now func() time.Time) (*Store, error) {
-	s := &Store{path: path, now: now, acc: map[string]*account{}, ses: map[string]*Session{}}
+	s := &Store{path: path, now: now, acc: map[string]*account{}, ses: map[string]*Session{}, blk: map[string]string{}}
 	if path == "" {
 		return s, nil
 	}
@@ -115,6 +121,9 @@ func New(path string, now func() time.Time) (*Store, error) {
 	for _, a := range d.Users {
 		s.acc[a.Name] = a
 	}
+	for k, v := range d.Blocked {
+		s.blk[k] = v
+	}
 	for k, v := range d.Sessions {
 		if s.now().Sub(v.LastSeen) < SessionTTL {
 			s.ses[k] = v
@@ -127,7 +136,7 @@ func (s *Store) saveLocked() error {
 	if s.path == "" {
 		return nil
 	}
-	d := disk{Sessions: s.ses}
+	d := disk{Sessions: s.ses, Blocked: s.blk}
 	for _, a := range s.acc {
 		d.Users = append(d.Users, a)
 	}
@@ -257,7 +266,7 @@ func (s *Store) Users() []UserInfo {
 	defer s.mu.Unlock()
 	out := make([]UserInfo, 0, len(s.acc))
 	for _, a := range s.acc {
-		out = append(out, UserInfo{a.Name, a.Role, a.QR})
+		out = append(out, UserInfo{Name: a.Name, Role: a.Role, QR: a.QR, Email: a.Email})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	return out
@@ -319,7 +328,7 @@ func (s *Store) Check(tok string) (UserInfo, bool) {
 		v.LastSeen = now
 		_ = s.saveLocked()
 	}
-	return UserInfo{a.Name, a.Role, a.QR}, true
+	return UserInfo{Name: a.Name, Role: a.Role, QR: a.QR, Email: a.Email}, true
 }
 
 // Logout encerra a sessao.
@@ -419,4 +428,67 @@ func (s *Store) Verify(name, pass string) bool {
 		return false
 	}
 	return subtle.ConstantTimeCompare([]byte(hashPass(pass, a.Salt)), []byte(a.Hash)) == 1
+}
+
+// GoogleUser devolve a conta ligada a esta conta Google (sub), se houver.
+func (s *Store) GoogleUser(sub string) (string, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, a := range s.acc {
+		if a.Google != "" && a.Google == sub {
+			return a.Name, true
+		}
+	}
+	return "", false
+}
+
+// GoogleBlocked: esta conta Google foi bloqueada no projetor.
+func (s *Store) GoogleBlocked(sub string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	_, ok := s.blk[sub]
+	return ok
+}
+
+// BlockGoogle impede novos pedidos desta conta Google.
+func (s *Store) BlockGoogle(sub, email string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.blk[sub] = email
+	return s.saveLocked()
+}
+
+// AddGoogle cria uma conta sem senha ligada ao Google. Nome vem do e-mail; o primeiro usuario vira admin.
+func (s *Store) AddGoogle(sub, email, display string) (string, error) {
+	base := strings.ToLower(strings.SplitN(email, "@", 2)[0])
+	base = regexp.MustCompile(`[^a-z0-9._-]`).ReplaceAllString(base, "")
+	if len(base) < 2 {
+		base = "google"
+	}
+	if len(base) > 28 {
+		base = base[:28]
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	name := base
+	for i := 2; s.acc[name] != nil; i++ {
+		name = fmt.Sprintf("%s%d", base, i)
+	}
+	role := User
+	if len(s.acc) == 0 {
+		role = Admin
+	}
+	s.acc[name] = &account{Name: name, Role: role, Google: sub, Email: email, Created: s.now()}
+	return name, s.saveLocked()
+}
+
+// SessionFor abre sessao para um usuario ja autenticado por outro meio (Google).
+func (s *Store) SessionFor(name, agent string) (string, error) {
+	s.mu.Lock()
+	_, ok := s.acc[name]
+	s.mu.Unlock()
+	if !ok {
+		return "", ErrBadLogin
+	}
+	return s.newSession(name, agent)
 }
