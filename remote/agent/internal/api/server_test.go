@@ -15,6 +15,7 @@ import (
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/device"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/input"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/schedule"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/settings"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/stats"
 )
 
@@ -46,6 +47,7 @@ func newTest(t *testing.T) (*Server, *device.Fake, *time.Time) {
 	}
 	t.Cleanup(func() { _ = shots })
 	s.Auth, _ = auth.New("", s.Now)
+	s.Config, _ = settings.New("")
 	s.Auth.AddUser("ana", "segredo1", auth.Admin, true)
 	testTok, _ = s.Auth.Login("ana", "segredo1", "")
 	return s, f, &now
@@ -148,5 +150,22 @@ func TestStaticSPA(t *testing.T) {
 	}
 	if rec := do(h, "GET", "/assets/app.js", ""); !strings.Contains(rec.Header().Get("Cache-Control"), "immutable") {
 		t.Fatal("assets deveriam ter cache longo")
+	}
+}
+
+func TestConfigSoAdminAltera(t *testing.T) {
+	s, _, _ := newTest(t)
+	h := s.Handler()
+	if c := do(h, "PUT", "/api/settings", `{"lightHistory":true}`).Code; c != 200 || !s.Config.Get().LightHistory {
+		t.Fatalf("admin: %d", c)
+	}
+	s.Auth.AddUser("bia", "segredo2", auth.User, true)
+	tok, _ := s.Auth.Login("bia", "segredo2", "")
+	req := httptest.NewRequest("PUT", "/api/settings", strings.NewReader(`{"lightHistory":false}`))
+	req.AddCookie(&http.Cookie{Name: cookieName, Value: tok})
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != 403 || !s.Config.Get().LightHistory {
+		t.Fatalf("usuario comum alterou: %d", rec.Code)
 	}
 }

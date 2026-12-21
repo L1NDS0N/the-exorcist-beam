@@ -17,6 +17,7 @@ export type State = {
   nowPlaying: NowPlaying
   serverTime: string
 }
+export type Settings = { lightHistory: boolean }
 export type Proc = { pid: number; name: string; rssMB: number }
 
 async function req<T>(method: string, url: string, body?: unknown): Promise<T> {
@@ -32,6 +33,8 @@ async function req<T>(method: string, url: string, body?: unknown): Promise<T> {
 
 export const api = {
   state: (qs = '') => req<State>('GET', `/api/state${qs ? '?' + qs : ''}`),
+  settings: () => req<Settings>('GET', '/api/settings'),
+  saveSettings: (v: Settings) => req<Settings>('PUT', '/api/settings', v),
   procs: () => req<Proc[]>('GET', '/api/procs'),
   stats: (days = 7) => req<Day[]>('GET', `/api/stats?days=${days}`),
   key: (key: RemoteKey) => req<void>('POST', '/api/input/key', { key }),
