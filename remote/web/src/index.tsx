@@ -4,6 +4,9 @@ import './index.css'
 import { Show } from 'solid-js'
 import App from './App.tsx'
 import { Login } from './pages/Login'
+import { registerSW } from './lib/pwa'
+
+registerSW()
 import { me, refreshMe } from './lib/auth'
 
 refreshMe()

@@ -47,6 +47,7 @@ type Server struct {
 	Store   Store  // loja F-Droid; nil = desligada
 	TmpDir  string // onde gravar APKs antes do pm install
 	fcache  findCache
+	Push    *Push // notificacoes Web Push; nil = desligado
 	Usage   *apps.Usage
 	// TLS: servido por HTTPS (cookie Secure, link do QR em https)
 	TLS bool
@@ -106,6 +107,7 @@ func (s *Server) Handler() http.Handler {
 		m.HandleFunc("GET /api/store/search", s.storeFind)
 		m.HandleFunc("POST /api/store/install", s.storeInstall)
 	}
+	s.pushRoutes(m)
 	m.HandleFunc("GET /api/exorcism", s.exorcismScan)
 	m.HandleFunc("POST /api/exorcism", s.exorcismApply)
 	m.HandleFunc("GET /api/settings", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, public(s.Config.Get())) })
