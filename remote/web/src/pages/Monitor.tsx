@@ -69,7 +69,7 @@ function MonitorOpen() {
       <section class="card">
         <h2>Luz acesa por dia</h2>
         <div class="chart" role="img" aria-label="Horas de luz acesa nos ultimos dias">
-          <For each={days()} fallback={<span class="muted">Ainda sem histórico: os dados aparecem conforme o projetor fica ligado.</span>}>
+          <For each={days()} fallback={<span class="muted">Sem histórico. Ative "Histórico de luz acesa" em Config para acompanhar as horas por dia.</span>}>
             {(d) => (
               <div>
                 <span>{duration(d.lightSec)}</span>

@@ -21,6 +21,7 @@ import (
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/metrics"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/preview"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/schedule"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/settings"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/stats"
 )
 
@@ -33,6 +34,7 @@ type Server struct {
 	Input   *input.Injector
 	Auth    *auth.Store
 	Mirror  *mirror.Hub
+	Config  *settings.Store
 	// TLS: servido por HTTPS (cookie Secure, link do QR em https)
 	TLS bool
 	// Resolucao da tela do projetor, para toques vindos do espelho.
@@ -76,6 +78,8 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("POST /api/input/key", s.key)
 	m.HandleFunc("POST /api/input/text", s.text)
 	m.HandleFunc("POST /api/input/tap", s.tap)
+	m.HandleFunc("GET /api/settings", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, s.Config.Get()) })
+	m.HandleFunc("PUT /api/settings", s.putSettings)
 	if s.Mirror != nil {
 		m.HandleFunc("GET /api/mirror", s.mirrorStream)
 	}
@@ -130,6 +134,11 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 	if q.Get("np") == "1" {
 		ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
 		defer cancel()
+		// luz acesa: consultada junto (sem laco em segundo plano quando o historico esta desligado)
+		pw, _ := s.Runner.Run(ctx, "dumpsys", "power")
+		if len(pw) > 0 {
+			s.SetAwake(strings.Contains(string(pw), "mWakefulness=Awake"))
+		}
 		win, _ := s.Runner.Run(ctx, "dumpsys", "window", "displays")
 		sess, _ := s.Runner.Run(ctx, "dumpsys", "media_session")
 		st.NowPlaying = media.Parse(string(win), string(sess))
@@ -278,3 +287,19 @@ func writeJSON(w http.ResponseWriter, v any) {
 }
 
 func writeJSONBody(w http.ResponseWriter, v any) { _ = json.NewEncoder(w).Encode(v) }
+
+func (s *Server) putSettings(w http.ResponseWriter, r *http.Request) {
+	if userFrom(r).Role != auth.Admin {
+		http.Error(w, "só administradores", http.StatusForbidden)
+		return
+	}
+	var v settings.Values
+	if !readJSON(w, r, &v) {
+		return
+	}
+	if err := s.Config.Set(v); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	writeJSON(w, v)
+}
