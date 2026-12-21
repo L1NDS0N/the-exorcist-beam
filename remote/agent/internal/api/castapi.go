@@ -1,0 +1,84 @@
+package api
+
+import (
+	"net/http"
+	"net/url"
+
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/cast"
+)
+
+func (s *Server) castRoutes(m *http.ServeMux) {
+	c := s.Cast
+	if c == nil {
+		return
+	}
+	m.HandleFunc("GET /api/cast", func(w http.ResponseWriter, r *http.Request) {
+		q, cur := c.Queue()
+		if q == nil {
+			q = []cast.Item{}
+		}
+		writeJSON(w, map[string]any{"queue": q, "current": cur, "status": c.Status(r.Context())})
+	})
+	// corpo = o arquivo; nome em ?name= (streaming para o disco)
+	m.HandleFunc("POST /api/cast/upload", func(w http.ResponseWriter, r *http.Request) {
+		name, _ := url.QueryUnescape(r.URL.Query().Get("name"))
+		it, err := c.Upload(name, r.Body)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		if r.URL.Query().Get("play") == "1" {
+			c.Play(r.Context(), it.ID, 0)
+		}
+		writeJSON(w, it)
+	})
+	m.HandleFunc("POST /api/cast/link", func(w http.ResponseWriter, r *http.Request) {
+		var b struct {
+			URL  string `json:"url"`
+			Name string `json:"name"`
+			Play bool   `json:"play"`
+		}
+		if !readJSON(w, r, &b) {
+			return
+		}
+		it, err := c.AddLink(b.URL, b.Name)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		if b.Play {
+			c.Play(r.Context(), it.ID, 0)
+		}
+		writeJSON(w, it)
+	})
+	m.HandleFunc("POST /api/cast/play", func(w http.ResponseWriter, r *http.Request) {
+		var b struct {
+			ID   string `json:"id"`
+			Step int    `json:"step"`
+		}
+		if !readJSON(w, r, &b) {
+			return
+		}
+		it, err := c.Play(r.Context(), b.ID, b.Step)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		writeJSON(w, it)
+	})
+	m.HandleFunc("POST /api/cast/control", func(w http.ResponseWriter, r *http.Request) {
+		var b struct{ Cmd, V string }
+		if !readJSON(w, r, &b) {
+			return
+		}
+		if err := c.Control(r.Context(), b.Cmd, b.V); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
+	m.HandleFunc("DELETE /api/cast/{id}", func(w http.ResponseWriter, r *http.Request) {
+		c.Remove(r.PathValue("id"))
+		w.WriteHeader(http.StatusNoContent)
+	})
+}

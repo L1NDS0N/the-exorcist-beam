@@ -245,3 +245,19 @@ test('PWA: service worker ativo, manifest e inscricao de push recusa dados inval
   await nav.getByRole('button', { name: 'Config' }).click()
   await expect(page.getByTestId('pwa-config')).toBeVisible()
 })
+
+test('midia: envia arquivo e link, toca no player do projetor e controla', async ({ page }) => {
+  const calls = async () => (await (await page.request.get('/api/debug/calls')).json()) as string[]
+  const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
+  await nav.getByRole('button', { name: 'Espelho' }).click()
+  await page.getByRole('button', { name: 'Enviar mídia' }).click()
+  await page.getByTestId('cast-file').setInputFiles({ name: 'ferias.mp4', mimeType: 'video/mp4', buffer: Buffer.alloc(2048, 1) })
+  await expect(page.getByTestId('cast-item').filter({ hasText: 'ferias.mp4' }).first()).toBeVisible()
+  await page.getByTestId('cast-link').fill('https://exemplo.com/live/canal.m3u8')
+  await page.getByRole('button', { name: 'Tocar', exact: true }).first().click()
+  await expect.poll(async () => (await calls()).some((c) => c.includes('PlayerActivity') && c.includes('canal.m3u8'))).toBe(true)
+  expect((await page.request.post('/api/cast/link', { data: { url: 'file:///etc/passwd' } })).status()).toBe(400)
+  expect((await page.request.post('/api/cast/control', { data: { cmd: 'speed', v: '1.5' } })).status()).toBe(204)
+  expect((await calls()).some((c) => c.includes('--es cmd speed --es v 1.5'))).toBe(true)
+  await page.evaluate(() => localStorage.removeItem('hy300.screenTab'))
+})

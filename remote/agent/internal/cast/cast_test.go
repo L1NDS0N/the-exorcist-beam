@@ -1,0 +1,49 @@
+package cast
+
+import (
+	"context"
+	"os"
+	"strings"
+	"testing"
+)
+
+func TestFilaUploadLinkEComandos(t *testing.T) {
+	var calls []string
+	c := &Caster{Dir: t.TempDir(), LocalURL: "http://127.0.0.1:8301", State: "/x/player.json", MaxBytes: 1 << 20,
+		Run: func(_ context.Context, n string, a ...string) ([]byte, error) { calls = append(calls, n+" "+strings.Join(a, " ")); return nil, nil }}
+	if _, err := c.Upload("virus.exe", strings.NewReader("x")); err == nil {
+		t.Fatal("aceitou formato desconhecido")
+	}
+	it, err := c.Upload("Férias/praia.MP4", strings.NewReader("abc"))
+	if err != nil || it.Kind != Video || !strings.HasPrefix(it.URL, "http://127.0.0.1:8301/media/") || strings.Contains(it.Name, "/") {
+		t.Fatal(it, err)
+	}
+	if _, err := c.Upload("grande.mp3", strings.NewReader(strings.Repeat("a", 2<<20))); err == nil {
+		t.Fatal("deveria limitar o tamanho")
+	}
+	if _, err := c.AddLink("file:///etc/passwd", ""); err == nil {
+		t.Fatal("aceitou file://")
+	}
+	l, _ := c.AddLink("https://exemplo.com/live/tv.m3u8", "")
+	if l.Kind != Video || l.Name != "tv.m3u8" {
+		t.Fatal(l)
+	}
+	if _, err := c.Play(context.Background(), it.ID, 0); err != nil || !strings.Contains(calls[0], "--es kind video") {
+		t.Fatal(calls, err)
+	}
+	if n, _ := c.Play(context.Background(), "", +1); n.ID != l.ID {
+		t.Fatal("proximo da fila")
+	}
+	if c.Control(context.Background(), "speed", "9") == nil || c.Control(context.Background(), "rm", "") == nil {
+		t.Fatal("validacao de comando")
+	}
+	calls = nil
+	c.Control(context.Background(), "speed", "1.5")
+	if calls[0] != "am start -n "+Player+" --es cmd speed --es v 1.5" {
+		t.Fatal(calls)
+	}
+	c.Remove(it.ID)
+	if _, err := os.Stat(it.File); !os.IsNotExist(err) {
+		t.Fatal("arquivo removido da fila deveria ser apagado")
+	}
+}
