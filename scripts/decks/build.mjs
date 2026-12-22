@@ -52,6 +52,16 @@ export const DECKS = [
   { id: 'quiz', title: 'Enigmas de emoji', games: ['quiz'], quiz: true },
 ]
 
+// Categorias naturalmente menores (meta de 500 não se aplica).
+const SMALL = {
+  paises: 'categoria pequena por natureza: todos os países reconhecidos',
+  frutas: 'categoria pequena por natureza: frutas, verduras e temperos conhecidos',
+  roupas: 'categoria pequena por natureza: peças e acessórios conhecidos',
+  transportes: 'categoria pequena por natureza: veículos conhecidos',
+  musica: 'categoria pequena por natureza: instrumentos, gêneros e termos conhecidos',
+  quiz: 'enigmas de emoji escritos à mão',
+}
+
 export const fold = (w) => w.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[-\s]+/g, ' ').trim()
 
 export function goodWord(w, words = 1) {
@@ -179,7 +189,8 @@ async function main() {
     writeFileSync(join(OUT, path), body + '\n')
     const levels = [1, 2, 3].map((n) => entries.filter((e) => e.d === n).length)
     const x = { id: d.id, title: d.title, games: d.games, path, count: entries.length, levels, hash: sha(body) }
-    if (entries.length < 500 && !d.quiz) x.note = 'abaixo da meta de 500: curadoria em andamento'
+    if (SMALL[d.id]) x.note = SMALL[d.id]
+    else if (entries.length < 500 && !d.quiz) x.note = 'abaixo da meta de 500: curadoria em andamento'
     index.decks.push(x)
     console.log(`${d.id.padEnd(12)} ${entries.length}`)
   }

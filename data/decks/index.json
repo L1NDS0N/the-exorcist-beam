@@ -14,14 +14,13 @@
     "quemsou"
    ],
    "path": "animais.json",
-   "count": 407,
+   "count": 505,
    "levels": [
     82,
-    159,
-    166
+    251,
+    172
    ],
-   "hash": "a20fdeb6d61f973e",
-   "note": "abaixo da meta de 500: curadoria em andamento"
+   "hash": "42356d43dad541b3"
   },
   {
    "id": "comida",
@@ -35,14 +34,13 @@
     "quemsou"
    ],
    "path": "comida.json",
-   "count": 450,
+   "count": 504,
    "levels": [
-    119,
-    186,
+    161,
+    198,
     145
    ],
-   "hash": "6f09a3b529f12f31",
-   "note": "abaixo da meta de 500: curadoria em andamento"
+   "hash": "ebde6cad635247bf"
   },
   {
    "id": "frutas",
@@ -56,14 +54,14 @@
     "quemsou"
    ],
    "path": "frutas.json",
-   "count": 226,
+   "count": 310,
    "levels": [
-    69,
-    92,
+    110,
+    135,
     65
    ],
-   "hash": "d2429ebe70d63fc0",
-   "note": "abaixo da meta de 500: curadoria em andamento"
+   "hash": "f6c1a44568608f2e",
+   "note": "categoria pequena por natureza: frutas, verduras e temperos conhecidos"
   },
   {
    "id": "casa",
@@ -77,14 +75,13 @@
     "quemsou"
    ],
    "path": "casa.json",
-   "count": 252,
+   "count": 523,
    "levels": [
-    103,
-    89,
-    60
+    199,
+    190,
+    134
    ],
-   "hash": "38be6992dfcd9c71",
-   "note": "abaixo da meta de 500: curadoria em andamento"
+   "hash": "ad00c84a7f89d6ef"
   },
   {
    "id": "coisas",
@@ -98,14 +95,13 @@
     "quemsou"
    ],
    "path": "coisas.json",
-   "count": 234,
+   "count": 568,
    "levels": [
-    95,
-    83,
+    255,
+    257,
     56
    ],
-   "hash": "86eec581f5c55411",
-   "note": "abaixo da meta de 500: curadoria em andamento"
+   "hash": "0cece23913d5ebe0"
   },
   {
    "id": "lugares",
@@ -119,14 +115,13 @@
     "quemsou"
    ],
    "path": "lugares.json",
-   "count": 280,
+   "count": 514,
    "levels": [
-    80,
-    128,
-    72
+    159,
+    239,
+    116
    ],
-   "hash": "ff07606565a917c2",
-   "note": "abaixo da meta de 500: curadoria em andamento"
+   "hash": "47ff3a27c893c26b"
   },
   {
    "id": "profissoes",
@@ -140,14 +135,13 @@
     "quemsou"
    ],
    "path": "profissoes.json",
-   "count": 342,
+   "count": 503,
    "levels": [
-    93,
-    140,
+    129,
+    265,
     109
    ],
-   "hash": "fb8bba614f153818",
-   "note": "abaixo da meta de 500: curadoria em andamento"
+   "hash": "baba0d7ad1e84b5e"
   },
   {
    "id": "natureza",
@@ -161,14 +155,13 @@
     "quemsou"
    ],
    "path": "natureza.json",
-   "count": 279,
+   "count": 504,
    "levels": [
-    87,
-    104,
-    88
+    138,
+    255,
+    111
    ],
-   "hash": "169f2340ed2198e7",
-   "note": "abaixo da meta de 500: curadoria em andamento"
+   "hash": "42a0a4b8e0d87736"
   },
   {
    "id": "corpo",
@@ -182,14 +175,13 @@
     "quemsou"
    ],
    "path": "corpo.json",
-   "count": 295,
+   "count": 509,
    "levels": [
-    83,
-    108,
-    104
+    148,
+    248,
+    113
    ],
-   "hash": "edc75f204405a21f",
-   "note": "abaixo da meta de 500: curadoria em andamento"
+   "hash": "3d5793081c12d58f"
   },
   {
    "id": "festa",
@@ -203,14 +195,13 @@
     "quemsou"
    ],
    "path": "festa.json",
-   "count": 269,
+   "count": 511,
    "levels": [
-    81,
-    107,
-    81
+    156,
+    206,
+    149
    ],
-   "hash": "69e73a84373f4aad",
-   "note": "abaixo da meta de 500: curadoria em andamento"
+   "hash": "1ea6049cf6d76a9b"
   },
   {
    "id": "acoes",
@@ -222,14 +213,13 @@
     "cadeia"
    ],
    "path": "acoes.json",
-   "count": 270,
+   "count": 550,
    "levels": [
-    92,
-    103,
+    182,
+    293,
     75
    ],
-   "hash": "ced5a395ae404ec8",
-   "note": "abaixo da meta de 500: curadoria em andamento"
+   "hash": "385aebe86bc20028"
   },
   {
    "id": "esportes",
@@ -243,14 +233,13 @@
     "quemsou"
    ],
    "path": "esportes.json",
-   "count": 284,
+   "count": 505,
    "levels": [
-    88,
-    110,
-    86
+    165,
+    234,
+    106
    ],
-   "hash": "9ee05e940d3cfa28",
-   "note": "abaixo da meta de 500: curadoria em andamento"
+   "hash": "deb436dc035e3c66"
   },
   {
    "id": "escola",
@@ -264,14 +253,13 @@
     "quemsou"
    ],
    "path": "escola.json",
-   "count": 252,
+   "count": 512,
    "levels": [
-    83,
-    90,
-    79
+    152,
+    181,
+    179
    ],
-   "hash": "eb3c4bbe56c32715",
-   "note": "abaixo da meta de 500: curadoria em andamento"
+   "hash": "dea980d428133c63"
   },
   {
    "id": "roupas",
@@ -285,14 +273,14 @@
     "quemsou"
    ],
    "path": "roupas.json",
-   "count": 236,
+   "count": 342,
    "levels": [
-    75,
-    86,
+    121,
+    146,
     75
    ],
-   "hash": "40556f0ad503b0ae",
-   "note": "abaixo da meta de 500: curadoria em andamento"
+   "hash": "a11bb96e6e493c4d",
+   "note": "categoria pequena por natureza: peças e acessórios conhecidos"
   },
   {
    "id": "transportes",
@@ -306,14 +294,14 @@
     "quemsou"
    ],
    "path": "transportes.json",
-   "count": 246,
+   "count": 335,
    "levels": [
-    71,
-    96,
+    97,
+    159,
     79
    ],
-   "hash": "10fd9346c96b334a",
-   "note": "abaixo da meta de 500: curadoria em andamento"
+   "hash": "3a1f484006912250",
+   "note": "categoria pequena por natureza: veículos conhecidos"
   },
   {
    "id": "musica",
@@ -327,14 +315,14 @@
     "quemsou"
    ],
    "path": "musica.json",
-   "count": 282,
+   "count": 447,
    "levels": [
-    66,
-    115,
-    101
+    113,
+    198,
+    136
    ],
-   "hash": "2f2b1f123b8c7752",
-   "note": "abaixo da meta de 500: curadoria em andamento"
+   "hash": "7ce27b2efe8d6001",
+   "note": "categoria pequena por natureza: instrumentos, gêneros e termos conhecidos"
   },
   {
    "id": "tecnologia",
@@ -348,14 +336,13 @@
     "quemsou"
    ],
    "path": "tecnologia.json",
-   "count": 240,
+   "count": 537,
    "levels": [
-    69,
-    93,
-    78
+    111,
+    197,
+    229
    ],
-   "hash": "f69082a8ea20c3a7",
-   "note": "abaixo da meta de 500: curadoria em andamento"
+   "hash": "d82aafbd168579a4"
   },
   {
    "id": "fantasia",
@@ -369,14 +356,13 @@
     "quemsou"
    ],
    "path": "fantasia.json",
-   "count": 264,
+   "count": 504,
    "levels": [
-    78,
-    101,
-    85
+    133,
+    178,
+    193
    ],
-   "hash": "a9120bb335b42d31",
-   "note": "abaixo da meta de 500: curadoria em andamento"
+   "hash": "496d0b9b7d19dffa"
   },
   {
    "id": "brasil",
@@ -390,14 +376,13 @@
     "quemsou"
    ],
    "path": "brasil.json",
-   "count": 269,
+   "count": 505,
    "levels": [
-    80,
-    110,
-    79
+    126,
+    222,
+    157
    ],
-   "hash": "34f069d089cbd56a",
-   "note": "abaixo da meta de 500: curadoria em andamento"
+   "hash": "408f5850f73d3cc4"
   },
   {
    "id": "paises",
@@ -411,14 +396,14 @@
     "quemsou"
    ],
    "path": "paises.json",
-   "count": 165,
+   "count": 212,
    "levels": [
-    55,
-    55,
-    55
+    51,
+    107,
+    54
    ],
-   "hash": "bf42f439c23aac55",
-   "note": "abaixo da meta de 500: curadoria em andamento"
+   "hash": "caa113f2297e428a",
+   "note": "categoria pequena por natureza: todos os países reconhecidos"
   },
   {
    "id": "cidades",
@@ -447,14 +432,13 @@
     "duplas"
    ],
    "path": "famosos.json",
-   "count": 385,
+   "count": 510,
    "levels": [
     120,
-    132,
-    133
+    218,
+    172
    ],
-   "hash": "9b7ff95c6c0adbf7",
-   "note": "abaixo da meta de 500: curadoria em andamento"
+   "hash": "798677b6f9130f1d"
   },
   {
    "id": "personagens",
@@ -466,14 +450,13 @@
     "rabisco"
    ],
    "path": "personagens.json",
-   "count": 336,
+   "count": 517,
    "levels": [
     106,
-    123,
-    107
+    260,
+    151
    ],
-   "hash": "8cb202ebbe706886",
-   "note": "abaixo da meta de 500: curadoria em andamento"
+   "hash": "44469f8103179eec"
   },
   {
    "id": "filmes",
@@ -484,14 +467,13 @@
     "duplas"
    ],
    "path": "filmes.json",
-   "count": 295,
+   "count": 503,
    "levels": [
     94,
-    109,
-    92
+    271,
+    138
    ],
-   "hash": "db8d50ce89ee37e1",
-   "note": "abaixo da meta de 500: curadoria em andamento"
+   "hash": "07fee4463e73e3c6"
   },
   {
    "id": "bomba",
@@ -500,13 +482,13 @@
     "bomba"
    ],
    "path": "bomba.json",
-   "count": 4061,
+   "count": 5337,
    "levels": [
-    1166,
-    1588,
-    1307
+    1499,
+    2344,
+    1494
    ],
-   "hash": "e7ead740b6d7b4be"
+   "hash": "538056826aa2eacc"
   },
   {
    "id": "quiz",
@@ -521,8 +503,9 @@
     298,
     0
    ],
-   "hash": "ee783864ada52b17"
+   "hash": "ee783864ada52b17",
+   "note": "enigmas de emoji escritos à mão"
   }
  ],
- "version": "87c1e1140f3d65d2"
+ "version": "5358aa945ddde681"
 }
