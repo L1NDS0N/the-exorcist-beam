@@ -5,7 +5,7 @@ import { Icon } from '../components/Icon'
 import { IconBtn } from '../components/IconBtn'
 import { CastPlayer } from '../components/CastPlayer'
 import type { IconName } from '../lib/icons'
-import { canCamera, canShare, facing, flipCamera, hasTorch, inApp, isAndroid, openPhoneMirror, phoneApkUrl, shareMsg, shareSource, shareState, startCamera, startShare, stopShare, toggleTorch, torchOn } from '../lib/share'
+import { canCamera, canShare, facing, flipCamera, hasTorch, inApp, micOn, toggleMic, isAndroid, openPhoneMirror, phoneApkUrl, shareMsg, shareSource, shareState, startCamera, startShare, stopShare, toggleTorch, torchOn } from '../lib/share'
 import { AsyncButton } from '../components/AsyncButton'
 
 const kindIcon = (k: string): IconName => (k === 'audio' ? 'volUp' : k === 'image' ? 'camera' : k === 'web' ? 'link' : 'play')
@@ -65,7 +65,7 @@ function CameraCard() {
     <section class="card">
       <div class="card-head">
         <h2>Câmera ao vivo</h2>
-        <span class="info" tabindex="0" aria-label="Sobre a câmera ao vivo" data-tip="Mostra a câmera do celular na parede, pela rede local. Vai sem som, para não dar microfonia. Com o celular bloqueado ou em outro app, o navegador pausa a câmera.">i</span>
+        <span class="info" tabindex="0" aria-label="Sobre a câmera ao vivo" data-tip="Mostra a câmera do celular na parede, pela rede local. O som só vai se você ligar o Microfone. Com o celular bloqueado ou em outro app, o navegador pausa a câmera.">i</span>
       </div>
       <Show when={canCamera} fallback={
         <p class="hint" style={{ margin: 0 }}>A câmera só funciona pelo endereço seguro (Config › Endereço seguro).</p>
@@ -82,6 +82,10 @@ function CameraCard() {
             <button class="with-icon" onClick={flipCamera} data-testid="camera-flip">
               <Icon name="cameraRotate" /> {facing() === 'environment' ? 'Usar a frontal' : 'Usar a traseira'}
             </button>
+            <AsyncButton class={micOn() ? 'primary' : ''} run={toggleMic} testid="camera-mic">
+              <Icon name="mic" /> {micOn() ? 'Desligar microfone' : 'Microfone'}
+            </AsyncButton>
+            <span class="info" tabindex="0" aria-label="Sobre o microfone" data-tip="Perto do projetor o som volta para o microfone e pode dar microfonia (apito). Afaste o celular ou abaixe o volume.">i</span>
             <Show when={hasTorch()}>
               <button class="with-icon" aria-pressed={String(torchOn()) as 'true' | 'false'} onClick={toggleTorch}>
                 <Icon name="bulb" /> {torchOn() ? 'Apagar lanterna' : 'Lanterna'}

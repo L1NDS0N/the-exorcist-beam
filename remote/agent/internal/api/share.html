@@ -15,10 +15,12 @@ function peer() {
   close()
   pc = new RTCPeerConnection({ iceServers: [] }) // so rede local
   pc.onicecandidate = function (e) { if (e.candidate) send({ t: 'ice', c: e.candidate }) }
-  pc.ontrack = function (e) { v.srcObject = e.streams[0]; v.muted = false; v.play().catch(function () { v.muted = true; v.play() }); say('') }
+  pc.ontrack = function (e) { v.srcObject = e.streams[0]; v.muted = false; v.play().catch(function () { v.muted = true; v.play(); unmute() }); say('') }
   pc.onconnectionstatechange = function () { if (pc && pc.connectionState === 'failed') say('Conexão perdida…') }
 }
 ws = new WebSocket('ws://' + location.host + '/share/ws')
+// autoplay com som bloqueado: tenta tirar o mudo de novo (e ao chegar faixa de audio)
+function unmute() { var n = 0, t = setInterval(function () { if (!v.muted || ++n > 30) return clearInterval(t); v.muted = false; v.play().catch(function () { v.muted = true }) }, 1000) }
 ws.onmessage = async function (m) {
   var d = JSON.parse(m.data)
   if (d.t === 'offer') { peer(); await pc.setRemoteDescription(d.sdp); var a = await pc.createAnswer(); await pc.setLocalDescription(a); send({ t: 'answer', sdp: pc.localDescription }) }
