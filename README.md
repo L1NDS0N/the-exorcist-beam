@@ -79,6 +79,7 @@ Chat entre quem está conectado · falar no projetor ao vivo (push-to-talk) · e
 | `remote/agent` | Agente em Go, binário estático ARMv7, com o painel embutido |
 | `remote/web` | Painel em SolidJS 2 + Vite |
 | `remote/apk` | App Android mínimo, compilado sem Gradle |
+| `remote/phone` | App do celular: espelho com som, busca do projetor e infravermelho |
 | `remote/brand` | Logo, ícones e banner (`node render.mjs` gera os PNGs) |
 
 ```sh
@@ -87,7 +88,7 @@ cd remote/web && npm ci && npm run dev                                      # pa
 npx playwright test                                                         # E2E (celular + PC)
 ```
 
-Releases saem pelo GitHub Actions a cada tag `v*`.
+Como as peças se encaixam: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Releases saem pelo GitHub Actions a cada tag `v*`.
 
 ## 🔎 Palavras-chave
 <sub>HY300 · Magcubic HY300 · HY300 Pro · projetor HY300 · projetor chinês · projetor Android · Rockchip RK3326 · Android 11 · controle remoto web · controle remoto pelo celular · espelhar tela do projetor · screen mirroring · remover malware · remover vírus do projetor · debloat Android TV · ADB sem fio · root ADB · HY300 remote control · HY300 malware · HY300 debloat · projector web remote · Android TV remote app · self-hosted · open source</sub>
