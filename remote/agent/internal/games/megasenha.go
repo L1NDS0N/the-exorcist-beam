@@ -210,17 +210,26 @@ func (g *megasenha) Act(r *Room, p *Player, kind string, data json.RawMessage) e
 }
 
 func (g *megasenha) checkHint(h string) error {
-	switch {
-	case len(g.hints) >= g.opt.Hints:
+	if len(g.hints) >= g.opt.Hints {
 		return errors.New("acabaram as dicas desta palavra")
+	}
+	return checkClue(h, g.card.Word, g.hints)
+}
+
+var errDerived = errors.New("essa dica entrega: é a palavra ou parente dela")
+
+// checkClue: dica de uma palavra so, que nao entrega a palavra nem repete uma de used.
+// Vale para todos os jogos de dica (Megasenha, Infiltrado, Senha em Dupla).
+func checkClue(h, word string, used []string) error {
+	switch {
 	case fold(h) == "" || len([]rune(h)) > 30:
 		return errors.New("escreva uma palavra")
 	case strings.ContainsFunc(h, unicode.IsSpace) || strings.Count(h, "-") > 1 ||
 		strings.ContainsFunc(h, func(r rune) bool { return r != '-' && !unicode.IsLetter(r) && !unicode.Is(unicode.Mn, r) }):
 		return errors.New("a dica é uma palavra só, sem números nem espaços")
-	case derived(h, g.card.Word):
-		return errors.New("essa dica entrega: é a palavra ou parente dela")
-	case slices.ContainsFunc(g.hints, func(x string) bool { return fold(x) == fold(h) }):
+	case derived(h, word):
+		return errDerived
+	case slices.ContainsFunc(used, func(x string) bool { return x != "" && fold(x) == fold(h) }):
 		return errors.New("essa dica já foi")
 	}
 	return nil

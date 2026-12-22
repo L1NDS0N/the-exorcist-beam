@@ -106,6 +106,10 @@ export const gameLook: Record<string, Look> = {
   mestre: { emoji: '🧙', color: '#f2c46d', rays: ['#6b3f1d', '#522f14'] },
   rabisco: { emoji: '✏️', color: '#ffe066', rays: ['#c2255c', '#a61e4d'] },
   cadeia: { emoji: '📞', color: '#74c0fc', rays: ['#0b7285', '#095c6b'] },
+  infiltrado: { emoji: '🎭', color: '#ff6b8a', rays: ['#5a1f3a', '#43162b'] },
+  duplas: { emoji: '👯', color: '#ffc94d', rays: ['#1f7a8c', '#165c6a'] },
+  detetive: { emoji: '🕵️', color: '#e86a6a', rays: ['#2a2340', '#1c1730'] },
+  fuga: { emoji: '🚓', color: '#6fb6ff', rays: ['#1f4f8f', '#163b6b'] },
 }
 export const lookOf = (id?: string): Look => gameLook[id ?? ''] ?? { emoji: '🎲', color: '#b68cff', rays: ['#4b2f9e', '#3a2480'] }
 

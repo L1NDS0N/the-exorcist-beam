@@ -32,7 +32,7 @@ describe('apelido de jogo e cara dos jogos', () => {
     expect(validNick('a'.repeat(17))).toBe(false)
   })
   it('todo jogo tem emoji; desconhecido cai no dado', () => {
-    for (const id of ['adedanha', 'megasenha', 'naval', 'velha', 'quemsou', 'bomba', 'quiz', 'memes', 'oito']) expect(gameLook[id].emoji).toBeTruthy()
+    for (const id of ['adedanha', 'megasenha', 'naval', 'velha', 'quemsou', 'bomba', 'quiz', 'memes', 'oito', 'detetive', 'fuga', 'infiltrado', 'duplas']) expect(gameLook[id].emoji).toBeTruthy()
     expect(lookOf('nada').emoji).toBe('🎲')
   })
 })
