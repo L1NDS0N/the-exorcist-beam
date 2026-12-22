@@ -3,9 +3,7 @@ import { secondsLeft, type RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import type { GameUI } from '.'
 import { Spot } from '../components/games/Telao'
-import { AsyncButton } from '../components/AsyncButton'
-import { categories, fetchWords } from '../lib/wordsource'
-import { levels, themes } from './Infiltrado'
+import { fetchWords } from '../lib/wordsource'
 
 export type MimicaView = {
   phase: 'ready' | 'hide' | 'act' | 'end'

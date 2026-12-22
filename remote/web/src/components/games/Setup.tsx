@@ -3,7 +3,7 @@ import type { GameDef, GameOpt, RoomState, Seat } from '../../lib/games'
 import { lookOf } from '../../lib/games'
 import type { RoomLink } from '../../lib/room'
 import { notify } from '../../lib/store'
-import { CONTINENTS, QS_DECKS, blocker, initialValues, manualColors, manualFaces, modeLabels, phoneless, playersRange, problem, saveValues, visible, type OptValues } from '../../lib/setup'
+import { CONTINENTS, QS_DECKS, blocker, initialValues, manualColors, manualFaces, modeLabels,  playersRange, problem, saveValues, visible, type OptValues } from '../../lib/setup'
 import { levelChoices, wordThemes } from '../../lib/decks'
 import { categories } from '../../lib/wordsource'
 import { themes as mestreThemes } from '../../lib/mestre'
@@ -67,7 +67,7 @@ function Field(p: { o: GameOpt; v: OptValues; set: (k: string, v: unknown) => vo
             <For each={(val() as string[]) ?? []}>{(c) => <button type="button" aria-label={`Tirar ${c}`} onClick={() => p.set(p.o.key, (val() as string[]).filter((x) => x !== c))}>{c} ×</button>}</For>
           </div>
           <form style={{ display: 'flex', gap: '8px' }} onSubmit={(e) => { e.preventDefault(); addItem() }}>
-            <input value={draft()} onInput={(e) => setDraft(e.currentTarget.value)} placeholder="Novo item" aria-label={`Incluir em ${p.o.label}`} maxlength={24} autocomplete="off" style={{ flex: 1, 'min-width': 0 }} />
+            <input value={draft()} onInput={(e) => setDraft(e.currentTarget.value)} placeholder="Novo item" aria-label={`Nova ${p.o.label.toLowerCase().replace(/s$/, '')}`} maxlength={24} autocomplete="off" style={{ flex: 1, 'min-width': 0 }} />
             <button type="submit" style={{ padding: '0 14px' }}>Incluir</button>
           </form>
         </div>
@@ -76,8 +76,8 @@ function Field(p: { o: GameOpt; v: OptValues; set: (k: string, v: unknown) => vo
       const list = () => choicesOf(p.o)
       return (
         <label class="field">{p.o.label}
-          <select value={String(list().findIndex(([x]) => x === val()))} onChange={(e) => p.set(p.o.key, list()[Number(e.currentTarget.value)]?.[0])}>
-            <For each={list()}>{([, label], i) => <option value={String(i())}>{label}</option>}</For>
+          <select value={String(val())} onChange={(e) => p.set(p.o.key, list().find(([x]) => String(x) === e.currentTarget.value)?.[0])}>
+            <For each={list()}>{([v, label]) => <option value={String(v)}>{label}</option>}</For>
           </select>
         </label>
       )

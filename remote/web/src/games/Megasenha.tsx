@@ -1,11 +1,10 @@
-import { For, Match, Show, Switch, createEffect, createSignal, onSettled } from 'solid-js'
+import { For, Match, Show, Switch, createEffect, onSettled } from 'solid-js'
 import type { RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import type { GameUI } from '.'
 import { Spot, useAnswered } from '../components/games/Telao'
-import { AsyncButton } from '../components/AsyncButton'
-import { categories, fetchWords } from '../lib/wordsource'
-import { levelChoices, withDeck, wordThemes } from '../lib/decks'
+import { fetchWords } from '../lib/wordsource'
+import { withDeck } from '../lib/decks'
 
 type View = {
   phase: 'clue' | 'reveal'
@@ -29,7 +28,6 @@ type P = { room: RoomState; link: RoomLink }
 const view = (p: P) => p.room.view as View
 const nameOf = (p: P, id?: string) => p.room.players.find((x) => x.id === id)?.name ?? ''
 
-const themes: [string, string][] = [...wordThemes, ['web', 'Da internet (Wikidata/IBGE)'], ['meu', 'Minhas palavras']]
 
 
 function Hints(p: { list: string[] }) {

@@ -1,10 +1,8 @@
-import { For, Show, createEffect, createSignal } from 'solid-js'
+import { For, Show, createEffect } from 'solid-js'
 import type { RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import type { GameUI } from '.'
 import { Spot, Tarja } from '../components/games/Telao'
-import { levels, themes } from './Infiltrado'
-import { AsyncButton } from '../components/AsyncButton'
 import { withDeck } from '../lib/decks'
 
 type View = {

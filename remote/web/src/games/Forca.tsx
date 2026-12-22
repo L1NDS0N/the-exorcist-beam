@@ -1,10 +1,9 @@
-import { For, Show, createSignal } from 'solid-js'
+import { For, Show } from 'solid-js'
 import type { RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import type { GameUI } from '.'
 import { Spot, Tarja, useAnswered } from '../components/games/Telao'
-import { AsyncButton } from '../components/AsyncButton'
-import { categories, fetchWords } from '../lib/wordsource'
+import { fetchWords } from '../lib/wordsource'
 
 type View = {
   mode: 'coop' | 'comp'
@@ -32,8 +31,6 @@ const view = (p: P) => p.room.view as View
 const nameOf = (p: P, id?: string) => p.room.players.find((x) => x.id === id)?.name ?? ''
 export const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
 
-const themes: [string, string][] = [['', 'Todos'], ['animais', 'Animais'], ['comida', 'Comida e bebida'], ['casa', 'Casa'], ['lugares', 'Lugares'], ['profissoes', 'Profissões'],
-  ['coisas', 'Coisas'], ['natureza', 'Natureza e corpo'], ['festa', 'Festa e sentimentos'], ['web', 'Da internet (escolher categorias)'], ['meu', 'Minhas palavras']]
 
 
 /** Casa assombrada: cada erro acende uma parte do fantasma (nada de forca de verdade). */

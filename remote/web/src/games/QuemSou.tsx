@@ -1,11 +1,10 @@
-import { For, Match, Show, Switch, createSignal } from 'solid-js'
+import { For, Match, Show, Switch } from 'solid-js'
 import type { RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import { Icon } from '../components/Icon'
 import type { GameUI } from '.'
 import { Spot } from '../components/games/Telao'
-import { AsyncButton } from '../components/AsyncButton'
-import { drawCards, levelChoices } from '../lib/decks'
+import { drawCards } from '../lib/decks'
 
 type Answer = 'sim' | 'nao' | 'talvez'
 type View = {
@@ -27,7 +26,6 @@ const view = (p: P) => p.room.view as View
 const nameOf = (p: P, id?: string) => p.room.players.find((x) => x.id === id)?.name ?? ''
 const answers: [Answer, string][] = [['sim', 'Sim'], ['nao', 'Não'], ['talvez', 'Talvez']]
 
-const decks: [string, string][] = [['', 'Todos'], ['famosos', 'Famosos'], ['personagens', 'Personagens'], ['filmes', 'Filmes e séries'], ['animais', 'Animais'], ['objetos', 'Objetos'], ['profissoes', 'Profissões']]
 
 function Tally(p: P) {
   return (

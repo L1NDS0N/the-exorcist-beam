@@ -1,10 +1,9 @@
-import { For, Match, Show, Switch, createEffect, createSignal } from 'solid-js'
+import { For, Match, Show, Switch, createEffect } from 'solid-js'
 import type { RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import { sfx } from '../lib/sound'
 import type { GameUI } from '.'
 import { Spot, useAnswered } from '../components/games/Telao'
-import { AsyncButton } from '../components/AsyncButton'
 import { drawCards } from '../lib/decks'
 
 type Hit = { who: string; points: number }

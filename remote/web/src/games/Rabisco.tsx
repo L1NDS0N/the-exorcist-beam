@@ -1,12 +1,11 @@
-import { For, Match, Show, Switch, createSignal } from 'solid-js'
+import { For, Match, Show, Switch } from 'solid-js'
 import type { RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import type { Stroke } from '../lib/sketch'
 import type { GameUI } from '.'
 import { Spot, Tarja, useAnswered } from '../components/games/Telao'
 import { Board, SketchView } from '../components/games/Sketch'
-import { AsyncButton } from '../components/AsyncButton'
-import { drawCards, levelChoices } from '../lib/decks'
+import { drawCards } from '../lib/decks'
 
 type View = {
   phase: 'draw' | 'reveal'

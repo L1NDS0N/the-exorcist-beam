@@ -33,6 +33,9 @@ func TestSetupDefaultsStartEveryGame(t *testing.T) {
 				t.Errorf("%s.%s: padrão %v fora da lista", d.ID, o.Key, o.Default)
 			}
 		}
+		if len(d.Options) == 0 {
+			continue // formulário próprio no celular
+		}
 		raw, _ := json.Marshal(d.Defaults())
 		if _, err := d.New(raw); err != nil {
 			t.Errorf("%s: padrões recusados: %v", d.ID, err)

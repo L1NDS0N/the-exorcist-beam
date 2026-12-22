@@ -1,11 +1,11 @@
-import { For, Match, Show, Switch, createEffect, createSignal } from 'solid-js'
+import { For, Match, Show, Switch, createEffect } from 'solid-js'
 import type { RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import { sfx } from '../lib/sound'
 import type { GameUI } from '.'
 import { useAnswered } from '../components/games/Telao'
 import { useFeeder } from '../components/games/Feeder'
-import { allQuestions, ladderPick, quizIndex, type Category } from '../lib/quizdata'
+import { allQuestions, ladderPick } from '../lib/quizdata'
 import { LETTERS, QImage } from './Bandeiras'
 
 type Row = { id: string; playing: boolean; answered: boolean; out: boolean; prize: number; done: boolean; climbed: number; used: Record<string, boolean>; result?: string }

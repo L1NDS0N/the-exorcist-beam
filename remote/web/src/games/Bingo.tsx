@@ -1,10 +1,9 @@
-import { For, Show, createEffect, createSignal } from 'solid-js'
+import { For, Show, createEffect } from 'solid-js'
 import type { RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import type { GameUI } from '.'
 import { Spot, Stamp, Tarja } from '../components/games/Telao'
-import { AsyncButton } from '../components/AsyncButton'
-import { categories, fetchWords } from '../lib/wordsource'
+import { fetchWords } from '../lib/wordsource'
 import { sfx } from '../lib/sound'
 
 type Cell = { label: string; out?: boolean; marked?: boolean }

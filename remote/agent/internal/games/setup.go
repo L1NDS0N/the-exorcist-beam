@@ -308,7 +308,8 @@ var setups = map[string]Setup{
 		Rules: []string{"Cooperativo: todos votam uma letra; a mais votada é jogada. Sete erros e o fantasma escapa!", "Competitivo: letra certa vale 1 ponto por casa e você joga de novo; errou, passa a vez.", "Sem celular? Diga a letra e quem segura o celular joga por você."},
 		Options: []Opt{
 			optChoice("mode", "Modo", "coop", ch("coop", "Cooperativo"), ch("comp", "Competitivo")),
-			optTheme("", ch("web", "Da internet"), ch("meu", "Minhas palavras")),
+			optChoice("theme", "Tema", "", ch("", "Todos"), ch("animais", "Animais"), ch("comida", "Comida e bebida"), ch("casa", "Casa"), ch("lugares", "Lugares"), ch("profissoes", "Profissões"),
+				ch("coisas", "Coisas"), ch("natureza", "Natureza e corpo"), ch("festa", "Festa e sentimentos"), ch("web", "Da internet (escolher categorias)"), ch("meu", "Minhas palavras")),
 			optLevel("").unless("theme", "meu"),
 			optChoice("rounds", "Palavras", 5, optNums(" palavras", 3, 5, 8, 10)...),
 			optChoice("seconds", "Tempo por vez/votação", 25, optSecs(0, 15, 25, 40, 60)...).adv(),
@@ -325,6 +326,13 @@ var setups = map[string]Setup{
 			{Key: "words", Label: "Itens (um por linha, pelo menos 30)", Type: "text", Default: "", Max: 3000, When: map[string][]any{"theme": {"meu"}}},
 			optCats("animais", "frutas").when("theme", "web"),
 		}},
+	// Formulário próprio no celular (buscam conteúdo no navegador): só modos e regras.
+	"pistas": {Modes: manualOwn, Judge: true,
+		Rules: []string{"Times contra times: três pistas em frase, da mais enganosa à mais clara.", "Quem acerta cedo leva mais pontos.", "Sem celular? Grite o chute e o anfitrião marca."}},
+	"mentira": {Modes: ownOnly,
+		Rules: []string{"Cada um inventa, em segredo, uma definição falsa e convincente.", "Depois, todos tentam achar a verdadeira entre as mentiras.", "Enganou alguém, ganha ponto; achou a verdadeira, também."}},
+	"quemfamilia": {Modes: manualOwn,
+		Rules: []string{"Sai uma pergunta bem-humorada sobre a família.", "Todo mundo vota em alguém da sala e o telão revela quem levou.", "Quem está sem celular pode ser votado e o anfitrião marca os pontos."}},
 }
 
 // withSetup junta a configuracao (setups) a cada jogo do catalogo. Jogo sem

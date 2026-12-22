@@ -32,6 +32,7 @@ test('Quiz Relâmpago: emoji no telão, resposta errada avisa e a certa só apar
   const { tv, guests: [bia] } = await openTable(page, browser, contextOptions, ['Bia'])
   await page.getByTestId('game-item').filter({ hasText: 'Quiz Relâmpago' }).click()
   await page.getByLabel('Perguntas').selectOption('5')
+  await page.getByText('Opções avançadas').click()
   await page.getByLabel('Tempo').selectOption('15')
   await page.getByRole('button', { name: 'Começar' }).click()
 
