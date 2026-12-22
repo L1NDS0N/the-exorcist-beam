@@ -3,6 +3,7 @@ import { api, type AppInfo } from '../lib/api'
 import { press, notify, shortcuts } from '../lib/store'
 import { catalog, type ShortcutId } from '../lib/shortcuts'
 import { Icon } from './Icon'
+import { listen, listening } from '../lib/voice'
 
 /** D-pad circular do controle. */
 export function DPad() {
@@ -41,7 +42,7 @@ export function MoreKeys(p: { on: Handlers }) {
       case 'schedule': return p.on.schedule()
       case 'mute': return press('mute')
       case 'menu': return press('menu')
-      case 'mic': return notify('Comando de voz chega com o certificado válido (#29)')
+      case 'mic': return listen()
       default:
         try { await api.action(id) } catch { notify('Não deu para abrir no projetor') }
     }
@@ -51,7 +52,7 @@ export function MoreKeys(p: { on: Handlers }) {
       <div class="more" role="group" aria-label="Atalhos">
         <For each={shortcuts()}>{(id) => (
           <button aria-label={catalog[id].label} data-tip={catalog[id].label} onClick={() => run(id)}>
-            <Icon name={catalog[id].icon} /><span>{catalog[id].label}</span>
+            <Icon name={catalog[id].icon} /><span>{id === 'mic' && listening() ? 'Ouvindo…' : catalog[id].label}</span>
           </button>
         )}</For>
       </div>

@@ -84,6 +84,7 @@ export const api = {
   procs: () => req<Proc[]>('GET', '/api/procs'),
   stats: (days = 7) => req<Day[]>('GET', `/api/stats?days=${days}`),
   key: (key: RemoteKey) => req<void>('POST', '/api/input/key', { key }),
+  voice: (text: string) => req<{ done: string }>('POST', '/api/voice', { text }),
   text: (text: string) => req<void>('POST', '/api/input/text', { text }),
   schedule: (actions: Action[], inSeconds: number) => req<Job>('POST', '/api/schedule', { actions, inSeconds }),
   cancelSchedule: () => req<void>('DELETE', '/api/schedule'),
