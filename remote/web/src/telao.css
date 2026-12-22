@@ -68,7 +68,7 @@
 .tv .tv-word, .tv .g-letter, .tv .tv-answers b, .tv .g-hints li { font-family: var(--f-card); font-weight: 400; color: var(--ink); text-shadow: none; }
 .tv .tv-word, .tv .g-letter { display: inline-block; padding: .1em .4em; background: var(--paper); border: .1em solid var(--ink); border-radius: .3em; box-shadow: .12em .12em 0 var(--ink); }
 /* respostas em balões brancos com contorno preto grosso */
-.tv .tv-answers li, .tv .g-hints li, .tv .qz-hits li, .tv .bb-words li, .tv .tv-progress li { position: relative; background: var(--paper); color: var(--ink); border: .14em solid var(--ink); border-radius: 1em; box-shadow: .1em .12em 0 var(--ink); padding: .3em .8em; }
+.tv .tv-answers li, .tv .g-hints li, .tv .qz-hits li, .tv .qz-opts.tv li, .tv .esc-ladder li, .tv .bb-words li, .tv .tv-progress li { position: relative; background: var(--paper); color: var(--ink); border: .14em solid var(--ink); border-radius: 1em; box-shadow: .1em .12em 0 var(--ink); padding: .3em .8em; }
 .tv .tv-answers span, .tv .tv-progress li, .tv .tv-progress b { color: #333; }
 .tv .tv-answers li::after { content: ""; position: absolute; left: 1.2em; bottom: -.62em; border: .3em solid transparent; border-top: .45em solid var(--ink); }
 .tv .tv-progress { color: var(--ink); }
@@ -144,3 +144,6 @@
 .tv.calm .tv-toast, .tv.calm .tv-chat li { animation: none; }
 .tv-react-mute { position: fixed; right: 1vw; top: 1vh; z-index: 31; opacity: .55; }
 .tv-react-mute:hover, .tv-react-mute:focus-visible { opacity: 1; }
+.tv .qz-opts.tv li.right { background: #2f9e44; color: #fff; }
+.tv .esc-ladder li.now { background: var(--gold); color: var(--ink); }
+.tv .qz-img.tv img { border: .14em solid var(--ink); box-shadow: .15em .18em 0 var(--ink); }
