@@ -305,16 +305,19 @@ test('apps: gerenciar (limpar cache, desinstalar) e instalar do F-Droid', async 
   await page.evaluate(() => localStorage.removeItem('hy300.appsTab'))
 })
 
-test('PWA: service worker ativo, manifest e inscricao de push recusa dados invalidos', async ({ page }) => {
-  await expect.poll(() => page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration('/'))?.active)).toBe(true)
-  const m = await (await page.request.get('/manifest.webmanifest')).json()
-  expect(m.name).toBe('The Exorcist Beam')
-  expect((await page.request.get('/api/push/key')).ok()).toBe(true)
-  expect((await page.request.post('/api/push/subscribe', { data: { endpoint: 'http://inseguro/x', keys: { p256dh: 'x', auth: 'y' } } })).status()).toBe(400)
-  const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
-  await nav.getByRole('button', { name: 'Config' }).click()
-  await configTab(page, 'Painel')
-  await expect(page.getByTestId('pwa-config')).toBeVisible()
+test.describe('PWA', () => {
+  test.use({ serviceWorkers: 'allow' })
+  test('PWA: service worker ativo, manifest e inscricao de push recusa dados invalidos', async ({ page }) => {
+    await expect.poll(() => page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration('/'))?.active)).toBe(true)
+    const m = await (await page.request.get('/manifest.webmanifest')).json()
+    expect(m.name).toBe('The Exorcist Beam')
+    expect((await page.request.get('/api/push/key')).ok()).toBe(true)
+    expect((await page.request.post('/api/push/subscribe', { data: { endpoint: 'http://inseguro/x', keys: { p256dh: 'x', auth: 'y' } } })).status()).toBe(400)
+    const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
+    await nav.getByRole('button', { name: 'Config' }).click()
+    await configTab(page, 'Painel')
+    await expect(page.getByTestId('pwa-config')).toBeVisible()
+  })
 })
 
 test('midia: envia arquivo e link, toca no player do projetor e controla', async ({ page }) => {
