@@ -1,0 +1,131 @@
+/* ---- Telão dos jogos: gibi + fliperama (issue #59). Só CSS; leve no projetor. ---- */
+
+/* Fontes self-host (OFL, licença em /fonts/OFL.txt). Sem os arquivos, caem nas de reserva. */
+@font-face { font-family: "Bangers"; src: local("Bangers"), url(/fonts/bangers.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: "Luckiest Guy"; src: local("Luckiest Guy"), url(/fonts/luckiest-guy.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: "Press Start 2P"; src: local("Press Start 2P"), url(/fonts/press-start-2p.woff2) format("woff2"); font-display: swap; }
+
+.tv { --f-title: "Bangers", Impact, "Arial Black", sans-serif; --f-card: "Luckiest Guy", "Arial Black", Impact, sans-serif; --f-num: "Press Start 2P", ui-monospace, monospace; --ink: #111; --paper: #fff; --gold: #ffd23f; }
+
+/* palco: raios saindo do centro, nos dois tons do jogo */
+.tv-stage { position: relative; height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden;
+  background: repeating-conic-gradient(from 0deg at 50% 55%, var(--ray1) 0 7.5deg, var(--ray2) 7.5deg 15deg); }
+.tv-stage::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at 50% 55%, transparent 25%, rgba(0, 0, 0, .45) 95%); }
+.tv-stage > * { position: relative; z-index: 1; min-height: 0; }
+
+/* títulos amarelos em tarja preta torta; nomes em tarja preta */
+.tv-tarja { display: inline-block; margin: 0; padding: .05em .5em .1em; background: var(--ink); color: var(--gold); font-family: var(--f-title); font-weight: 400; letter-spacing: .04em; transform: rotate(-2deg); box-shadow: .12em .12em 0 rgba(0, 0, 0, .4); text-shadow: none; line-height: 1.1; }
+.tv-tag { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: .05em .45em; background: var(--ink); color: #fff; font-family: var(--f-title); letter-spacing: .03em; transform: rotate(-1.5deg); }
+.tv .g-timer { font-family: var(--f-num); font-size: 1.1em; background: var(--ink); color: var(--gold); border: .15em solid var(--gold); }
+.tv h2 { font-family: var(--f-title); font-weight: 400; letter-spacing: .04em; color: var(--gold); text-shadow: .06em .06em 0 var(--ink); }
+
+/* rostos: foto ou emoji, com contorno grosso */
+.tv-face { display: inline-grid; place-items: center; width: 1.8em; height: 1.8em; border-radius: 50%; overflow: hidden; background: var(--paper); border: .12em solid var(--ink); flex: none; }
+.tv-face img { width: 100%; height: 100%; object-fit: cover; }
+.tv-emoji { font-size: 1.1em; line-height: 1; }
+.tv-face.mid { width: 3.2em; height: 3.2em; } .tv-face.mid .tv-emoji { font-size: 2em; }
+.tv-face.big { width: min(5.5em, 26vh); height: min(5.5em, 26vh); border-width: .18em; box-shadow: .2em .2em 0 var(--ink); } .tv-face.big .tv-emoji { font-size: min(3.4em, 16vh); }
+
+/* ---- faixa do topo ---- */
+.tv-top { display: flex; align-items: flex-start; gap: 1.5vw; padding: 1.2vh 1.5vw .4vh; background: linear-gradient(rgba(0, 0, 0, .55), transparent); }
+.tv-roster { --w: min(6em, calc(78vw / var(--n))); position: relative; flex: 1; height: 5.6em; margin: 0; padding: 0; list-style: none; font-size: 1em; }
+.tv-roster .tv-face { width: 2.3em; height: 2.3em; }
+.tv-roster li { position: absolute; left: 0; top: .9em; width: var(--w); display: flex; flex-direction: column; align-items: center; gap: .15em; transform: translateX(calc(var(--i) * 100%)); transition: transform .6s cubic-bezier(.3, 1.4, .5, 1); }
+.tv-ava { position: relative; display: inline-grid; place-items: center; transition: transform .3s; }
+.tv-ava .tv-face { position: relative; z-index: 1; }
+.tv-roster li.spot .tv-ava { transform: scale(1.3); }
+.tv-roster li.spot .tv-face { border-color: var(--gold); box-shadow: 0 0 0 .1em var(--ink), 0 0 .6em var(--gold); }
+.tv-roster .tv-tag { font-size: .75em; }
+.tv-pts { font-family: var(--f-num); font-size: .7em; color: #fff; text-shadow: .12em .12em 0 var(--ink); }
+.tv-dot { position: absolute; z-index: 2; right: -.05em; bottom: -.05em; width: .55em; height: .55em; border-radius: 50%; border: .1em solid var(--ink); background: #ff9f1a; }
+.tv-dot.done { background: #3ddc5a; } .tv-dot.off { background: #8a8a8a; }
+.tv-crown { position: absolute; z-index: 3; top: -.95em; left: 50%; font-size: 1em; transform: translateX(-50%) rotate(-12deg); animation: tv-crown .6s cubic-bezier(.3, 1.8, .5, 1); }
+.tv-crown.big { position: static; display: block; transform: rotate(-10deg); font-size: 2.4em; margin-bottom: -.25em; }
+.tv-streak { position: absolute; z-index: 3; top: -.5em; right: -1.2em; padding: 0 .3em; border-radius: .6em; border: .1em solid var(--ink); background: var(--aura-a, #fff); color: var(--ink); font-family: var(--f-num); font-size: .5em; line-height: 1.6; }
+
+/* aura de vitórias seguidas: aurora boreal (cônico + radial desfocados girando e respirando) */
+.tv-roster li.gelo { --aura-a: #5ee7ff; --aura-b: #3a7bff; --aura-c: #b8f3ff; --aura-t: 9s; }
+.tv-roster li.aurora { --aura-a: #4dff9e; --aura-b: #2fb5ff; --aura-c: #a1ffcf; --aura-t: 8s; }
+.tv-roster li.brasa { --aura-a: #ffbf3a; --aura-b: #ff6a1a; --aura-c: #ffe08a; --aura-t: 7s; }
+.tv-roster li.inferno { --aura-a: #ff3b3b; --aura-b: #ff2fb0; --aura-c: #ff9a5a; --aura-t: 6s; }
+.tv-roster li.lendario { --aura-a: #8b2cff; --aura-b: #4b1fd1; --aura-c: #c77dff; --aura-t: 3.5s; }
+.tv-roster li.aura .tv-ava::before, .tv-roster li.aura .tv-ava::after { content: ""; position: absolute; inset: -.55em; border-radius: 50%; pointer-events: none; }
+.tv-roster li.aura .tv-ava::before { background: conic-gradient(from 0deg, var(--aura-a), var(--aura-b), var(--aura-c), var(--aura-a), var(--aura-b), var(--aura-a)); filter: blur(.35em); opacity: .85; animation: tv-aura-spin var(--aura-t) linear infinite; }
+.tv-roster li.aura .tv-ava::after { inset: -.75em; background: radial-gradient(circle, transparent 45%, var(--aura-c) 62%, transparent 72%); filter: blur(.3em); opacity: .55; animation: tv-aura-breathe calc(var(--aura-t) / 2.5) ease-in-out infinite alternate; }
+.tv-roster li.puff .tv-ava::before { content: ""; position: absolute; inset: -.6em; border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, .8), transparent 70%); animation: tv-puff .8s ease-out forwards; }
+
+/* canto direito: código + QR, sempre visível */
+.tv-corner { flex: none; display: flex; flex-direction: column; align-items: center; gap: .2em; padding: .3em; background: var(--paper); border: .12em solid var(--ink); box-shadow: .15em .15em 0 var(--ink); transform: rotate(1.5deg); }
+.tv-corner strong { font-family: var(--f-num); font-size: .8em; color: var(--ink); letter-spacing: .1em; }
+.tv-corner .g-qr { margin: 0; }
+.tv-corner .g-qr svg { width: min(5.5em, 17vh); max-width: none; background: #fff; }
+
+/* ---- partida ---- */
+.tv .tv-game { height: 100%; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); gap: 1.5vh; padding: 1vh 3vw 3vh; }
+.tv-game header { justify-content: center; gap: 1em; }
+.tv-game header .tv-tarja { font-size: 1.6em; }
+.tv-game > main { position: relative; }
+.tv .tv-word, .tv .g-letter, .tv .tv-answers b, .tv .g-hints li { font-family: var(--f-card); font-weight: 400; color: var(--ink); text-shadow: none; }
+.tv .tv-word, .tv .g-letter { display: inline-block; padding: .1em .4em; background: var(--paper); border: .1em solid var(--ink); border-radius: .3em; box-shadow: .12em .12em 0 var(--ink); }
+/* respostas em balões brancos com contorno preto grosso */
+.tv .tv-answers li, .tv .g-hints li, .tv .qz-hits li, .tv .bb-words li, .tv .tv-progress li { position: relative; background: var(--paper); color: var(--ink); border: .14em solid var(--ink); border-radius: 1em; box-shadow: .1em .12em 0 var(--ink); padding: .3em .8em; }
+.tv .tv-answers span, .tv .tv-progress li, .tv .tv-progress b { color: #333; }
+.tv .tv-answers li::after { content: ""; position: absolute; left: 1.2em; bottom: -.62em; border: .3em solid transparent; border-top: .45em solid var(--ink); }
+.tv .tv-progress { color: var(--ink); }
+
+/* jogador em destaque: foto grande com pulo, nome em tarja e carimbo torto */
+.tv-spot { position: absolute; z-index: 4; bottom: 0; left: 0; margin: 0; display: flex; flex-direction: column; align-items: center; gap: .3em; animation: tv-jump .55s cubic-bezier(.3, 1.8, .5, 1); }
+.tv-spot figcaption { display: flex; flex-direction: column; align-items: center; gap: .1em; font-size: 1.1em; }
+.tv-spot figcaption small { font-size: .65em; padding: 0 .4em; background: var(--paper); color: var(--ink); border: .1em solid var(--ink); }
+.tv-spot .tv-stamp { position: absolute; left: 55%; top: 15%; font-size: 1.6em; }
+.tv-spot.burnt .tv-face { filter: sepia(.8) brightness(.55) contrast(1.4); }
+.tv-shout .tv-spot { position: static; }
+.tv-stamp { display: inline-block; padding: .05em .35em; font-family: var(--f-title); font-weight: 400; font-size: 2.2em; letter-spacing: .04em; color: #e3262f; border: .12em solid currentColor; border-radius: .2em; background: rgba(255, 255, 255, .9); transform: rotate(-12deg); animation: tv-stamp .35s cubic-bezier(.3, 1.6, .5, 1); white-space: nowrap; }
+.tv-stamp.yellow { color: #b37400; } .tv-stamp.green { color: #128a2a; }
+
+/* ---- lobby em roda ---- */
+.tv .tv-lobby { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3vw; padding: 2vh 3vw; align-items: center; height: 100%; }
+.tv-ring { position: relative; height: 100%; min-height: 0; }
+.tv-hub { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: .3em; }
+.tv-hub .tv-tarja { font-size: 1.5em; white-space: nowrap; }
+.tv .tv-ring .tv-players { position: absolute; inset: 0; margin: 0; display: block; }
+.tv .tv-ring .tv-players li { position: absolute; left: calc(50% + var(--x)); top: calc(50% + var(--y)); transform: translate(-50%, -50%); flex-direction: column; gap: .2em; padding: 0; background: none; box-shadow: none; border-radius: 0; animation: tv-jump .5s cubic-bezier(.3, 1.8, .5, 1); }
+.tv .tv-ring .tv-players li.away { opacity: .5; }
+.tv-seat .tv-face { border-style: dashed; color: var(--ink); font-size: 1em; font-weight: 700; animation: tv-pulse 1s ease-in-out infinite alternate; }
+.tv-seat .tv-tag { color: var(--gold); }
+.tv-side { max-width: 30vw; padding: .6em .9em; background: rgba(0, 0, 0, .55); border: .1em solid var(--ink); border-radius: .4em; }
+.tv-side h2 { margin: .3em 0; }
+
+/* ---- fim de jogo ---- */
+.tv-over { position: relative; height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3vw; padding: 1vh 3vw 3vh; align-items: center; }
+.tv-podium-wrap { display: flex; flex-direction: column; align-items: center; gap: .5em; min-height: 0; z-index: 1; }
+.tv-podium-wrap > .tv-tarja { font-size: 1.7em; }
+.tv-sub { font-size: .8em; color: #fff; text-shadow: .08em .08em 0 var(--ink); }
+.tv-podium { display: flex; align-items: flex-end; justify-content: center; gap: 1.5vw; margin: 0; padding: 0; list-style: none; }
+.tv-podium .tv-face.big { width: min(4.2em, 20vh); height: min(4.2em, 20vh); }
+.tv-podium .tv-face.big .tv-emoji { font-size: min(2.6em, 12vh); }
+.tv-podium li { display: flex; flex-direction: column; align-items: center; gap: .25em; animation: tv-jump .6s cubic-bezier(.3, 1.8, .5, 1) backwards; }
+.tv-podium li.p1 { order: 2; } .tv-podium li.p2 { order: 1; animation-delay: .2s; } .tv-podium li.p3 { order: 3; animation-delay: .35s; }
+.tv-step { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; width: 5em; padding-top: .3em; background: var(--paper); color: var(--ink); border: .14em solid var(--ink); border-bottom: 0; font-family: var(--f-num); font-size: .8em; }
+.tv-step .tv-pts { color: var(--ink); text-shadow: none; margin-top: .4em; }
+.p1 .tv-step { min-height: 4em; background: var(--gold); } .p2 .tv-step { min-height: 2.8em; } .p3 .tv-step { min-height: 2.4em; }
+.tv-rest { display: flex; flex-wrap: wrap; gap: .4em 1em; justify-content: center; margin: 0; padding: 0; list-style: none; font-size: .8em; }
+.tv-rest li { display: flex; align-items: center; gap: .3em; padding: .1em .6em .1em .2em; background: var(--paper); color: var(--ink); border: .1em solid var(--ink); border-radius: 999px; }
+.tv-rest .tv-pts { color: var(--ink); text-shadow: none; }
+.tv-again { display: flex; flex-wrap: wrap; gap: .3em; margin: 0; padding: 0; list-style: none; font-size: .8em; }
+.tv-again li { display: flex; align-items: center; gap: .3em; }
+.tv-soon { margin-top: .6em; font-family: var(--f-num); font-size: .55em; color: var(--gold); animation: tv-blink 1.2s steps(2) infinite; }
+
+@keyframes tv-aura-spin { to { transform: rotate(360deg); } }
+@keyframes tv-aura-breathe { from { transform: scale(.92); opacity: .35; } to { transform: scale(1.08); opacity: .7; } }
+@keyframes tv-puff { from { transform: scale(.8); opacity: 1; } to { transform: scale(2); opacity: 0; } }
+@keyframes tv-crown { from { transform: translate(-50%, -1em) rotate(-12deg) scale(.4); } 60% { transform: translate(-50%, .2em) rotate(-12deg) scale(1.3); } }
+@keyframes tv-jump { from { transform: translateY(.6em) scale(.3); opacity: 0; } 60% { transform: translateY(-.3em) scale(1.08); } }
+@keyframes tv-stamp { from { transform: rotate(-12deg) scale(2.4); opacity: 0; } }
+@keyframes tv-blink { 50% { opacity: .35; } }
+
+/* movimento reduzido: tudo parado (a aura fica, sem girar) */
+.tv.calm *::after { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .tv *, .tv *::before, .tv *::after { animation: none !important; transition: none !important; }
+}

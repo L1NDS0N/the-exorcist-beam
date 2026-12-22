@@ -3,6 +3,7 @@ import type { RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import { sfx } from '../lib/sound'
 import type { GameUI } from '.'
+import { Spot, useAnswered } from '../components/games/Telao'
 
 type Hit = { who: string; points: number }
 type View = {
@@ -73,6 +74,7 @@ function Phone(p: P) {
         <div class="g-big">
           <p class="muted">Era…</p>
           <strong class="g-word" data-testid="answer">{v().answer}</strong>
+          <Show when={v().hits[0]}>{(h) => <Spot room={p.room} id={h().who} stamp={`+${h().points}`} tone="yellow" caption="acertou primeiro!" />}</Show>
           <Hits {...p} />
         </div>
       </Match>
@@ -96,6 +98,7 @@ function Phone(p: P) {
 function Tv(p: P) {
   const v = () => view(p)
   createEffect(() => v().phase, (ph, prev) => { if (ph === 'ask' && prev) sfx('start') })
+  useAnswered(() => v().hits.map((h) => h.who))
   return (
     <Switch>
       <Match when={v().phase === 'ready'}>

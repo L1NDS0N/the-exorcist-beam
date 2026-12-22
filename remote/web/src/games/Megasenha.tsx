@@ -2,6 +2,7 @@ import { For, Match, Show, Switch, createEffect, createSignal, onSettled } from 
 import type { RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import type { GameUI } from '.'
+import { Spot, useAnswered } from '../components/games/Telao'
 
 type View = {
   phase: 'clue' | 'reveal'
@@ -133,8 +134,10 @@ function Guesses(p: P) {
 
 function Tv(p: P) {
   const v = () => view(p)
+  useAnswered(() => (v().guesses ?? []).map((g) => g.player))
   return (
-    <Show when={v().phase === 'clue'} fallback={<Reveal {...p} />}>
+    <Show when={v().phase === 'clue'} fallback={<><Show when={v().winner}><Spot room={p.room} id={v().winner} stamp={`+${v().gained?.[v().winner!] ?? ''}`} tone="green" caption={`acertou a dica de ${nameOf(p, v().dealer)}`} /></Show><Reveal {...p} /></>}>
+      <Spot room={p.room} id={v().dealer} caption="dá as dicas" />
       <div class="tv-ms-head">
         <p><b>{nameOf(p, v().dealer)}</b> dá as dicas</p>
         <p class="muted">Volta {v().lap} de {v().laps}{v().theme ? ` · ${v().theme}` : ''}</p>

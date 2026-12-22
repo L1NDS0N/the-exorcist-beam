@@ -2,6 +2,7 @@ import { For, Show, createSignal } from 'solid-js'
 import type { RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import type { GameUI } from '.'
+import { Spot } from '../components/games/Telao'
 
 type View = {
   mode: 'facil' | 'dificil'
@@ -124,8 +125,10 @@ function Phone(p: P) {
 }
 
 function Tv(p: P) {
+  const winner = () => { const w = view(p).winner; return w === 'X' ? view(p).x : w === 'O' ? view(p).o : undefined }
   return (
     <div class="vl tv-vl">
+      <Show when={winner()}><Spot room={p.room} id={winner()} stamp="VENCEDOR!" tone="yellow" /></Show>
       <Players {...p} />
       <Status {...p} />
       <Board {...p} />

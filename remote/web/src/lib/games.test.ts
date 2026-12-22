@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cleanCode, gameLook, lookOf, names, places, roomInPath, secondsLeft, validNick } from './games'
+import { auraOf, cleanCode, faceOf, gameLook, leaderOf, lookOf, names, places, roomInPath, secondsLeft, validNick } from './games'
 
 describe('jogos', () => {
   it('lê o código da sala no endereço', () => {
@@ -34,5 +34,19 @@ describe('apelido de jogo e cara dos jogos', () => {
   it('todo jogo tem emoji; desconhecido cai no dado', () => {
     for (const id of ['adedanha', 'megasenha', 'naval', 'velha', 'quemsou', 'bomba', 'quiz']) expect(gameLook[id].emoji).toBeTruthy()
     expect(lookOf('nada').emoji).toBe('🎲')
+  })
+})
+
+describe('faixa do topo do telão', () => {
+  it('coroa no líder; ninguém com zero', () => {
+    expect(leaderOf([{ id: 'a', score: 0 }, { id: 'b', score: 0 }])).toBeUndefined()
+    expect(leaderOf([{ id: 'a', score: 5 }, { id: 'b', score: 9 }, { id: 'c', score: 9 }])).toBe('b')
+  })
+  it('aura esquenta com a sequência e trava no lendário', () => {
+    expect([0, 1, 2, 3, 4, 5, 6, 9].map((n) => auraOf(n))).toEqual([undefined, undefined, 'gelo', 'aurora', 'brasa', 'inferno', 'lendario', 'lendario'])
+  })
+  it('emoji fixo por nome', () => {
+    expect(faceOf('Ana')).toBe(faceOf('Ana'))
+    expect([...faceOf('Bia')].length).toBe(1)
   })
 })

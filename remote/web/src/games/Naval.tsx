@@ -5,6 +5,7 @@ import type { RoomLink } from '../lib/room'
 import { cellQuad, cells, fits, occupied, pts, randomFleet, rotate, sectorPoint, type BoardView, type NavalView, type Ship } from '../lib/naval'
 import { Icon } from '../components/Icon'
 import type { GameUI } from '.'
+import { Spot, useAnswered } from '../components/games/Telao'
 
 type P = { room: RoomState; link: RoomLink }
 const view = (p: P) => p.room.view as NavalView
@@ -267,8 +268,11 @@ function Phone(p: P) {
 
 function Tv(p: P) {
   const v = () => view(p)
+  const hit = () => [...(v().last ?? [])].reverse().find((s) => s.res !== 'agua')
+  useAnswered(() => v().mode === 'duelo' ? undefined : v().boards.filter((b) => b.aimed).map((b) => b.id))
   return (
     <div class="nv nv-tv">
+      <Show when={v().phase === 'battle' && hit()}>{(s) => <Spot room={p.room} id={s().by} stamp={s().res === 'afundou' ? 'AFUNDOU!' : 'KABUM!'} caption={`acertou ${nameOf(p, s().t)}`} />}</Show>
       <Show when={v().phase === 'battle'} fallback={<div class="tv-center"><h1>Posicionem suas frotas!</h1><Waiting {...p} /></div>}>
         <p class="nv-status">{v().mode === 'duelo' ? `Vez de ${nameOf(p, v().turn)}` : `Rodada ${v().round} · miraram: ${v().boards.filter((b) => b.aimed).length} de ${v().boards.filter((b) => !b.out).length}`}</p>
         <Show when={v().mode === 'duelo'} fallback={<Polygon {...p} big />}>

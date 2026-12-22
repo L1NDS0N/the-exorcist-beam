@@ -85,7 +85,7 @@ function noise(at: number, dur: number, gain: number) {
   s.start(at)
 }
 
-export type Sfx = 'pop' | 'point' | 'wrong' | 'tick' | 'start' | 'boom' | 'win'
+export type Sfx = 'pop' | 'point' | 'wrong' | 'tick' | 'start' | 'boom' | 'win' | 'stamp' | 'crown' | 'puff'
 
 /** Efeito curto. Sem áudio liberado, não faz nada. */
 export function sfx(name: Sfx) {
@@ -99,6 +99,9 @@ export function sfx(name: Sfx) {
     case 'point': [12, 16, 19, 24].forEach((n, i) => tone(t + i * 0.06, n, 0.12, 'square', 0.18)); break
     case 'start': [0, 7, 12].forEach((n, i) => tone(t + i * 0.12, n + 7, 0.18, 'triangle', 0.35)); break
     case 'boom': noise(t, 0.7, 0.8); tone(t, -12, 0.6, 'sine', 0.6, null, -30); break
+    case 'stamp': noise(t, 0.08, 0.5); tone(t, -5, 0.12, 'square', 0.3, null, -17); break
+    case 'crown': [7, 12, 19].forEach((n, i) => tone(t + i * 0.05, n + 12, 0.1, 'triangle', 0.25)); break
+    case 'puff': noise(t, 0.35, 0.25); tone(t, 12, 0.3, 'sine', 0.15, null, -12); break
     case 'win': [0, 4, 7, 12, 7, 12, 16, 19].forEach((n, i) => tone(t + i * 0.11, n + 12, 0.2, 'square', 0.2)); break
   }
 }

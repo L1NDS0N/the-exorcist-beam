@@ -1,7 +1,17 @@
 import { req } from './api'
 
 /** Estado da sala, enviado inteiro pelo projetor a cada mudança. */
-export type Player = { id: string; name: string; guest: boolean; online: boolean; score: number }
+export type Player = {
+  id: string; name: string; guest: boolean; online: boolean; score: number
+  /** Foto do Google ou do perfil; sem ela, o telão usa um emoji. */
+  picture?: string
+  /** Vitórias seguidas nesta sala (passa de um jogo para outro). */
+  streak?: number
+  /** Pediu "jogar de novo" no fim da partida. */
+  again?: boolean
+}
+/** Linha do ranking de um jogo nesta sala (a noite). */
+export type NightRank = { id: string; wins: number; points: number }
 export type GameDef = { id: string; name: string; about: string; min: number }
 export type Rank = { name: string; guest?: boolean; points: number; wins: number; matches: number }
 export type RoomState = {
@@ -20,6 +30,8 @@ export type RoomState = {
   view?: unknown
   games?: GameDef[]
   ranking?: Rank[]
+  /** Ranking do jogo que acabou, nesta sala. */
+  night?: NightRank[]
 }
 export type RoomInfo = { code: string; host: string; players: number; game?: string }
 
@@ -59,17 +71,38 @@ export function names(list: string[]): string {
   return list.length < 2 ? (list[0] ?? '') : `${list.slice(0, -1).join(', ')} e ${list[list.length - 1]}`
 }
 
-/** Cara de cada jogo no telão e na sala: emoji e cor de destaque. */
-export const gameLook: Record<string, { emoji: string; color: string }> = {
-  adedanha: { emoji: '🛑', color: '#ff7a59' },
-  megasenha: { emoji: '🔤', color: '#f6d58e' },
-  naval: { emoji: '🚢', color: '#5ac8fa' },
-  velha: { emoji: '❌', color: '#b68cff' },
-  quemsou: { emoji: '🙈', color: '#ff8fc7' },
-  bomba: { emoji: '💣', color: '#ff5f5f' },
-  quiz: { emoji: '⚡', color: '#ffd23f' },
+/** Cara de cada jogo: emoji, cor de destaque e os dois tons dos raios do fundo do telão. */
+export type Look = { emoji: string; color: string; rays: [string, string] }
+export const gameLook: Record<string, Look> = {
+  adedanha: { emoji: '🛑', color: '#ffb02e', rays: ['#e88a00', '#c46f00'] },
+  megasenha: { emoji: '🔤', color: '#b68cff', rays: ['#7b3fd1', '#6230b0'] },
+  naval: { emoji: '🚢', color: '#5ac8fa', rays: ['#1d3f7a', '#152f5e'] },
+  velha: { emoji: '❌', color: '#6fdc6f', rays: ['#2f9e44', '#237a34'] },
+  quemsou: { emoji: '🙈', color: '#ff8fc7', rays: ['#e0559b', '#c03f80'] },
+  bomba: { emoji: '💣', color: '#ff5f5f', rays: ['#d93636', '#b02424'] },
+  quiz: { emoji: '⚡', color: '#ffd23f', rays: ['#2f6fe0', '#2457b8'] },
 }
-export const lookOf = (id?: string) => gameLook[id ?? ''] ?? { emoji: '🎲', color: '#b68cff' }
+export const lookOf = (id?: string): Look => gameLook[id ?? ''] ?? { emoji: '🎲', color: '#b68cff', rays: ['#4b2f9e', '#3a2480'] }
+
+/** Líder da partida: maior pontuação acima de zero; empate fica com quem chegou antes. */
+export function leaderOf(players: Pick<Player, 'id' | 'score'>[]): string | undefined {
+  let best: Pick<Player, 'id' | 'score'> | undefined
+  for (const p of players) if (p.score > 0 && (!best || p.score > best.score)) best = p
+  return best?.id
+}
+
+/** Níveis da aura de vitórias seguidas: começa fria e esquenta; 6+ é lendário. */
+export const auraLevels = ['gelo', 'aurora', 'brasa', 'inferno', 'lendario'] as const
+export type Aura = (typeof auraLevels)[number]
+export const auraOf = (streak = 0): Aura | undefined => (streak < 2 ? undefined : auraLevels[Math.min(streak, 6) - 2])
+
+/** Emoji sortido (mas fixo por nome) para quem não tem foto. */
+const faces = ['🦊', '🐼', '🐸', '🦁', '🐯', '🐨', '🐵', '🦄', '🐙', '🐧', '🐢', '🦖', '🐝', '🦉', '🐱', '🐶']
+export function faceOf(name: string): string {
+  let h = 0
+  for (const c of name) h = (h * 31 + c.codePointAt(0)!) >>> 0
+  return faces[h % faces.length]
+}
 
 /** Apelido de jogo guardado neste navegador (vale para todas as salas). */
 const NICK = 'hy300.nick'

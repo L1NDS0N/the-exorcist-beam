@@ -331,3 +331,42 @@ func TestPlacarLimitaConvidados(t *testing.T) {
 		t.Fatalf("sobraram %d", len(top))
 	}
 }
+
+// A sequencia de vitorias e por sala e atravessa jogos; o ranking da noite e por jogo.
+func TestSequenciaRankingDaNoiteEJogarDeNovo(t *testing.T) {
+	newFake := func(json.RawMessage) (Game, error) { return &fake{}, nil }
+	m, c := setup(t, "", Def{ID: "fake", Name: "Teste", Min: 2, New: newFake}, Def{ID: "outro", Name: "Outro", Min: 2, New: newFake})
+	r, _ := m.Create("ana")
+	pa, _ := r.JoinUser("ana")
+	r.SetPicture(pa, "https://lh3.googleusercontent.com/a")
+	ana, bia, tv := connect(t, r, pa), guest(t, r, "Bia"), connect(t, r, nil)
+	play := func(game string, winner *phone) snapshot {
+		ana.send(`{"type":"start","game":"` + game + `"}`)
+		winner.act("ponto", nil)
+		c.advance(10 * time.Second)
+		s, _ := tv.last()
+		return s
+	}
+	play("fake", ana)
+	s := play("outro", ana) // outro jogo: a sequencia continua
+	if s.Players[0].Streak != 2 || s.Players[1].Streak != 0 || s.Players[0].Picture == "" {
+		t.Fatalf("sequencia: %+v", s.Players)
+	}
+	if len(s.Night) != 2 || s.Night[0].ID != pa.ID || s.Night[0].Wins != 1 || s.Night[0].Points != 1 {
+		t.Fatalf("ranking da noite do jogo outro: %+v", s.Night)
+	}
+	bia.send(`{"type":"again"}`)
+	if s, errs := tv.last(); len(errs) != 0 || !s.Players[1].Again {
+		t.Fatalf("jogar de novo: %+v %v", s.Players, errs)
+	}
+	s = play("fake", bia)
+	if s.Players[0].Streak != 0 || s.Players[1].Streak != 1 || s.Players[1].Again {
+		t.Fatalf("sequencia quebrada: %+v", s.Players)
+	}
+	if s.Night[0].Wins != 1 || len(s.Night) != 2 {
+		t.Fatalf("ranking da noite do fake: %+v", s.Night)
+	}
+	if r.Streak(bia.p) != 1 {
+		t.Fatal("Streak")
+	}
+}
