@@ -375,3 +375,39 @@ textarea { font: inherit; color: var(--text); background: var(--surface-2); bord
 .ai-form { display: flex; gap: 8px; }
 .ai-form input { flex: 1; min-width: 0; }
 .ai-refs { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+/* Jogo da velha */
+.vl { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.vl-players { margin: 0; width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.vl-players b { font-size: 1.3em; }
+.x, .vl-cell.x, .vl-owner.x { color: #F6D58E; } .o, .vl-cell.o, .vl-owner.o { color: #8fc7ff; }
+.vl-status { margin: 0; font-size: 18px; font-weight: 600; }
+.vl-board { display: grid; grid-template-columns: repeat(3, 1fr); width: min(100%, 420px); aspect-ratio: 1; }
+.vl-board.ultimate { gap: 6px; }
+.vl-small { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; padding: 3px; border-radius: 8px; background: var(--surface-2); }
+.vl-board.easy .vl-small { grid-column: 1 / -1; grid-row: 1 / -1; gap: 6px; padding: 6px; }
+.vl-small.next { outline: 2px solid #F6D58E; }
+.vl-small.closed .vl-cell { opacity: .35; }
+.vl-small.win { background: #3b3520; }
+.vl-cell { display: flex; align-items: center; justify-content: center; aspect-ratio: 1; padding: 0; border-radius: 6px; background: var(--surface-3); font-weight: 700; font-size: clamp(12px, 4vw, 22px); }
+.vl-board.easy .vl-cell { font-size: clamp(28px, 12vw, 64px); }
+.vl-cell:disabled { cursor: default; }
+.vl-cell.last { box-shadow: inset 0 0 0 2px var(--line-2); }
+.vl-cell.win { background: #3b3520; }
+.vl-owner { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: clamp(40px, 22vw, 110px); pointer-events: none; }
+.tv-vl { flex: 1; min-height: 0; }
+.tv-vl .vl-board { width: auto; height: min(100%, 72vh); }
+.tv-vl .vl-status { font-size: 1.4em; }
+.tv-vl .vl-cell { font-size: 1.6em; } .tv-vl .vl-board.easy .vl-cell { font-size: 4.5em; }
+.tv-vl .vl-owner { font-size: 5em; }
+/* Quem sou eu */
+.qs-tally { list-style: none; margin: 0; padding: 0; display: flex; justify-content: center; gap: 14px; font-size: 15px; }
+.qs-tally b { font-size: 1.5em; }
+.qs-sim b, button.qs-sim { color: #9be29b; } .qs-nao b, button.qs-nao { color: #ff8f8f; } .qs-talvez b, button.qs-talvez { color: #F6D58E; }
+.qs-answers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.qs-answers button { padding: 18px 6px; font-size: 18px; font-weight: 700; }
+.qs-answers button[aria-pressed="true"] { background: var(--surface-3); outline: 2px solid currentColor; }
+.qs-hit { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 22px; font-size: 24px; font-weight: 700; border-radius: 12px; background: #2f7a3a; color: #fff; }
+.qs-done { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; color: var(--muted); }
+.qs-done li { display: flex; align-items: center; gap: 4px; } .qs-done li.hit { color: #9be29b; }
+.tv .qs-tally { font-size: 1.4em; gap: 1.2em; }
+.tv .qs-done { font-size: 1.2em; }
