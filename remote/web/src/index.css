@@ -81,15 +81,14 @@ h1, h2, h3 { font-weight: 500; margin: 0; }
 .now .shot { width: 100%; aspect-ratio: 1024 / 600; border-radius: 10px; object-fit: cover; background: var(--surface-2); display: block; }
 .now .row { display: flex; align-items: center; gap: 10px; }
 .now .ttl { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.now .meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
 .round { width: 40px; height: 40px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, .14); flex-shrink: 0; }
 
 /* Controle */
-.dpad { position: relative; width: 190px; height: 190px; margin: 4px auto; border-radius: 50%; background: var(--surface-2); }
-.dpad button { position: absolute; background: none; display: flex; align-items: center; justify-content: center; font-size: 22px; width: 56px; height: 56px; border-radius: 50%; }
-.dpad .u { top: 4px; left: 67px; } .dpad .d { bottom: 4px; left: 67px; }
-.dpad .l { left: 4px; top: 67px; } .dpad .r { right: 4px; top: 67px; }
-.dpad .ok { inset: 55px; width: auto; height: auto; background: var(--surface-3); font-weight: 500; font-size: 16px; }
+.dpad { --d: 190px; position: relative; width: var(--d); height: var(--d); margin: 4px auto; border-radius: 50%; background: var(--surface-2); }
+.dpad button { position: absolute; background: none; display: flex; align-items: center; justify-content: center; font-size: calc(var(--d) * .115); width: 29.5%; height: 29.5%; border-radius: 50%; }
+.dpad .u { top: 2%; left: 35.25%; } .dpad .d { bottom: 2%; left: 35.25%; }
+.dpad .l { left: 2%; top: 35.25%; } .dpad .r { right: 2%; top: 35.25%; }
+.dpad .ok { inset: 29%; width: auto; height: auto; background: var(--surface-3); font-weight: 500; font-size: 16px; }
 .keys { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
 .keys button { height: 44px; display: flex; align-items: center; justify-content: center; font-size: 19px; }
 .keys .lilac, .opt.on { background: var(--lilac-bg); color: var(--lilac-fg); }
@@ -173,6 +172,37 @@ h1, h2, h3 { font-weight: 500; margin: 0; }
 .sc-item { display: flex; align-items: center; gap: 8px; }
 .sc-item label { flex: 1; display: flex; align-items: center; gap: 8px; }
 .sc-item button { padding: 4px 8px; }
+
+/* Inicio: controle no centro; previa, apps e estatisticas em volta (#36) */
+.home { width: 100%; max-width: 520px; margin: 0 auto; display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "now" "remote" "apps" "more" "stats"; }
+.home-now { grid-area: now; } .home-remote { grid-area: remote; } .home-apps { grid-area: apps; } .home-more { grid-area: more; } .home-stats { grid-area: stats; display: flex; flex-direction: column; gap: 14px; }
+.home-remote { padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+.home-remote .dpad { --d: min(230px, 62vw); }
+.home-more { display: flex; flex-direction: column; gap: 14px; }
+.home-more .more { margin-top: 0; }
+.apps-row.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); overflow: visible; padding: 0; }
+.apps-row.grid .app { padding: 10px 4px; min-height: 84px; justify-content: center; }
+.apps-row.grid .app img { width: 48px; height: 48px; }
+.apps-row.grid .app span { max-width: 100%; }
+.now-mini { display: flex; align-items: center; gap: 12px; padding: 8px; }
+.now-mini .thumb { position: relative; flex: 0 0 112px; padding: 0; overflow: hidden; }
+.now-mini .shot { display: block; width: 100%; aspect-ratio: 1024 / 600; object-fit: cover; }
+.thumb-go { position: absolute; right: 4px; bottom: 4px; display: inline-flex; padding: 4px; border-radius: 6px; background: rgba(0, 0, 0, .6); font-size: 14px; }
+.now-text { flex: 1; min-width: 0; }
+.now-text .ttl { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.now-sub { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.now .meta, .now-mini .meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 8px; font-size: 11px; color: var(--muted); }
+.meta label { display: inline-flex; align-items: center; gap: 6px; }
+.meta select:not([multiple]) { padding: 5px 26px 5px 8px; font-size: 12px; border-radius: 8px; background-position: right 7px center; }
+@media (max-width: 959px) { .pc-only { display: none; } }
+@media (min-width: 960px) { .app.no-aside { grid-template-columns: 200px minmax(0, 1fr); } .home-remote .dpad { --d: 250px; } }
+@media (min-width: 1200px) {
+  .home { max-width: 1120px; gap: 20px; align-items: start; grid-template-columns: minmax(200px, 1fr) minmax(360px, 440px) minmax(200px, 1fr); grid-template-rows: auto 1fr auto;
+    grid-template-areas: "now remote apps" "stats remote apps" "stats more apps"; }
+  .home-now .now-mini { flex-direction: column; align-items: stretch; }
+  .home-now .thumb { flex: none; }
+  .home-stats .tiles { grid-template-columns: 1fr; }
+}
 
 /* Graficos das estatisticas (SVG simples) */
 .spark { width: 100%; height: 30px; display: block; margin-top: 4px; overflow: visible; }
