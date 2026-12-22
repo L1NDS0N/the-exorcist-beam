@@ -1,6 +1,7 @@
 import { For, Show } from 'solid-js'
 import { api, type AppInfo } from '../lib/api'
-import { press, notify, shortcuts } from '../lib/store'
+import { press, notify, shortcuts, online } from '../lib/store'
+import { hasIr, nativeBridge } from '../lib/share'
 import { useSWR } from '../lib/swr'
 import { catalog, type ShortcutId } from '../lib/shortcuts'
 import { Icon } from './Icon'
@@ -16,6 +17,19 @@ export function DPad() {
       <button data-tip="Direita" class="r" aria-label="Direita" onClick={() => press('right')}><Icon name="right" /></button>
       <button class="ok" aria-label="OK" onClick={() => press('ok')}>OK</button>
     </div>
+  )
+}
+
+/** "Ligar projetor" pelo infravermelho do celular: so no app com emissor; o app confirma antes (POWER alterna). */
+export function IrPowerButton() {
+  return (
+    <Show when={hasIr()}>
+      <span data-tip={online() ? 'O projetor já está ligado' : undefined}>
+        <button type="button" class="ir-power" data-testid="ir-power" disabled={online()} onClick={() => nativeBridge()?.irPower?.()}>
+          <Icon name="power" /> Ligar projetor (infravermelho)
+        </button>
+      </span>
+    </Show>
   )
 }
 

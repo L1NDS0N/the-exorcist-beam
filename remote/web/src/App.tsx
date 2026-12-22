@@ -9,7 +9,7 @@ import { Ambient } from './components/Ambient'
 import { Icon } from './components/Icon'
 import { Logo } from './components/Logo'
 import { Tiles } from './components/Tiles'
-import { KeyHints, RemoteBlock, type Handlers } from './components/Remote'
+import { IrPowerButton, KeyHints, RemoteBlock, type Handlers } from './components/Remote'
 import { ControlSheet, HelpSheet, ScheduleSheet, TextSheet } from './components/Sheets'
 import { ChatButton, UserMenu } from './components/Chat'
 import { startLive } from './lib/live'
@@ -126,7 +126,7 @@ export default function App(p: { room?: string } = {}) {
     <>
       <Ambient />
       <Show when={!online()}>
-        <div class="offline" role="status">Sem conexão com o projetor. Tentando de novo…</div>
+        <div class="offline" role="status">Sem conexão com o projetor. Tentando de novo… <IrPowerButton /></div>
       </Show>
       <div class={page() === 'home' ? 'app no-aside' : 'app'}>
         <header class="top">

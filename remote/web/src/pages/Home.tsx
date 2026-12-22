@@ -1,6 +1,6 @@
 import { NowMini } from '../components/NowPlaying'
 import { Tiles } from '../components/Tiles'
-import { AppsRow, DPad, KeyHints, MainKeys, MoreKeys, type Handlers } from '../components/Remote'
+import { AppsRow, DPad, IrPowerButton, KeyHints, MainKeys, MoreKeys, type Handlers } from '../components/Remote'
 
 /** Início: o controle é o centro da tela; prévia, apps e estatísticas ficam em volta (ou abaixo, no celular). */
 export function Home(p: { on: Handlers; onMirror: () => void }) {
@@ -10,6 +10,7 @@ export function Home(p: { on: Handlers; onMirror: () => void }) {
       <section class="home-remote glass" aria-label="Controle remoto">
         <DPad />
         <MainKeys />
+        <IrPowerButton />
       </section>
       <div class="home-apps"><AppsRow grid /></div>
       <div class="home-more"><MoreKeys on={p.on} /><KeyHints /></div>
