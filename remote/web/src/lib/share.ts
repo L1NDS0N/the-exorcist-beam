@@ -186,8 +186,10 @@ export function phoneMirrorLink(origin: string, ticket: string): string {
 }
 
 /** Ponte injetada pelo app Exorcist Beam (WebView) so na origem do projetor. */
-type Bridge = { mirror(base: string, ticket: string): void }
+type Bridge = { mirror(base: string, ticket: string): void; hasIr?(): boolean; irPower?(): void }
 export const nativeBridge = (): Bridge | undefined => (globalThis as { ExorcistBeam?: Bridge }).ExorcistBeam
+/** O celular (app Exorcist Beam) tem emissor infravermelho para ligar o projetor? */
+export const hasIr = () => { try { return !!nativeBridge()?.hasIr?.() } catch { return false } }
 export const inApp = () => !!nativeBridge() || (typeof navigator !== 'undefined' && / ExorcistBeam\//.test(navigator.userAgent))
 
 /** Dentro do app chama o espelhamento nativo direto; no navegador abre o app pelo intent. */

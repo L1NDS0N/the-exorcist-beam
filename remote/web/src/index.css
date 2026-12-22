@@ -1004,3 +1004,7 @@ button.oc-card:disabled { opacity: .45; }
 .fm-role.fg-ladrao { border-color: #ff8f5f; }
 .fm-role.fg-policia { border-color: #6fb6ff; }
 .proc-end { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Ligar projetor pelo infravermelho do celular (so no app com emissor) */
+.ir-power { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; }
+.offline .ir-power { margin: 0 0 0 10px; padding: 4px 10px; }

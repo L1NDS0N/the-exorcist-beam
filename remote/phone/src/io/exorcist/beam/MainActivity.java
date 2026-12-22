@@ -106,6 +106,7 @@ public class MainActivity extends Activity {
             Notice.hide(actErr);
             startActivityForResult(new Intent(this, QrActivity.class), REQ_QR); // leitor embutido (#69)
         }));
+        if (IrPower.has(this)) acts.addView(action(R.drawable.ic_projector, "Ligar\nprojetor", v -> irPower(this, notice)));
         final String last = pref.getString("base", "");
         if (!last.isEmpty()) acts.addView(action(R.drawable.ic_cast, "Último\nprojetor", v -> openTyped(last)));
         // campo de endereco escondido: so abre pelo card "Digitar endereco"
@@ -374,4 +375,19 @@ public class MainActivity extends Activity {
     }
 
     private int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density); }
+
+    /** Confirma (POWER e alternancia) e manda o POWER por infravermelho fora da UI thread. */
+    static void irPower(final Activity a, final Notice n) {
+        new android.app.AlertDialog.Builder(a)
+            .setTitle("O projetor está desligado?")
+            .setMessage("O liga/desliga do controle alterna: se o projetor estiver ligado, ele desliga. Aponte o celular para o projetor.")
+            .setNegativeButton("Cancelar", null)
+            .setPositiveButton("Ligar", (d, w) -> new Thread(() -> {
+                String err = null;
+                try { IrPower.send(a); } catch (Exception e) { err = e.getMessage(); }
+                final String fe = err;
+                a.runOnUiThread(() -> { if (fe == null) n.ok("Sinal enviado. O projetor leva alguns segundos para ligar."); else n.warn("Falha no infravermelho: " + fe); });
+            }).start())
+            .show();
+    }
 }

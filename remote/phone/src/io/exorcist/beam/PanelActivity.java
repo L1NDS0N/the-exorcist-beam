@@ -176,6 +176,12 @@ public class PanelActivity extends Activity {
         @JavascriptInterface public void mirror(final String b, final String t) {
             runOnUiThread(() -> { if (ours(web.getUrl()) && ours(b)) startMirror(b, t); });
         }
+        /** O celular tem emissor infravermelho? (o painel so mostra "Ligar projetor" se sim) */
+        @JavascriptInterface public boolean hasIr() { return IrPower.has(PanelActivity.this); }
+        /** Pede confirmacao e manda o POWER por infravermelho. */
+        @JavascriptInterface public void irPower() {
+            runOnUiThread(() -> { if (ours(web.getUrl())) MainActivity.irPower(PanelActivity.this, notice); });
+        }
     }
 
     /** window.BeamApp no painel: abre o leitor de QR e devolve o texto em window.onBeamQr(texto). */

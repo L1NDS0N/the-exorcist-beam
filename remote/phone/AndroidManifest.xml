@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The Exorcist Beam no celular: acha o projetor na rede (mDNS), abre o painel e espelha a tela (H.264) e o som (AAC). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="io.exorcist.beam" android:versionCode="1" android:versionName="1.0">
+    package="io.exorcist.beam" android:versionCode="2" android:versionName="1.0">
     <!-- 29 = Android 10: primeiro com captura do som dos apps (AudioPlaybackCapture) -->
     <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="30" />
     <uses-permission android:name="android.permission.INTERNET" />
@@ -13,6 +13,9 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- Som dos apps no espelho; o microfone so e usado pelo PTT/comando de voz do painel -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- "Ligar projetor" pelo infravermelho (so em celulares com emissor) -->
+    <uses-permission android:name="android.permission.TRANSMIT_IR" />
+    <uses-feature android:name="android.hardware.consumerir" android:required="false" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <application android:label="@string/app_name" android:icon="@mipmap/ic_launcher" android:allowBackup="false"
         android:usesCleartextTraffic="false">
