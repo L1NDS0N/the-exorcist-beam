@@ -33,7 +33,7 @@ func TestRingSobrescreveOMaisAntigo(t *testing.T) {
 }
 
 func TestLimiteDeMemoria(t *testing.T) {
-	if sz := Cap * int(unsafe.Sizeof(Sample{})); sz > 128<<10 {
+	if sz := Cap * int(unsafe.Sizeof(rec{})); sz > 128<<10 {
 		t.Fatalf("buffer de %d bytes", sz)
 	}
 	b := New("")
@@ -203,5 +203,31 @@ func TestCollect(t *testing.T) {
 	}
 	if _, ok := c.Collect(context.Background(), time.Date(2021, 1, 1, 0, 0, 0, 0, time.UTC)); ok {
 		t.Fatal("relogio nao acertado: a amostra cairia no dia errado")
+	}
+}
+
+func TestQuemUsouEDiscoLimitado(t *testing.T) {
+	c := collector(map[string]string{"power": "mWakefulness=Awake", "window": "mCurrentFocus=Window{1 u0 a.b/.C}"})
+	c.Who = func(time.Time) string { return "ana" }
+	if s, _ := c.Collect(context.Background(), t0); s.User != "ana" {
+		t.Fatalf("quem usou: %+v", s)
+	}
+	f := filepath.Join(t.TempDir(), "telemetry.json")
+	b := New(f)
+	for i := range Cap {
+		b.Add(Sample{T: t0.Unix() + int64(i), App: strings.Repeat("x", 120), User: "ana"})
+	}
+	if err := b.Sync(true); err != nil {
+		t.Fatal(err)
+	}
+	st, _ := os.Stat(f)
+	if st.Size() > MaxDisk {
+		t.Fatalf("espelho com %d bytes passa do limite", st.Size())
+	}
+	if n := New(f).Len(); n == 0 || n == Cap {
+		t.Fatalf("deveria guardar so as mais novas que cabem: %d", n)
+	}
+	if b.Len() != Cap {
+		t.Fatal("o limite do disco nao mexe no buffer em memoria")
 	}
 }
