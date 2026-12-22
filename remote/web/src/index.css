@@ -612,3 +612,32 @@ input[type="search"]::-webkit-search-cancel-button { filter: invert(.7); }
 .room-row { display: flex; gap: 8px; align-items: stretch; }
 .room-row .opt { flex: 1; min-width: 0; }
 .room-row .share-btns { margin-top: 0; }
+
+/* Histórico de telemetria (#14) */
+.tl-period { grid-template-columns: repeat(4, 1fr); }
+.tl-bar { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.tl-bar > span { flex: 1; min-width: 0; }
+.tl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 12px; align-items: start; }
+.tl-grid > .card { min-width: 0; }
+.tc-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); }
+.tc-legend i, .tc-tip i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+.tc { display: grid; grid-template: 170px 18px / auto minmax(0, 1fr); column-gap: 8px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; margin-top: 6px; }
+.tc-y { position: relative; width: 34px; }
+.tc-y span { position: absolute; right: 0; transform: translateY(-50%); }
+.tc-plot { position: relative; min-width: 0; cursor: grab; touch-action: pan-y; user-select: none; border-radius: 4px; }
+.tc-plot:active { cursor: grabbing; }
+.tc-plot:focus-visible { outline: 2px solid var(--lilac-bg); outline-offset: 2px; }
+.tc-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.tc-grid { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.tc-limit { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
+.tc-limit-tag { position: absolute; right: 0; transform: translateY(-100%); padding-bottom: 2px; }
+.tc-line { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.tc-cross { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--muted); pointer-events: none; }
+.tc-tip { position: absolute; top: 4px; z-index: 2; display: flex; flex-direction: column; gap: 2px; padding: 7px 10px; border-radius: 8px; background: var(--surface-3); border: .5px solid var(--line); box-shadow: 0 6px 20px #0008; font-size: 12px; white-space: nowrap; pointer-events: none; }
+.tc-tip b { color: var(--text); font-weight: 600; }
+.tc-x { grid-column: 2; position: relative; }
+.tc-x span { position: absolute; bottom: 0; transform: translateX(-50%); }
+.lh { display: grid; grid-template-columns: 28px repeat(24, minmax(0, 1fr)); gap: 2px; align-items: center; font-size: 11px; color: var(--muted); }
+.lh i { aspect-ratio: 1; min-height: 11px; border-radius: 3px; touch-action: pan-y; }
+.lh i:hover { outline: 1.5px solid var(--text); }
+.lh-h { grid-column: span 6; }

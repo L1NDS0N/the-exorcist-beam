@@ -7,6 +7,7 @@ import { ShortcutsConfig } from '../components/ShortcutsConfig'
 import { PwaConfig } from '../components/PwaConfig'
 import { SecureAddress } from '../components/SecureAddress'
 import { Protection } from '../components/Protection'
+import { TelemetryConfig } from '../components/TelemetryConfig'
 import { Account } from '../components/Account'
 import { AssistantSettings } from '../components/AssistantSettings'
 import { ambientOn, previewEvery, setAmbientOn, setPreviewEvery } from '../lib/store'
@@ -34,6 +35,7 @@ export function Config() {
         </label>
         <Show when={me()?.role !== 'admin'}><p class="hint" style={{ margin: 0 }}>Só administradores alteram.</p></Show>
       </section>
+      <Show when={cfg()}>{(c) => <TelemetryConfig cfg={c()} admin={me()?.role === 'admin'} save={save} />}</Show>
       <section class="card">
         <CardHead title='Prévia da tela' info='O projetor só tira print com o painel aberto. Intervalos maiores poupam o aparelho.' />
         <label class="field">

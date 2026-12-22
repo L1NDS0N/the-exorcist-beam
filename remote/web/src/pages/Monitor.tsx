@@ -1,5 +1,7 @@
-import { For, Show, createSignal, onCleanup } from 'solid-js'
+import { For, Show, createSignal, lazy, onCleanup } from 'solid-js'
 import { api, type Day, type Proc } from '../lib/api'
+import { me } from '../lib/auth'
+import { Chunk } from '../components/Lazy'
 import { state, statsOpen } from '../lib/store'
 import { StatsToggle } from '../components/Tiles'
 import { duration } from '../lib/format'
@@ -8,7 +10,25 @@ const Bar = (p: { pct: number; color: string }) => (
   <div class="bar"><i style={{ width: `${Math.min(100, Math.max(0, p.pct))}%`, background: p.color }} /></div>
 )
 
+const History = lazy(() => import('./History'), { export: 'History' })
+type Tab = 'now' | 'history'
+
+/** Monitor: medidas de agora e, para administradores, o histórico gravado (issue #14). */
 export function Monitor() {
+  const [tab, setTab] = createSignal<Tab>((localStorage.getItem('hy300.monitorTab') as Tab) || 'now')
+  const go = (t: Tab) => { setTab(t); localStorage.setItem('hy300.monitorTab', t) }
+  const b = (t: Tab, label: string) => (
+    <button aria-pressed={String(tab() === t) as 'true' | 'false'} onClick={() => go(t)}>{label}</button>
+  )
+  return (
+    <Show when={me()?.role === 'admin'} fallback={<Now />}>
+      <div class="seg" role="group" aria-label="Seção do monitor">{b('now', 'Agora')}{b('history', 'Histórico')}</div>
+      <Show when={tab() === 'history'} fallback={<Now />}><Chunk><History /></Chunk></Show>
+    </Show>
+  )
+}
+
+function Now() {
   return (
     <Show when={statsOpen()} fallback={<div class="card"><h2>Monitor</h2><p class="hint" style={{ margin: 0 }}>Para deixar o projetor mais leve, nada é medido até você abrir.</p><StatsToggle /></div>}>
       <StatsToggle />
