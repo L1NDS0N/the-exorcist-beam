@@ -116,4 +116,4 @@ export function signupSecretFrom(text: string): string | null {
 
 /** Ponte do app Android (remote/phone): leitor de QR embutido. */
 type BeamBridge = { scanQr?: () => void }
-export const beamApp = (): BeamBridge | undefined => (window as unknown as { BeamApp?: BeamBridge }).BeamApp
+export const beamApp = (): BeamBridge | undefined => (globalThis as unknown as { BeamApp?: BeamBridge }).BeamApp
