@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException;
 import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.net.nsd.NsdManager;
@@ -14,9 +15,15 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.InputType;
-import android.widget.Button;
+import android.view.Gravity;
+import android.view.View;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
+import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
@@ -33,11 +40,13 @@ import java.util.regex.Pattern;
  * Tela inicial: acha o projetor na rede (mDNS _exorcistbeam._tcp, anunciado pelo hy300d) e abre o
  * painel dentro do app. Um so achado: entra direto. Varios: lista. Nenhum: digitar o endereco ou ler o QR.
  * Tambem recebe o link antigo exorcistbeam://espelhar do navegador e repassa ao painel.
+ * Layout: acoes em cards com rolagem horizontal; o campo de endereco fica escondido ate tocar no card.
  */
 public class MainActivity extends Activity {
     static final String TYPE = "_exorcistbeam._tcp.";
     private static final int REQ_QR = 7;
     private static final long WAIT_MS = 3500;
+    private static final int BG = 0xff14141a, ACCENT = 0xff9d7bff;
 
     static final class Found { String name, base, sha; }
 
@@ -48,7 +57,7 @@ public class MainActivity extends Activity {
     private NsdManager nsd;
     private NsdManager.DiscoveryListener disc;
     private WifiManager.MulticastLock lock;
-    private LinearLayout list;
+    private LinearLayout list, form;
     private TextView status;
     private EditText addr;
     private SharedPreferences pref;
@@ -58,60 +67,81 @@ public class MainActivity extends Activity {
         pref = getSharedPreferences("cfg", MODE_PRIVATE);
         if (forwardMirrorLink(getIntent())) return;
         auto = !getIntent().getBooleanExtra("pick", false);
+        getWindow().setStatusBarColor(BG);
+        getWindow().setNavigationBarColor(BG);
         int pad = dp(20);
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(pad, pad, pad, pad);
-        TextView title = new TextView(this);
-        title.setText("The Exorcist Beam");
-        title.setTextSize(24);
+        col.setPadding(0, pad, 0, pad);
+        TextView title = text("The Exorcist Beam", 24, 0xffffffff);
         title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setPadding(pad, 0, pad, 0);
         col.addView(title);
-        status = new TextView(this);
-        status.setTextSize(16);
-        status.setPadding(0, pad / 2, 0, pad / 2);
+        status = text("", 15, 0xffa9a9b8);
+        status.setPadding(pad, dp(6), pad, dp(14));
         col.addView(status);
-        list = new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
-        col.addView(list);
-        Button again = new Button(this);
-        again.setText("Procurar de novo");
-        again.setOnClickListener(v -> { auto = false; startDiscovery(); });
-        col.addView(again);
-        TextView l = new TextView(this);
-        l.setText("\nNão achou? Digite o endereço que aparece no QR da tela do projetor, cole o link ou leia o QR:");
-        col.addView(l);
-        addr = new EditText(this);
-        addr.setHint("192.168.0.10:8300");
-        addr.setSingleLine(true);
-        addr.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        String last = pref.getString("base", "");
-        addr.setText(last.replaceFirst("^https://", ""));
-        col.addView(addr);
-        LinearLayout row = new LinearLayout(this);
-        Button open = new Button(this);
-        open.setText("Abrir");
-        open.setOnClickListener(v -> openTyped(addr.getText().toString()));
-        Button paste = new Button(this);
-        paste.setText("Colar link");
-        paste.setOnClickListener(v -> {
+        // acoes em cards com rolagem horizontal
+        HorizontalScrollView hs = new HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        hs.setClipToPadding(false);
+        hs.setPadding(pad - dp(5), 0, pad - dp(5), 0);
+        LinearLayout acts = new LinearLayout(this);
+        hs.addView(acts);
+        col.addView(hs);
+        acts.addView(action(R.drawable.ic_refresh, "Procurar\nde novo", v -> { auto = false; collapse(); startDiscovery(); }));
+        acts.addView(action(R.drawable.ic_edit, "Digitar\nendereço", v -> { if (form.getVisibility() == View.VISIBLE) collapse(); else expand(); }));
+        acts.addView(action(R.drawable.ic_paste, "Colar\nlink", v -> {
             ClipboardManager cm = getSystemService(ClipboardManager.class);
             CharSequence t = cm.hasPrimaryClip() && cm.getPrimaryClip().getItemCount() > 0 ? cm.getPrimaryClip().getItemAt(0).coerceToText(this) : null;
             if (t == null || parse(t.toString()) == null) { status.setText("Nenhum link do projetor na área de transferência."); return; }
             openTyped(t.toString());
-        });
-        Button qr = new Button(this);
-        qr.setText("Ler QR");
-        qr.setOnClickListener(v -> {
+        }));
+        acts.addView(action(R.drawable.ic_qr, "Ler\nQR", v -> {
             try { startActivityForResult(new Intent("com.google.zxing.client.android.SCAN").putExtra("SCAN_MODE", "QR_CODE_MODE"), REQ_QR); }
             catch (ActivityNotFoundException e) { status.setText("Sem leitor de QR instalado. Leia com a câmera do celular, copie o link e toque em Colar link."); }
-        });
-        LinearLayout.LayoutParams w = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
-        row.addView(open, w);
-        row.addView(paste, new LinearLayout.LayoutParams(w));
-        row.addView(qr, new LinearLayout.LayoutParams(w));
-        col.addView(row);
+        }));
+        final String last = pref.getString("base", "");
+        if (!last.isEmpty()) acts.addView(action(R.drawable.ic_cast, "Último\nprojetor", v -> openTyped(last)));
+        // campo de endereco escondido: so abre pelo card "Digitar endereco"
+        form = new LinearLayout(this);
+        form.setGravity(Gravity.CENTER_VERTICAL);
+        form.setPadding(pad, dp(14), pad, 0);
+        form.setVisibility(View.GONE);
+        addr = new EditText(this);
+        addr.setHint("192.168.0.10:8300");
+        addr.setHintTextColor(0xff6c6c7c);
+        addr.setTextColor(0xffffffff);
+        addr.setSingleLine(true);
+        addr.setBackgroundResource(R.drawable.field);
+        addr.setPadding(dp(14), 0, dp(14), 0);
+        addr.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        addr.setImeOptions(EditorInfo.IME_ACTION_GO);
+        addr.setText(last.replaceFirst("^https://", ""));
+        addr.setOnEditorActionListener((v, id, e) -> { openTyped(addr.getText().toString()); return true; });
+        form.addView(addr, new LinearLayout.LayoutParams(0, dp(48), 1));
+        TextView go = text("Abrir", 15, 0xffffffff);
+        go.setTypeface(Typeface.DEFAULT_BOLD);
+        go.setGravity(Gravity.CENTER);
+        go.setBackgroundResource(R.drawable.btn);
+        go.setFocusable(true);
+        go.setClickable(true);
+        go.setPadding(dp(18), 0, dp(18), 0);
+        go.setOnClickListener(v -> openTyped(addr.getText().toString()));
+        LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(48));
+        gl.leftMargin = dp(10);
+        form.addView(go, gl);
+        col.addView(form);
+        TextView h = text("PROJETORES NA REDE", 12, 0xff8b8b9c);
+        h.setLetterSpacing(0.08f);
+        h.setPadding(pad, dp(22), pad, dp(8));
+        col.addView(h);
+        list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setPadding(pad, 0, pad, 0);
+        col.addView(list);
         ScrollView sv = new ScrollView(this);
+        sv.setBackgroundColor(BG);
+        sv.setFillViewport(true);
         sv.addView(col);
         setContentView(sv);
         nsd = getSystemService(NsdManager.class);
@@ -120,6 +150,7 @@ public class MainActivity extends Activity {
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); forwardMirrorLink(i); }
     @Override protected void onStart() { super.onStart(); if (nsd != null) startDiscovery(); }
     @Override protected void onStop() { stopDiscovery(); super.onStop(); }
+    @Override public void onBackPressed() { if (form != null && form.getVisibility() == View.VISIBLE) collapse(); else super.onBackPressed(); }
 
     /** Link do painel no navegador (exorcistbeam://espelhar?base=..&t=..): abre o painel ja espelhando. */
     private boolean forwardMirrorLink(Intent i) {
@@ -138,14 +169,13 @@ public class MainActivity extends Activity {
         found.clear();
         toResolve.clear();
         resolving = false;
-        render();
         status.setText("Procurando o projetor na rede Wi-Fi…");
         WifiManager wm = getApplicationContext().getSystemService(WifiManager.class);
         lock = wm.createMulticastLock("exorcist-descoberta");
         lock.setReferenceCounted(false);
         lock.acquire();
         disc = new NsdManager.DiscoveryListener() {
-            @Override public void onStartDiscoveryFailed(String t, int e) { ui.post(() -> { status.setText("A busca na rede falhou (" + e + "). Digite o endereço."); releaseLock(); }); }
+            @Override public void onStartDiscoveryFailed(String t, int e) { ui.post(() -> { searching = false; render(); status.setText("A busca na rede falhou (" + e + "). Digite o endereço."); releaseLock(); }); }
             @Override public void onStopDiscoveryFailed(String t, int e) { }
             @Override public void onDiscoveryStarted(String t) { }
             @Override public void onDiscoveryStopped(String t) { }
@@ -153,6 +183,7 @@ public class MainActivity extends Activity {
             @Override public void onServiceLost(NsdServiceInfo s) { }
         };
         searching = true;
+        render();
         nsd.discoverServices(TYPE, NsdManager.PROTOCOL_DNS_SD, disc);
         ui.postDelayed(this::timeout, WAIT_MS);
     }
@@ -193,6 +224,8 @@ public class MainActivity extends Activity {
 
     private void timeout() {
         if (!searching) return;
+        searching = false; // a busca segue em segundo plano; so some o spinner
+        render();
         if (found.isEmpty()) status.setText("Nenhum projetor achado. Mesma rede Wi-Fi? Digite o endereço ou leia o QR.");
         else if (found.size() == 1 && auto) open(found.get(0));
         else status.setText("Escolha o projetor:");
@@ -200,13 +233,93 @@ public class MainActivity extends Activity {
 
     private void render() {
         list.removeAllViews();
-        for (final Found f : found) {
-            Button b = new Button(this);
-            b.setAllCaps(false);
-            b.setText(f.name + "\n" + f.base.replace("https://", ""));
-            b.setOnClickListener(v -> open(f));
-            list.addView(b);
-        }
+        for (final Found f : found) list.addView(row(f.name, f.base.replace("https://", ""), false, v -> open(f)));
+        if (searching) list.addView(row("Procurando…", "mDNS na rede Wi-Fi", true, null));
+        else if (found.isEmpty()) list.addView(row("Nenhum projetor", "Use Digitar endereço, Colar link ou Ler QR", false, null));
+    }
+
+    /** Card vertical de projetor: icone, nome e IP; spinner enquanto procura. */
+    private View row(String name, String ip, boolean spin, View.OnClickListener click) {
+        LinearLayout r = new LinearLayout(this);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setBackgroundResource(R.drawable.card);
+        r.setPadding(dp(14), dp(12), dp(14), dp(12));
+        r.setMinimumHeight(dp(64));
+        if (click != null) { r.setFocusable(true); r.setClickable(true); r.setOnClickListener(click); }
+        else r.setAlpha(0.8f);
+        View ic;
+        if (spin) {
+            ProgressBar pb = new ProgressBar(this);
+            pb.setIndeterminateTintList(ColorStateList.valueOf(ACCENT));
+            ic = pb;
+        } else ic = icon(R.drawable.ic_projector);
+        r.addView(ic, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        LinearLayout t = new LinearLayout(this);
+        t.setOrientation(LinearLayout.VERTICAL);
+        t.setPadding(dp(14), 0, 0, 0);
+        TextView n = text(name, 16, 0xffffffff);
+        n.setTypeface(Typeface.DEFAULT_BOLD);
+        t.addView(n);
+        t.addView(text(ip, 13, 0xff9a9aab));
+        r.addView(t, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = dp(10);
+        r.setLayoutParams(lp);
+        return r;
+    }
+
+    /** Card de acao (rolagem horizontal): icone redondo em cima, rotulo embaixo. */
+    private View action(int icon, String label, View.OnClickListener click) {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setGravity(Gravity.CENTER);
+        c.setBackgroundResource(R.drawable.card);
+        c.setFocusable(true);
+        c.setClickable(true);
+        c.setOnClickListener(click);
+        c.setPadding(dp(8), dp(12), dp(8), dp(10));
+        c.addView(icon(icon), new LinearLayout.LayoutParams(dp(44), dp(44)));
+        TextView t = text(label, 13, 0xffe6e6ee);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(0, dp(8), 0, 0);
+        c.addView(t);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(104), dp(112));
+        lp.leftMargin = lp.rightMargin = dp(5);
+        c.setLayoutParams(lp);
+        return c;
+    }
+
+    private ImageView icon(int res) {
+        ImageView i = new ImageView(this);
+        i.setImageResource(res);
+        i.setBackgroundResource(R.drawable.icon_bg);
+        i.setScaleType(ImageView.ScaleType.CENTER);
+        return i;
+    }
+
+    private TextView text(String s, int sp, int color) {
+        TextView t = new TextView(this);
+        t.setText(s);
+        t.setTextSize(sp);
+        t.setTextColor(color);
+        return t;
+    }
+
+    private void expand() {
+        form.animate().cancel();
+        form.setVisibility(View.VISIBLE);
+        form.setAlpha(0f);
+        form.setTranslationY(-dp(12));
+        form.animate().alpha(1f).translationY(0).setDuration(180).start();
+        addr.requestFocus();
+        addr.setSelection(addr.getText().length());
+        getSystemService(InputMethodManager.class).showSoftInput(addr, 0);
+    }
+
+    private void collapse() {
+        if (form.getVisibility() != View.VISIBLE) return;
+        getSystemService(InputMethodManager.class).hideSoftInputFromWindow(addr.getWindowToken(), 0);
+        form.animate().alpha(0f).translationY(-dp(12)).setDuration(150).withEndAction(() -> form.setVisibility(View.GONE)).start();
     }
 
     private void open(Found f) {

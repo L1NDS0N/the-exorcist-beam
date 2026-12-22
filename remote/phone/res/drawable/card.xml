@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Card escuro arredondado com ripple roxo (toque) e borda roxa no foco (teclado/controle). -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#557c4dff">
+    <item android:id="@android:id/mask"><shape><corners android:radius="16dp"/><solid android:color="#fff"/></shape></item>
+    <item><selector>
+        <item android:state_focused="true"><shape><corners android:radius="16dp"/><solid android:color="#262633"/><stroke android:width="2dp" android:color="#9d7bff"/></shape></item>
+        <item><shape><corners android:radius="16dp"/><solid android:color="#1f1f27"/><stroke android:width="1dp" android:color="#2c2c38"/></shape></item>
+    </selector></item>
+</ripple>
