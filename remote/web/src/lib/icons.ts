@@ -68,6 +68,8 @@ import arrowLeft from '@tabler/icons/outline/arrow-left.svg?raw'
 import plus from '@tabler/icons/outline/plus.svg?raw'
 import photo from '@tabler/icons/outline/photo.svg?raw'
 import lock from '@tabler/icons/outline/lock.svg?raw'
+import qrcode from '@tabler/icons/outline/qrcode.svg?raw'
+import pencil from '@tabler/icons/outline/pencil.svg?raw'
 
 export const icons = {
   home, cast, activity, settings, back, mic, keyboard, volUp, volDown, mute, pause, clock: clockIc,
@@ -75,5 +77,6 @@ export const icons = {
   play, prev, next, back10, fwd10, screenShare, upload, link, copy: copyIc, share: shareIc, stop, ship, shuffle, target, loader, users: usersIc, cameraRotate, bulb,
   zoomIn, zoomOut, download, trash,
   user, logout, send, refresh, google, arrowLeft, plus, photo, lock,
+  qrcode, pencil,
 }
 export type IconName = keyof typeof icons

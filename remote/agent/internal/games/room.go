@@ -28,13 +28,46 @@ type Player struct {
 	ID    string
 	Name  string
 	Guest bool
-	Score int // pontos da partida atual
+	Score int    // pontos da partida atual
+	Nick  string // como quer ser chamado nos jogos ("" = Name); o ranking segue pelo Name
 
 	peers []*hub.Peer // uma por aba aberta
 	msgs  []time.Time
 }
 
 func (p *Player) online() bool { return len(p.peers) > 0 }
+
+// Shown e o nome que aparece nas telas: o apelido de jogo, se houver.
+func (p *Player) Shown() string {
+	if p.Nick != "" {
+		return p.Nick
+	}
+	return p.Name
+}
+
+// Owner e o usuario que abriu a sala.
+func (r *Room) Owner() string { return r.owner }
+
+// setNickLocked troca (ou limpa, com "") o apelido de jogo de p.
+func (r *Room) setNickLocked(p *Player, raw json.RawMessage) error {
+	var nick string
+	_ = json.Unmarshal(raw, &nick)
+	nick = strings.Join(strings.Fields(nick), " ")
+	if nick == "" || nick == p.Name {
+		p.Nick = ""
+		return nil
+	}
+	if !nickRe.MatchString(nick) {
+		return ErrBadNick
+	}
+	for _, x := range r.players {
+		if x != p && (strings.EqualFold(x.Shown(), nick) || strings.EqualFold(x.Name, nick)) {
+			return ErrNickTaken
+		}
+	}
+	p.Nick = nick
+	return nil
+}
 
 // Room e uma sala: jogadores, teloes e a partida em andamento.
 type Room struct {
@@ -175,7 +208,7 @@ func (r *Room) JoinGuest(nick string) (string, error) {
 		return "", ErrFull
 	}
 	for _, p := range r.players {
-		if strings.EqualFold(p.Name, nick) {
+		if strings.EqualFold(p.Name, nick) || strings.EqualFold(p.Shown(), nick) {
 			return "", ErrNickTaken
 		}
 	}
@@ -341,7 +374,7 @@ func (r *Room) Handle(p *Player, c *hub.Peer, raw []byte) {
 	p.msgs = append(p.msgs, now)
 	end := false
 	err := func() error {
-		if m.Type != "act" && m.Type != "leave" && !r.controls(p) {
+		if m.Type != "act" && m.Type != "leave" && m.Type != "nick" && !r.controls(p) {
 			return errHostOnly
 		}
 		switch m.Type {
@@ -361,6 +394,8 @@ func (r *Room) Handle(p *Player, c *hub.Peer, raw []byte) {
 				return errors.New("essa pessoa já saiu")
 			}
 			r.removeLocked(r.players[i])
+		case "nick":
+			return r.setNickLocked(p, m.Data)
 		case "act":
 			if r.phase != playing {
 				return nil // jogada atrasada: a partida ja acabou
@@ -446,7 +481,7 @@ func (r *Room) snapshotLocked(p *Player) snapshot {
 		s.You, s.Control = p.ID, r.controls(p)
 	}
 	for _, x := range r.players {
-		s.Players = append(s.Players, playerView{x.ID, x.Name, x.Guest, x.online(), x.Score})
+		s.Players = append(s.Players, playerView{x.ID, x.Shown(), x.Guest, x.online(), x.Score})
 	}
 	if !r.deadline.IsZero() {
 		s.Deadline = r.deadline.UnixMilli()
@@ -490,4 +525,14 @@ func (r *Room) info() RoomInfo {
 		i.Game = r.def.Name
 	}
 	return i
+}
+
+// byID acha um jogador da sala pelo id (nil = ja saiu).
+func (r *Room) byID(id string) *Player {
+	for _, p := range r.players {
+		if p.ID == id {
+			return p
+		}
+	}
+	return nil
 }

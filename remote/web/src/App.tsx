@@ -28,6 +28,7 @@ const Config = lazy(() => import('./pages/Config'), { export: 'Config' })
 const Chats = lazy(() => import('./pages/Chats'), { export: 'Chats' })
 const Profile = lazy(() => import('./pages/Profile'), { export: 'Profile' })
 const Users = lazy(() => import('./pages/Users'), { export: 'Users' })
+const Room = lazy(() => import('./pages/Room'), { export: 'Room' })
 /** Depois que o controle abriu, baixa as páginas principais em segundo plano (ficam no cache do SW para uso offline). */
 const preloadPages = () => {
   const go = () => [Screen, Monitor, Apps, Games, Config].forEach((c) => c.preload().catch(() => {}))
@@ -50,8 +51,14 @@ const pages: { id: Page; label: string; icon: IconName; admin?: boolean }[] = [
 /** Menus visíveis: "Usuários" só para administradores. */
 const visiblePages = () => pages.filter((p) => !p.admin || me()?.role === 'admin')
 
-export default function App() {
-  const [page, setPage] = createSignal<Page>('home')
+/** room: código da sala quando aberta em /sala/CODIGO (fica dentro do painel, na aba Jogos). */
+export default function App(p: { room?: string } = {}) {
+  const [room, setRoom] = createSignal(p.room ?? '')
+  const [page, setPageRaw] = createSignal<Page>(p.room !== undefined ? 'games' : 'home')
+  const setPage = (id: Page) => { // sair da sala pelo menu volta o endereço para o painel
+    if (room()) { history.replaceState(null, '', '/'); setRoom('') }
+    setPageRaw(id)
+  }
   const [sheet, setSheet] = createSignal<SheetName>(null)
   const on: Handlers = { keyboard: () => setSheet('text'), touchpad: () => setSheet('pad'), schedule: () => setSheet('schedule') }
 
@@ -89,7 +96,7 @@ export default function App() {
       case 'mirror': return <Screen />
       case 'monitor': return <Monitor />
       case 'apps': return <Apps />
-      case 'games': return <Games />
+      case 'games': return room() ? <Room code={room()} shell /> : <Games />
       case 'config': return <Config />
       case 'chats': return <Chats />
       case 'profile': return <Profile />
@@ -133,7 +140,7 @@ export default function App() {
           <button data-tip="Programar uma ação (apagar a luz, pausar, desligar)" onClick={() => setSheet('schedule')}><Icon name="clock" /> Programar</button>
         </nav>
 
-        <main class="main"><Chunk on={page()}>{view()}</Chunk></main>
+        <main class="main"><Chunk on={page() + room()}>{view()}</Chunk></main>
 
         <aside class="aside" aria-label="Controle">
           <Tiles />

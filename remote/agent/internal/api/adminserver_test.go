@@ -230,8 +230,17 @@ func TestModoSoLeitura(t *testing.T) {
 	if got := bia("GET", "/api/state", ""); got != 200 {
 		t.Fatal("ver continua liberado", got)
 	}
-	if got := bia("POST", "/api/games/rooms", ""); got != 200 {
-		t.Fatal("jogos continuam", got)
+	r := httptest.NewRequest("POST", "/api/games/rooms", nil)
+	r.AddCookie(&http.Cookie{Name: cookieName, Value: tok})
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, r)
+	var room struct{ Code string }
+	json.Unmarshal(w.Body.Bytes(), &room)
+	if w.Code != 200 || room.Code == "" {
+		t.Fatal("jogos continuam", w.Code, w.Body)
+	}
+	if got := bia("POST", "/api/games/room/"+room.Code+"/project", ""); got != 403 {
+		t.Fatal("projetar a sala muda o projetor", got)
 	}
 	if got := do(h, "POST", "/api/input/key", `{"key":"home"}`).Code; got != 204 {
 		t.Fatal("root nao e bloqueado", got)

@@ -133,7 +133,7 @@ func (g *adedanha) Act(r *Room, p *Player, kind string, data json.RawMessage) er
 			if slices.ContainsFunc(mine, func(a string) bool { return !g.fits(a) }) {
 				return errors.New("para gritar STOP, preencha tudo com a letra " + g.letter)
 			}
-			g.stop(r, p.Name)
+			g.stop(r, p.Shown())
 		}
 	case "reject":
 		var v struct {

@@ -21,7 +21,8 @@ refreshMe()
 render(() => (
   <Show when={me() !== undefined}>
     <Chunk fallback={<div class="app"><main class="main"><PageSkeleton /></main></div>}>{location.pathname === '/tv' ? <Tv /> // telão dos jogos
-      : roomInPath(location.pathname) !== null ? <Room code={roomInPath(location.pathname)!} /> // aceita convidado sem conta
+      : roomInPath(location.pathname) !== null ? (me() ? <App room={roomInPath(location.pathname)!} /> // logado: a sala fica dentro do painel
+        : <Room code={roomInPath(location.pathname)!} />) // convidado sem conta: tela própria
       : <Show when={me()} fallback={<Login />}><App /></Show>}</Chunk>
   </Show>
 ), document.getElementById('root')!)
