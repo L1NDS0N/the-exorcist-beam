@@ -16,6 +16,8 @@ export type Facing = 'environment' | 'user'
 export const [facing, setFacing] = createSignal<Facing>('environment')
 export const [torchOn, setTorchOn] = createSignal(false)
 export const [hasTorch, setHasTorch] = createSignal(false)
+/** Microfone na camera ao vivo: desligado por padrao (microfonia). */
+export const [micOn, setMicOn] = createSignal(false)
 
 let stream: MediaStream | null = null
 let pc: RTCPeerConnection | null = null
@@ -28,6 +30,7 @@ export function stopShare(msg = '') {
   closePeer()
   stream?.getTracks().forEach((t) => t.stop()); stream = null
   setTorchOn(false)
+  setMicOn(false)
   setShareState(msg ? 'error' : 'off'); setShareMsg(msg)
 }
 
@@ -36,6 +39,8 @@ async function offer() {
   const p = new RTCPeerConnection({ iceServers: [] }) // so rede local
   pc = p
   stream!.getTracks().forEach((t) => p.addTrack(t, stream!))
+  // camera: transceiver de audio desde o inicio, para ligar o microfone com replaceTrack sem renegociar
+  if (shareSource() === 'camera' && !stream!.getAudioTracks().length) p.addTransceiver('audio', { direction: 'sendonly', streams: [stream!] })
   // tela: prioriza nitidez (texto parado); camera: prioriza fluidez
   for (const s of p.getSenders()) {
     if (s.track?.kind !== 'video') continue
@@ -64,9 +69,31 @@ export function startShare() {
 // 720p: o projetor e 1024x600; mais que isso so gasta rede e bateria
 const cameraVideo = (f: Facing): MediaTrackConstraints => ({ facingMode: { ideal: f }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } })
 
-/** Mostra a camera do celular no projetor (sem som: o microfone perto do projetor daria microfonia). */
+/** Mostra a camera do celular no projetor (microfone opcional: toggleMic). */
 export function startCamera() {
   return begin('camera', () => navigator.mediaDevices.getUserMedia({ video: cameraVideo(facing()), audio: false }))
+}
+
+const audioSender = () => pc?.getTransceivers().find((t) => t.receiver.track.kind === 'audio')?.sender
+
+/** Liga/desliga o microfone da camera ao vivo (eco e ruido cancelados). */
+export async function toggleMic() {
+  if (!stream || shareSource() !== 'camera') return
+  if (micOn()) {
+    stream.getAudioTracks().forEach((t) => { t.stop(); stream!.removeTrack(t) })
+    await audioSender()?.replaceTrack(null)
+    setMicOn(false)
+    return
+  }
+  try {
+    const a = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
+    const t = a.getAudioTracks()[0]
+    await audioSender()?.replaceTrack(t)
+    stream.addTrack(t)
+    setMicOn(true)
+  } catch {
+    setShareMsg('Não deu para abrir o microfone')
+  }
 }
 
 /** Troca entre a camera traseira e a frontal sem reconectar (replaceTrack). */

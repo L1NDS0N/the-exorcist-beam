@@ -1,11 +1,13 @@
 import { For, Show, createSignal } from 'solid-js'
 import { api, type Action } from '../lib/api'
 import { clock, countdown } from '../lib/format'
-import { clockSkew, notify, press, scheduleRemaining, setState, state } from '../lib/store'
+import { clockSkew, notify, scheduleRemaining, setState, state } from '../lib/store'
 import { DPad, MainKeys, AppsRow, MoreKeys, type Handlers } from './Remote'
 import { Touchpad } from './Touchpad'
 import { Sheet } from './Sheet'
 import { Icon } from './Icon'
+import { createTypingQueue, diffInput } from '../lib/typing'
+import type { RemoteKey } from '../lib/keymap'
 
 /** Gaveta de controle: botoes ou touchpad. */
 export function ControlSheet(p: { onClose: () => void; on: Handlers; pad?: boolean }) {
@@ -28,25 +30,41 @@ export function ControlSheet(p: { onClose: () => void; on: Handlers; pad?: boole
 
 /** Digitar no projetor. */
 export function TextSheet(p: { onClose: () => void }) {
+  // Tempo real: cada letra (e cada apagar) vai ao projetor enquanto digita.
+  // O teclado do celular (IME) nem sempre manda keydown, por isso o diff no evento input.
   let input!: HTMLInputElement
-  const send = async (e: Event) => {
-    e.preventDefault()
-    const v = input.value
-    if (!v) return
-    try { await api.text(v); input.value = '' } catch { notify('Não deu para enviar o texto') }
+  let last = ''
+  let warned = false
+  const q = createTypingQueue(undefined, () => { if (!warned) { warned = true; notify('Não deu para enviar ao projetor') } })
+  const onInput = () => {
+    if (composing) return
+    const ops = diffInput(last, input.value)
+    last = input.value
+    if (ops.length) q.push(...ops)
   }
+  let composing = false
+  const keys: Record<string, RemoteKey> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') return p.onClose()
+    if (e.key === 'Enter') { e.preventDefault(); q.push({ t: 'key', k: 'enter' }); input.value = ''; last = ''; return }
+    // Backspace com o campo vazio ainda apaga no projetor
+    if (e.key === 'Backspace' && !input.value) { e.preventDefault(); q.push({ t: 'del', n: 1 }); return }
+    const k = keys[e.key]
+    if (k && !input.value) { e.preventDefault(); q.push({ t: 'key', k }) }
+  }
+  const enter = () => { q.push({ t: 'key', k: 'enter' }); input.value = ''; last = ''; input.focus() }
+  const del = () => { if (input.value) { input.value = Array.from(input.value).slice(0, -1).join(''); onInput() } else q.push({ t: 'del', n: 1 }); input.focus() }
   return (
     <Sheet title="Digitar no projetor" onClose={p.onClose}>
-      <form onSubmit={send} style={{ display: 'flex', gap: '8px' }}>
-        <input ref={input} autofocus placeholder="the boys" aria-label="Texto para o projetor" maxlength={500} style={{ flex: 1 }}
-          onKeyDown={(e) => { if (e.key === 'Escape') p.onClose() }} />
-        <button type="submit" class="primary" style={{ padding: '0 16px' }}>Enviar</button>
-      </form>
+      <input ref={input} autofocus placeholder="the boys" aria-label="Texto para o projetor" maxlength={500} style={{ width: '100%' }}
+        autocomplete="off" autocapitalize="off" spellcheck={false}
+        onInput={onInput} onKeyDown={onKeyDown}
+        onCompositionStart={() => { composing = true }} onCompositionEnd={() => { composing = false; onInput() }} />
       <div class="keys" style={{ 'grid-template-columns': 'repeat(2, minmax(0, 1fr))' }}>
-        <button data-tip="Apagar" aria-label="Apagar" onClick={() => press('del')}><Icon name="backspace" /></button>
-        <button data-tip="Confirmar" aria-label="Confirmar" onClick={() => press('enter')}><Icon name="enter" /></button>
+        <button data-tip="Apagar" aria-label="Apagar" onClick={del}><Icon name="backspace" /></button>
+        <button class="with-icon" onClick={enter}><Icon name="enter" /> Enter</button>
       </div>
-      <p class="hint" style={{ margin: 0 }}>O texto vai para o campo selecionado no projetor (ex.: busca do Flow ou do Prime).</p>
+      <p class="hint" style={{ margin: 0 }}>Cada letra vai na hora para o campo selecionado no projetor (ex.: busca do Flow ou do Prime). Com o campo vazio, as setas e o apagar vão direto ao projetor.</p>
     </Sheet>
   )
 }
