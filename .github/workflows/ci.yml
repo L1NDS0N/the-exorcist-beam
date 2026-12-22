@@ -30,7 +30,7 @@ jobs:
           npx vitest run
           npm run build
           npx playwright install --with-deps chromium
-          npx playwright test zz-diag --project celular; npx playwright test megasenha memes-oito naval quemsou sala-chat velha adedanha bomba-quiz jogos; exit 1 # diagnostico temporario
+          npx playwright test
         env:
           PW_CHANNEL: chromium
       - name: Tela dos testes que falharam
