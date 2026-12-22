@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"errors"
+	"log"
 	"net"
 	"net/http"
 	"net/url"
@@ -131,6 +132,8 @@ func (s *Server) authRoutes(m *http.ServeMux) {
 	m.HandleFunc("PATCH /api/users/{name}", s.updateUser)
 	m.HandleFunc("DELETE /api/users/{name}", s.deleteUser)
 	m.HandleFunc("POST /api/me/password", s.changePassword)
+	m.HandleFunc("GET /api/me/devices", s.myDevices)
+	m.HandleFunc("DELETE /api/me/devices/{id}", s.revokeDevice)
 }
 
 // token le a sessao do cookie do modo atual (HTTPS ou nao).
@@ -189,6 +192,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.setCookie(w, tok, int(auth.SessionTTL.Seconds()))
+	s.remember(w, r, b.Name)
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -271,7 +275,7 @@ func (s *Server) pairUsers(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "muitas tentativas; aguarde alguns minutos", http.StatusTooManyRequests)
 		return
 	}
-	us, setup, err := s.Auth.PairUsers(b.Secret, b.Code)
+	us, setup, dev, err := s.Auth.PairUsers(b.Secret, b.Code, s.deviceToken(r))
 	if err != nil {
 		s.lim.fail(ip, s.Now())
 		http.Error(w, err.Error(), http.StatusUnauthorized)
@@ -280,7 +284,7 @@ func (s *Server) pairUsers(w http.ResponseWriter, r *http.Request) {
 	if us == nil {
 		us = []auth.UserInfo{}
 	}
-	writeJSON(w, map[string]any{"users": us, "setup": setup})
+	writeJSON(w, map[string]any{"users": us, "setup": setup, "device": dev})
 }
 
 func (s *Server) pairClaim(w http.ResponseWriter, r *http.Request) {
@@ -293,10 +297,10 @@ func (s *Server) pairClaim(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "muitas tentativas; aguarde alguns minutos", http.StatusTooManyRequests)
 		return
 	}
-	tok, err := s.Auth.ClaimPairing(b.Secret, b.Code, b.Name, b.Password, r.UserAgent())
+	tok, err := s.Auth.ClaimPairing(b.Secret, b.Code, b.Name, b.Password, s.deviceToken(r), r.UserAgent())
 	if err != nil {
 		code := http.StatusBadRequest
-		if errors.Is(err, auth.ErrPairing) {
+		if errors.Is(err, auth.ErrPairing) || errors.Is(err, auth.ErrBadLogin) {
 			s.lim.fail(ip, s.Now())
 			code = http.StatusUnauthorized
 		}
@@ -305,6 +309,9 @@ func (s *Server) pairClaim(w http.ResponseWriter, r *http.Request) {
 	}
 	s.hidePairing()
 	s.setCookie(w, tok, int(auth.SessionTTL.Seconds()))
+	u, _ := s.Auth.Check(tok)
+	log.Printf("auth: login por QR conta=%q papel=%s ip=%s aparelho=%q", u.Name, u.Role, ip, r.UserAgent())
+	s.remember(w, r, u.Name)
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -363,5 +370,46 @@ func (s *Server) changePassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.appr.drop(u.Name)
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// deviceCookie: "lembrar este aparelho". O QR lido aqui volta direto para a mesma conta.
+const deviceCookie = "hy300_d"
+
+func (s *Server) deviceName() string {
+	if s.TLS {
+		return deviceCookie
+	}
+	return deviceCookie + "p" // mesmo motivo do plainCookie
+}
+
+func (s *Server) deviceToken(r *http.Request) string {
+	if c, _ := r.Cookie(s.deviceName()); c != nil {
+		return c.Value
+	}
+	return ""
+}
+
+// remember grava o aparelho para a conta que acabou de entrar (troca o anterior).
+func (s *Server) remember(w http.ResponseWriter, r *http.Request, name string) {
+	if old, ok := s.Auth.DeviceUser(s.deviceToken(r)); ok && old == name {
+		return
+	}
+	tok, err := s.Auth.RememberDevice(name, r.UserAgent())
+	if err != nil {
+		return
+	}
+	http.SetCookie(w, &http.Cookie{Name: s.deviceName(), Value: tok, Path: "/api/auth/", MaxAge: int(auth.DeviceTTL.Seconds()), HttpOnly: true, Secure: s.TLS, SameSite: http.SameSiteStrictMode})
+}
+
+func (s *Server) myDevices(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, s.Auth.Devices(userFrom(r).Name))
+}
+
+func (s *Server) revokeDevice(w http.ResponseWriter, r *http.Request) {
+	if err := s.Auth.RevokeDevice(userFrom(r).Name, r.PathValue("id")); err != nil {
+		http.Error(w, err.Error(), http.StatusNotFound)
+		return
+	}
 	w.WriteHeader(http.StatusNoContent)
 }

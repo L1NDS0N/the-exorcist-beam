@@ -68,12 +68,41 @@ func TestParearPorCodigo(t *testing.T) {
 		t.Fatalf("QR nao mostrado: %q", am)
 	}
 	rec := anon(h, "POST", "/api/auth/pair/users", `{"code":"`+m[1]+`"}`)
-	if rec.Code != 200 || !strings.Contains(rec.Body.String(), `"ana"`) {
-		t.Fatalf("users: %d %s", rec.Code, rec.Body)
+	if rec.Code != 200 || strings.Contains(rec.Body.String(), `"ana"`) {
+		t.Fatalf("admin nao pode aparecer na lista do QR: %d %s", rec.Code, rec.Body)
 	}
 	rec = anon(h, "POST", "/api/auth/pair/claim", `{"code":"`+m[1]+`","name":"ana"}`)
-	if rec.Code != 204 || rec.Header().Get("Set-Cookie") == "" {
-		t.Fatalf("claim: %d", rec.Code)
+	if rec.Code == 204 {
+		t.Fatal("admin entrou pelo QR sem senha")
+	}
+	rec = anon(h, "POST", "/api/auth/pair/claim", `{"code":"`+m[1]+`","name":"ana","password":"segredo1"}`)
+	if rec.Code != 204 {
+		t.Fatalf("claim com senha: %d %s", rec.Code, rec.Body)
+	}
+	var dev *http.Cookie
+	for _, c := range rec.Result().Cookies() {
+		if strings.HasPrefix(c.Name, deviceCookie) {
+			dev = c
+		}
+	}
+	if dev == nil || !dev.HttpOnly {
+		t.Fatal("aparelho nao lembrado")
+	}
+	// mesmo aparelho, novo QR: entra direto na mesma conta
+	p := s.Auth.StartPairing()
+	req := httptest.NewRequest("POST", "/api/auth/pair/users", strings.NewReader(`{"secret":"`+p.Secret+`"}`))
+	req.AddCookie(dev)
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, req)
+	if !strings.Contains(w.Body.String(), `"device":{"name":"ana"`) {
+		t.Fatalf("aparelho: %s", w.Body)
+	}
+	req = httptest.NewRequest("POST", "/api/auth/pair/claim", strings.NewReader(`{"secret":"`+p.Secret+`","name":"ana"}`))
+	req.AddCookie(dev)
+	w = httptest.NewRecorder()
+	h.ServeHTTP(w, req)
+	if w.Code != 204 {
+		t.Fatalf("aparelho lembrado: %d %s", w.Code, w.Body)
 	}
 }
 

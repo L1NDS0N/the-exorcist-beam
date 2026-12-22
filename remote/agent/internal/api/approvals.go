@@ -201,6 +201,7 @@ func (s *Server) loginStatus(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		s.setCookie(w, tok, int(auth.SessionTTL.Seconds()))
+		s.remember(w, r, a.User)
 	}
 	writeJSON(w, map[string]string{"status": a.state})
 }

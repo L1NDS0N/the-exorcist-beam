@@ -267,6 +267,7 @@ func (s *Server) signupConfirm(w http.ResponseWriter, r *http.Request) {
 	g.record(SignupEvent{now, name, ip, mode, map[bool]string{true: "logado", false: "criada"}[device]})
 	g.mu.Unlock()
 	s.setCookie(w, tok, int(auth.SessionTTL.Seconds()))
+	s.remember(w, r, name)
 	writeJSON(w, map[string]any{"name": name})
 }
 
