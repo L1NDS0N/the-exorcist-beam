@@ -36,11 +36,18 @@ type Player struct {
 	// Again: no fim da partida, pediu "jogar de novo".
 	Again bool
 
-	peers []*hub.Peer // uma por aba aberta
-	msgs  []time.Time
+	// AI: a IA do anfitriao (#68). Nao tem conexao propria: joga pelo navegador dele.
+	AI bool
+	// Muted: o anfitriao silenciou (sem chat nem reacoes).
+	Muted bool
+
+	peers  []*hub.Peer // uma por aba aberta
+	msgs   []time.Time
+	chats  []time.Time
+	reacts []time.Time
 }
 
-func (p *Player) online() bool { return len(p.peers) > 0 }
+func (p *Player) online() bool { return len(p.peers) > 0 || p.AI }
 
 // Shown e o nome que aparece nas telas: o apelido de jogo, se houver.
 func (p *Player) Shown() string {
@@ -102,6 +109,11 @@ type Room struct {
 	streak map[string]int
 	// night: placar da noite por jogo (id do jogo -> id do jogador).
 	night map[string]map[string]*NightRank
+	// chat: as ultimas mensagens da sala (aparecem no telao).
+	chat   []ChatLine
+	chatID int
+	// aiMood: personalidade da IA (zoeira | narrador | dificil).
+	aiMood string
 }
 
 // NightRank e a linha de alguem no ranking de um jogo nesta sala.
@@ -321,7 +333,7 @@ func (r *Room) Alive(p *Player) bool {
 }
 
 func (r *Room) emptyLocked() bool {
-	return len(r.screens) == 0 && !slices.ContainsFunc(r.players, (*Player).online)
+	return len(r.screens) == 0 && !slices.ContainsFunc(r.players, func(p *Player) bool { return len(p.peers) > 0 })
 }
 
 // watchEmptyLocked fecha a sala se ela ficar vazia por emptyFor.
@@ -382,6 +394,9 @@ func (r *Room) removeLocked(p *Player) {
 	}
 	if r.host == p && len(r.players) > 0 { // passa a sala adiante: de preferencia, a quem tem conta
 		r.host = r.players[0]
+		if i := slices.IndexFunc(r.players, func(x *Player) bool { return !x.AI }); i >= 0 {
+			r.host = r.players[i]
+		}
 		if i := slices.IndexFunc(r.players, func(x *Player) bool { return !x.Guest }); i >= 0 {
 			r.host = r.players[i]
 		}
@@ -399,12 +414,15 @@ func (r *Room) controls(p *Player) bool {
 // ---- mensagens do celular ----
 
 type message struct {
-	Type    string          `json:"type"` // start | lobby | end | leave | kick | act
+	Type    string          `json:"type"` // start | lobby | end | leave | kick | act | nick | again | chat | react | mute | ai | as_ai
 	Game    string          `json:"game"`
 	Options json.RawMessage `json:"options"`
 	ID      string          `json:"id"`
 	Kind    string          `json:"kind"`
 	Data    json.RawMessage `json:"data"`
+	Text    string          `json:"text"`
+	URL     string          `json:"url"`
+	Label   string          `json:"label"`
 }
 
 var errHostOnly = errors.New("só o anfitrião pode fazer isso")
@@ -429,7 +447,7 @@ func (r *Room) Handle(p *Player, c *hub.Peer, raw []byte) {
 	p.msgs = append(p.msgs, now)
 	end := false
 	err := func() error {
-		if m.Type != "act" && m.Type != "leave" && m.Type != "nick" && m.Type != "again" && !r.controls(p) {
+		if !slices.Contains([]string{"act", "leave", "nick", "again", "chat", "react"}, m.Type) && !r.controls(p) {
 			return errHostOnly
 		}
 		switch m.Type {
@@ -460,6 +478,19 @@ func (r *Room) Handle(p *Player, c *hub.Peer, raw []byte) {
 				return nil // jogada atrasada: a partida ja acabou
 			}
 			return r.game.Act(r, p, m.Kind, m.Data)
+		case "chat":
+			return r.chatLocked(p, m.Text)
+		case "react":
+			return r.reactLocked(p, m.Kind, m.URL, m.Label)
+		case "mute":
+			return r.muteLocked(p, m.ID)
+		case "ai":
+			return r.aiLocked(m.Data)
+		case "as_ai": // erro da IA volta so para o navegador que joga por ela, sem aviso na tela
+			if err := r.asAILocked(m.Data); err != nil {
+				c.SendJSON(map[string]string{"type": "aiError", "text": err.Error()})
+			}
+
 		}
 		return nil
 	}()
@@ -516,6 +547,8 @@ type playerView struct {
 	Picture string `json:"picture,omitempty"`
 	Streak  int    `json:"streak,omitempty"`
 	Again   bool   `json:"again,omitempty"`
+	AI      bool   `json:"ai,omitempty"`
+	Muted   bool   `json:"muted,omitempty"`
 }
 
 type snapshot struct {
@@ -535,6 +568,12 @@ type snapshot struct {
 	Ranking  []Rank       `json:"ranking,omitempty"`  // fora da partida
 	// Night: ranking do jogo atual nesta sala (so no fim da partida).
 	Night []NightRank `json:"night,omitempty"`
+	// Chat: as ultimas mensagens da sala. AIMood: personalidade da IA ("" = sem IA).
+	Chat   []ChatLine `json:"chat,omitempty"`
+	AIMood string     `json:"aiMood,omitempty"`
+	// AIView: o que a IA ve do jogo; so vai ao anfitriao, cujo navegador joga por ela.
+	AIView any `json:"aiView,omitempty"`
+	AIID   string `json:"aiId,omitempty"`
 }
 
 func (r *Room) snapshotLocked(p *Player) snapshot {
@@ -546,8 +585,16 @@ func (r *Room) snapshotLocked(p *Player) snapshot {
 		s.You, s.Control = p.ID, r.controls(p)
 	}
 	for _, x := range r.players {
-		s.Players = append(s.Players, playerView{x.ID, x.Shown(), x.Guest, x.online(), x.Score, x.Picture, r.streak[x.ID], x.Again})
+		s.Players = append(s.Players, playerView{x.ID, x.Shown(), x.Guest, x.online(), x.Score, x.Picture, r.streak[x.ID], x.Again, x.AI, x.Muted})
 	}
+	s.Chat = r.chat
+	if ai := r.aiPlayerLocked(); ai != nil {
+		s.AIMood, s.AIID = r.aiMood, ai.ID
+		if p != nil && p == r.host && r.game != nil {
+			s.AIView = r.game.View(r, ai)
+		}
+	}
+
 	if !r.deadline.IsZero() {
 		s.Deadline = r.deadline.UnixMilli()
 	}

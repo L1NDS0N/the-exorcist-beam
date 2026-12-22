@@ -1,9 +1,9 @@
 import { createSignal, createStore, onCleanup, reconcile } from 'solid-js'
-import { gamesApi, type RoomState } from './games'
+import { gamesApi, type Reaction, type RoomState } from './games'
 import { openSocket } from './socket'
 import { notify } from './store'
 
-type Msg = ({ type: 'room' } & RoomState) | { type: 'error'; text: string } | { type: 'closed'; text: string }
+type Msg = ({ type: 'room' } & RoomState) | { type: 'error'; text: string } | { type: 'closed'; text: string } | ({ type: 'react' } & Reaction) | { type: 'aiError'; text: string }
 
 /** Liga esta tela a uma sala. Precisa ser chamada dentro de um componente. */
 export function useRoom(code: string, tv: boolean) {
@@ -12,12 +12,17 @@ export function useRoom(code: string, tv: boolean) {
   const [skew, setSkew] = createSignal(0)
   const [closed, setClosed] = createSignal('')
   const [online, setOnline] = createSignal(false)
+  // reações chegam como eventos soltos; quem quiser ouvir se inscreve
+  const reactSubs = new Set<(r: Reaction) => void>()
+  const aiErrSubs = new Set<(text: string) => void>()
   const socket = openSocket(gamesApi.socket(code, tv), {
     open: () => setOnline(true),
     message: (raw) => {
       const m = raw as Msg
       if (m.type === 'closed') { setClosed(m.text); socket.stop(); return }
       if (m.type === 'error') { notify(m.text); return }
+      if (m.type === 'react') { for (const f of reactSubs) f(m); return }
+      if (m.type === 'aiError') { for (const f of aiErrSubs) f(m.text); return }
       setSkew(m.now - Date.now())
       setBox(reconcile({ room: m }, 'id'))
     },
@@ -39,6 +44,12 @@ export function useRoom(code: string, tv: boolean) {
   return {
     state: () => box.room,
     skew, closed, online, send,
+    /** Ouve as reações (toasts e sons do telão). Devolve o "parar de ouvir". */
+    onReact: (f: (r: Reaction) => void) => { reactSubs.add(f); return () => { reactSubs.delete(f) } },
+    /** Jogada recusada da IA (só no anfitrião). */
+    onAIError: (f: (text: string) => void) => { aiErrSubs.add(f); return () => { aiErrSubs.delete(f) } },
+
+
     /** Jogada: vai para as regras do jogo em andamento. */
     act: (kind: string, data?: unknown) => send({ type: 'act', kind, data }),
   }

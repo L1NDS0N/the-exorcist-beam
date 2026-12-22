@@ -62,6 +62,8 @@ import bulb from '@tabler/icons/outline/bulb.svg?raw'
 import user from '@tabler/icons/outline/user.svg?raw'
 import logout from '@tabler/icons/outline/logout.svg?raw'
 import send from '@tabler/icons/outline/send.svg?raw'
+import mood from '@tabler/icons/outline/mood-smile.svg?raw'
+import robot from '@tabler/icons/outline/robot.svg?raw'
 import refresh from '@tabler/icons/outline/refresh.svg?raw'
 import google from '@tabler/icons/outline/brand-google.svg?raw'
 import arrowLeft from '@tabler/icons/outline/arrow-left.svg?raw'
@@ -77,6 +79,6 @@ export const icons = {
   play, prev, next, back10, fwd10, screenShare, upload, link, copy: copyIc, share: shareIc, stop, ship, shuffle, target, loader, users: usersIc, cameraRotate, bulb,
   zoomIn, zoomOut, download, trash,
   user, logout, send, refresh, google, arrowLeft, plus, photo, lock,
-  qrcode, pencil,
+  qrcode, pencil, mood, robot,
 }
 export type IconName = keyof typeof icons

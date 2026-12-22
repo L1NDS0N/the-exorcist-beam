@@ -129,3 +129,18 @@
 @media (prefers-reduced-motion: reduce) {
   .tv *, .tv *::before, .tv *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---- #68: chat ao vivo e reações (só transform/opacity: leve no projetor) ---- */
+.tv-face.mini { width: 1.5em; height: 1.5em; } .tv-face.mini .tv-emoji { font-size: 1em; }
+.tv-chat { position: fixed; left: 1vw; bottom: 1.2vh; z-index: 20; display: flex; flex-direction: column; gap: .3em; width: min(34vw, 22em); margin: 0; padding: 0; list-style: none; font-size: clamp(12px, 1.6vw, 20px); pointer-events: none; }
+.tv-chat li { display: flex; align-items: flex-start; gap: .35em; padding: .25em .6em .25em .25em; background: var(--paper); color: var(--ink); border: .1em solid var(--ink); border-radius: .9em; box-shadow: .1em .1em 0 var(--ink); overflow-wrap: anywhere; animation: tv-chat-in .3s ease-out both; }
+.tv-chat li:not(:last-child) { opacity: .82; }
+.tv-chat li.ai { background: #e6ddff; }
+@keyframes tv-chat-in { from { transform: translateY(.6em); opacity: 0; } }
+.tv-toasts { position: fixed; right: 1.5vw; bottom: 8vh; z-index: 30; display: flex; flex-direction: column; align-items: flex-end; gap: .4em; margin: 0; padding: 0; list-style: none; font-size: clamp(13px, 1.8vw, 22px); pointer-events: none; }
+.tv-toast { display: flex; align-items: center; gap: .4em; padding: .3em .5em .3em .3em; background: var(--gold); color: var(--ink); border: .12em solid var(--ink); border-radius: .8em; box-shadow: .15em .15em 0 var(--ink); animation: tv-toast 4s ease-out both; will-change: transform, opacity; }
+.tv-toast-img { width: 2.6em; height: 2.6em; object-fit: contain; }
+@keyframes tv-toast { 0% { transform: translateY(1.5em) scale(.8); opacity: 0; } 10% { transform: none; opacity: 1; } 80% { transform: translateY(-1.2em); opacity: 1; } 100% { transform: translateY(-3em); opacity: 0; } }
+.tv.calm .tv-toast, .tv.calm .tv-chat li { animation: none; }
+.tv-react-mute { position: fixed; right: 1vw; top: 1vh; z-index: 31; opacity: .55; }
+.tv-react-mute:hover, .tv-react-mute:focus-visible { opacity: 1; }
