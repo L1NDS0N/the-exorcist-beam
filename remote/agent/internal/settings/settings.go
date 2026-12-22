@@ -2,10 +2,10 @@
 package settings
 
 import (
-	"strings"
 	"encoding/json"
 	"errors"
 	"os"
+	"strings"
 	"sync"
 )
 
@@ -39,14 +39,21 @@ type Telemetry struct {
 // Values: tudo que muda o comportamento do agente em segundo plano.
 type Values struct {
 	// LightHistory: mede a luz acesa a cada 30 s para o historico por dia.
-	LightHistory bool    `json:"lightHistory"`
-	Idle         Idle    `json:"idle"`
-	Thermal      Thermal `json:"thermal"`
+	LightHistory bool      `json:"lightHistory"`
+	Idle         Idle      `json:"idle"`
+	Thermal      Thermal   `json:"thermal"`
 	Telemetry    Telemetry `json:"telemetry"`
 	// DuckDNS: endereco seguro opcional (certificado valido). Token nunca volta ao painel.
 	DuckDNS DuckDNS `json:"duckdns"`
 	// Server: so o app do projetor altera (issue #37); o painel web nunca grava aqui.
 	Server Server `json:"server"`
+	// Talk: falar no projetor ao vivo (#12). Administradores sempre podem; Users libera os demais.
+	Talk Talk `json:"talk"`
+}
+
+// Talk: quem pode falar no projetor pelo painel.
+type Talk struct {
+	Users bool `json:"users"` // usuarios comuns tambem podem falar
 }
 
 // Server: como o painel e servido e o que ele aceita.
@@ -67,9 +74,9 @@ type DuckDNS struct {
 // Defaults: protecoes ligadas (pedido do usuario), historico desligado.
 func Defaults() Values {
 	return Values{
-		Idle:    Idle{Enabled: true, Minutes: 5, WarnSeconds: 30, KeepIfPlaying: true, KeepIfPanel: true},
-		Thermal: Thermal{Enabled: true, LimitC: 85, NoReplySeconds: 60, ReAlertDeltaC: 3},
-		Server:  Server{ApproveLogins: true, SelfSignup: true},
+		Idle:      Idle{Enabled: true, Minutes: 5, WarnSeconds: 30, KeepIfPlaying: true, KeepIfPanel: true},
+		Thermal:   Thermal{Enabled: true, LimitC: 85, NoReplySeconds: 60, ReAlertDeltaC: 3},
+		Server:    Server{ApproveLogins: true, SelfSignup: true},
 		Telemetry: Telemetry{Seconds: 30},
 	}
 }
