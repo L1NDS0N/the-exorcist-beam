@@ -70,6 +70,9 @@ type Server struct {
 	Now              func() time.Time
 	Capture          func(ctx context.Context) ([]byte, error) // saida crua do screencap
 	Debug            func() []string                           // so no modo simulado
+	Started          time.Time                                 // inicio do agente (tempo ligado)
+	Exit             func()                                    // desligar o agente; nil = os.Exit(0)
+	LocalPeer        func(*http.Request) bool                  // so o APK em /admin; nil = sem conferencia
 
 	// MinPreviewEvery protege o aparelho: prints mais frequentes reaproveitam o ultimo.
 	MinPreviewEvery time.Duration

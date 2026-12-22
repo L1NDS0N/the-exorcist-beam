@@ -18,7 +18,7 @@ public class HomeActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        try { startForegroundService(new Intent(this, AgentService.class)); } catch (Exception ignored) { }
+        if (BootReceiver.bootEnabled(this)) try { startForegroundService(new Intent(this, AgentService.class)); } catch (Exception ignored) { }
         forward();
         finish();
         overridePendingTransition(0, 0);

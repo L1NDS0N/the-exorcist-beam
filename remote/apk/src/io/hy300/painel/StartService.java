@@ -11,7 +11,7 @@ import android.view.accessibility.AccessibilityEvent;
  */
 public class StartService extends AccessibilityService {
     @Override protected void onServiceConnected() {
-        new Thread(() -> BootReceiver.startAgent()).start();
+        if (BootReceiver.bootEnabled(this)) new Thread(() -> BootReceiver.startAgent()).start();
     }
     @Override public void onAccessibilityEvent(AccessibilityEvent e) { }
     @Override public void onInterrupt() { }
