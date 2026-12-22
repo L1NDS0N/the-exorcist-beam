@@ -33,3 +33,7 @@ jobs:
           npx playwright test
         env:
           PW_CHANNEL: chromium
+      - name: Tela dos testes que falharam
+        if: failure()
+        working-directory: remote/web
+        run: ls -tr test-results/*/error-context.md | head -3 | xargs -r -d "\n" cat # o mais antigo costuma ser a causa dos outros

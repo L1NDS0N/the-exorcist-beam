@@ -6,6 +6,8 @@ import (
 	"os"
 	"slices"
 	"sync"
+
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/disk"
 )
 
 const (
@@ -107,9 +109,7 @@ func (s *Seen) Add(deck, w string) {
 			b = binary.LittleEndian.AppendUint32(b, h)
 		}
 	}
-	if os.WriteFile(s.path+".tmp", b, 0o600) == nil {
-		_ = os.Rename(s.path+".tmp", s.path)
-	}
+	_ = disk.Write(s.path, b)
 }
 
 // seenWin: quantas palavras recentes do baralho ficam de fora (80% dele).

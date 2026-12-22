@@ -106,8 +106,8 @@ function Installed() {
           <Show when={admin()}>
             <label class={uploading() ? 'drop compact busy' : 'drop compact'}>
               {uploading() ? <Spinner /> : <Icon name="upload" />}
-              <span>{uploading() ? `Instalando ${uploading()}…` : 'Instalar APK'}</span>
-              <input ref={file} type="file" accept=".apk,application/vnd.android.package-archive" disabled={!!uploading()} onChange={upload} data-testid="apk-upload" />
+              <span>{uploading() ? `Instalando ${uploading()}…` : 'Instalar APK ou APKM'}</span>
+              <input ref={file} type="file" accept=".apk,.apkm,.xapk,.apks,application/vnd.android.package-archive" disabled={!!uploading()} onChange={upload} data-testid="apk-upload" />
             </label>
           </Show>
         </div>

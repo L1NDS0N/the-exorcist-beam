@@ -42,6 +42,12 @@ function Field(p: { o: GameOpt; v: OptValues; set: (k: string, v: unknown) => vo
   switch (p.o.type) {
     case 'toggle':
       return <label class="g-opt-toggle"><input type="checkbox" checked={!!val()} onChange={(e) => p.set(p.o.key, e.currentTarget.checked)} /> {p.o.label}</label>
+    case 'line':
+      return (
+        <label class="field">{p.o.label}
+          <input value={(val() as string) ?? ''} maxlength={p.o.max || 60} onInput={(e) => p.set(p.o.key, e.currentTarget.value)} />
+        </label>
+      )
     case 'text':
       return (
         <label class="field">{p.o.label}

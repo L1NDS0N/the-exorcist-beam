@@ -26,7 +26,7 @@ func TestSetupDefaultsStartEveryGame(t *testing.T) {
 				t.Errorf("%s: opção inválida ou repetida %q", d.ID, o.Key)
 			}
 			keys[o.Key] = true
-			if !slices.Contains([]string{"choice", "toggle", "multi", "list", "text"}, o.Type) {
+			if !slices.Contains([]string{"choice", "toggle", "multi", "list", "text", "line"}, o.Type) {
 				t.Errorf("%s.%s: tipo %q", d.ID, o.Key, o.Type)
 			}
 			if o.Type == "choice" && o.Source == "" && !slices.ContainsFunc(o.Choices, func(c Choice) bool { return c.Value == o.Default }) {

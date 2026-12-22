@@ -30,7 +30,7 @@ export type NightRank = { id: string; wins: number; points: number }
 /** Parâmetro de um jogo (#104), declarado no agente. */
 export type GameOpt = {
   key: string; label: string
-  type: 'choice' | 'toggle' | 'multi' | 'list' | 'text'
+  type: 'choice' | 'toggle' | 'multi' | 'list' | 'text' | 'line'
   default: unknown
   min?: number; max?: number
   choices?: { value: unknown; label: string }[]
@@ -151,6 +151,13 @@ export const gameLook: Record<string, Look> = {
   bingo: { emoji: '🎱', color: '#ff7ad9', rays: ['#8a1f6b', '#6a1752'] },
   mimica: { emoji: '🤸', color: '#ff9ad5', rays: ['#e8590c', '#c2410c'] },
   grade: { emoji: '🔮', color: '#d0a8ff', rays: ['#4a2a7a', '#b8860b'] },
+  batata: { emoji: '🥔', color: '#f0b35a', rays: ['#8a4b12', '#6b390d'] },
+  costas: { emoji: '🔄', color: '#8fe3ff', rays: ['#1f6f8b', '#16546a'] },
+  stopimg: { emoji: '🔍', color: '#b4f078', rays: ['#3f7a1f', '#2f5c17'] },
+  domino: { emoji: '🀄', color: '#f5f5f5', rays: ['#3a3a52', '#2a2a3d'] },
+  termometro: { emoji: '🌡️', color: '#ff8a5b', rays: ['#1c5d99', '#b23a48'] },
+  sequencia: { emoji: '🌀', color: '#51cf66', rays: ['#1b4d3e', '#6b2d5c'] },
+  letra: { emoji: '🔡', color: '#ffd43b', rays: ['#3b3b98', '#2c2c7a'] },
   memoria: { emoji: '🎴', color: '#8ce99a', rays: ['#2b6a4a', '#1f5038'] },
   quebracabeca: { emoji: '🧩', color: '#ffd43b', rays: ['#7a4a12', '#5c370d'] },
   mentira: { emoji: '🤥', color: '#ffb3a1', rays: ['#8f2d1f', '#6e2217'] },

@@ -32,7 +32,7 @@ type Setup struct {
 type Opt struct {
 	Key   string `json:"key"`
 	Label string `json:"label"`
-	// Type: choice (lista) | toggle (sim/nao) | multi (varios da lista) | list (itens livres) | text (texto longo)
+	// Type: choice (lista) | toggle (sim/nao) | multi (varios da lista) | list (itens livres) | text (texto longo) | line (uma linha)
 	Type    string   `json:"type"`
 	Default any      `json:"default"`
 	Min     int      `json:"min,omitempty"` // list/multi: quantos itens; text: linhas
@@ -331,6 +331,40 @@ var setups = map[string]Setup{
 		Rules: []string{"Times contra times: três pistas em frase, da mais enganosa à mais clara.", "Quem acerta cedo leva mais pontos.", "Sem celular? Grite o chute e o anfitrião marca."}},
 	"mentira": {Modes: ownOnly,
 		Rules: []string{"Cada um inventa, em segredo, uma definição falsa e convincente.", "Depois, todos tentam achar a verdadeira entre as mentiras.", "Enganou alguém, ganha ponto; achou a verdadeira, também."}},
+	"sequencia": {Modes: allModes,
+		Rules: []string{"Os botões do telão acendem numa sequência que cresce e acelera a cada rodada.", "Repita no celular. Todos juntos: errou, está fora; o último de pé ganha.", "Um de cada vez: dá para revezar um celular só."},
+		Options: []Opt{
+			optChoice("mode", "Modo", "all", ch("all", "Todos juntos"), ch("turn", "Um de cada vez")),
+			optChoice("start", "Começa com", 3, ch(1, "1 cor"), ch(3, "3 cores"), ch(5, "5 cores")).adv(),
+			optChoice("lives", "Vidas", 2, optMany("vida", "vidas", 1, 2, 3)...).adv().when("mode", "turn"),
+		}},
+	"letra": {Modes: sharedOwn, Judge: true,
+		Rules: []string{"Na sua vez, ponha uma letra no fim.", "Quem fechar uma palavra de 4 letras ou mais, ou travar, perde uma vida.", "Acha que o anterior está blefando? Desafie: ele tem de mostrar a palavra."},
+		Options: []Opt{
+			optChoice("lives", "Vidas", 2, optMany("vida", "vidas", 1, 2, 3)...),
+			optChoice("seconds", "Tempo por vez", 20, optSecs(12, 20, 30, 45)...).adv(),
+		}},
+	"domino": {Modes: sharedOwn, Judge: true,
+		Rules: []string{"Cada palavra começa com a última sílaba da anterior: casa → sapato → tomate.", "Travou, repetiu ou o anfitrião disse “não vale”, sai.", "Palavra fora da lista aparece com “?” para a sala julgar."},
+		Options: []Opt{
+			optChoice("seconds", "Tempo por vez", 15, ch(8, "8 s (rápido)"), ch(15, "15 s"), ch(25, "25 s"), ch(40, "40 s (calmo)")),
+			{Key: "start", Label: "Primeira palavra (vazio = sorteada)", Type: "line", Default: "", Max: 24, Advanced: true},
+		}},
+	"costas": {Modes: allModes,
+		Rules: []string{"Quem adivinha fica de costas para o telão.", "A sala vê a palavra e só pode fazer sons e gestos: nada de falar a palavra!", "Quem está de frente marca o acerto. Dá para jogar com um celular só."},
+		Options: []Opt{
+			optChoice("mode", "Modo", "solo", ch("solo", "Cada um por si"), ch("times", "Dois times")),
+			optTheme(""), optLevel(""),
+			optChoice("seconds", "Tempo por vez", 60, optSecs(45, 60, 90)...).adv(),
+			optChoice("laps", "Voltas", 1, optMany("volta", "voltas", 1, 2, 3, 4)...).adv(),
+			optChoice("skips", "Pulos por vez", 3, ch(0, "Sem pulo"), ch(1, "1"), ch(3, "3"), ch(5, "5"), ch(9, "9")).adv(),
+		}},
+	"termometro": {Modes: sharedOwn,
+		Rules: []string{"Uma régua entre dois extremos e um ponto secreto que só quem dá a dica vê.", "A dica ajuda a sala a marcar onde fica o ponto; quem chega mais perto pontua.", "Modo equipe: um marcador só, bom com um celular revezando."}},
+	"batata": {Modes: sharedOwn, Judge: true,
+		Rules: []string{"O telão sorteia categoria e letra (“Fruta com M”).", "Quem está com a batata responde para passar adiante; ninguém sabe quando ela estoura.", "Resposta fora da lista passa com “?” e o anfitrião pode anular."}},
+	"stopimg": {Modes: manualOwn, Judge: true,
+		Rules: []string{"Uma foto e algumas letras: escreva o que você vê começando com cada letra.", "Resposta repetida vale menos; o anfitrião pode aceitar ou recusar na hora."}},
 	"memoria": {Modes: allModes,
 		Rules: []string{"Cartas viradas no telão: na sua vez, vire duas.", "Achou o par, pontua e joga de novo; errou, passa a vez.", "Em equipe, todos contra o relógio. Celular revezando: passe o celular a cada vez."}},
 	"quebracabeca": {Modes: manualOwn, Judge: true,

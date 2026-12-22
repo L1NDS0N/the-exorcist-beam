@@ -14,6 +14,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/disk"
 )
 
 // Dir e onde o APK (AppsReceiver) grava apps.json e icons/<pacote>.png.
@@ -44,7 +46,27 @@ type App struct {
 	Package string  `json:"package"`
 	Label   string  `json:"label"`
 	Score   float64 `json:"score"`
-	Hidden  bool    `json:"h,omitempty"` // instalado mas sem icone no launcher (so para nome/icone)
+	Hidden  Flag    `json:"h,omitempty"` // instalado mas sem icone no launcher (so para nome/icone)
+}
+
+// Flag aceita true/false e tambem 1/0: o APK grava "h":1, e com um bool puro o
+// json.Unmarshal da lista inteira falhava (a fileira de apps do inicio nunca carregava).
+type Flag bool
+
+func (f *Flag) UnmarshalJSON(b []byte) error {
+	switch string(b) {
+	case "true", `"true"`, `"1"`:
+		*f = true
+	case "false", "null", `"false"`, `"0"`, `""`:
+		*f = false
+	default:
+		var n float64
+		if err := json.Unmarshal(b, &n); err != nil {
+			return err
+		}
+		*f = n != 0
+	}
+	return nil
 }
 
 type use struct {
@@ -91,7 +113,7 @@ func (u *Usage) Record(pkg string, w float64, now time.Time, minGap time.Duratio
 	u.m[pkg] = use{Score: decay(cur.Score, cur.At, now) + w, At: now}
 	if u.path != "" {
 		b, _ := json.Marshal(u.m)
-		_ = os.WriteFile(u.path, b, 0o600)
+		_ = disk.Write(u.path, b)
 	}
 }
 

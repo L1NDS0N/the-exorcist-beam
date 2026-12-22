@@ -35,7 +35,7 @@ export function saveValues(id: string, v: OptValues) {
 function valid(o: GameOpt, v: unknown): boolean {
   switch (o.type) {
     case 'toggle': return typeof v === 'boolean'
-    case 'text': return typeof v === 'string'
+    case 'text': case 'line': return typeof v === 'string'
     case 'multi': case 'list': return Array.isArray(v)
     default: return !o.choices?.length || o.source ? typeof v === typeof o.default : o.choices.some((c) => c.value === v)
   }

@@ -164,3 +164,10 @@ export function music(theme: string | null) {
 
 /** Movimento reduzido pedido pelo sistema. */
 export const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+
+/** Nota avulsa (Sequência Maluca): semitom a partir do dó central, duração em segundos. */
+export function note(semi: number, dur = 0.3, wave: OscillatorType = 'triangle') {
+  const c = audio()
+  if (!c || c.state !== 'running' || prefs().muted) return
+  tone(c.currentTime + 0.01, semi, dur, wave, 0.35)
+}

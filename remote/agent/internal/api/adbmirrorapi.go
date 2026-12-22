@@ -67,7 +67,7 @@ func readJSONOptional(r *http.Request, v any) error {
 	return json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(v)
 }
 
-// AdbMirrorHooks liga o Manager ao projetor: QR na PairActivity e receptor MirrorService.
+// AdbMirrorHooks liga o Manager ao projetor: QR no PairService (overlay) e receptor MirrorService.
 func (s *Server) AdbMirrorHooks(am *adbwifi.Manager) {
 	am.ShowQR = func(text, hint string) error {
 		code, err := qr.Encode(text, qr.M)
@@ -92,8 +92,7 @@ func (s *Server) AdbMirrorHooks(am *adbwifi.Manager) {
 		if s.Input != nil {
 			_ = s.Input.Key(ctx, "wakeup")
 		}
-		_, err = s.Runner.Run(ctx, "am", "start", "-n", PairActivity,
-			"--es", "qr", rows.String(), "--es", "caption", hint, "--ei", "ttl", "120")
+		err = s.showPairQR(ctx, "--es", "qr", rows.String(), "--es", "caption", hint, "--ei", "ttl", "120")
 		return err
 	}
 	am.HideQR = s.hidePairing

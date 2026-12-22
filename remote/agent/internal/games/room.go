@@ -688,7 +688,7 @@ func (r *Room) snapshotLocked(p *Player) snapshot {
 		}
 	}
 
-	if !r.deadline.IsZero() {
+	if h, ok := r.game.(secretClock); !r.deadline.IsZero() && !(ok && h.SecretClock()) {
 		s.Deadline = r.deadline.UnixMilli()
 	}
 	if r.game != nil {
@@ -710,6 +710,9 @@ func (r *Room) snapshotLocked(p *Player) snapshot {
 	}
 	return s
 }
+
+// secretClock: jogo cujo relogio nao vai aos celulares (pavio secreto da batata).
+type secretClock interface{ SecretClock() bool }
 
 // pushLocked manda o estado inteiro a todos: simples, e quem reconecta ja volta em dia.
 func (r *Room) pushLocked() {
