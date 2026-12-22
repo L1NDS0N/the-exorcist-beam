@@ -96,6 +96,11 @@ func TestVideoTocandoEPainelAbertoContamComoUso(t *testing.T) {
 	}
 	w.v.Idle.KeepIfPanel = false
 	g.Tick(ctx)
+	if len(w.shown) != 0 {
+		t.Fatal("tocou ha pouco: ainda conta como uso")
+	}
+	w.adv(time.Duration(w.v.Idle.Minutes) * time.Minute)
+	g.Tick(ctx)
 	if len(w.shown) != 1 {
 		t.Fatal("sem o criterio do painel deveria avisar")
 	}
@@ -164,5 +169,24 @@ func TestParsePower(t *testing.T) {
 	a, d, ok := ParsePower(out)
 	if !a || !ok || d != 425157*time.Millisecond {
 		t.Fatal(a, d, ok)
+	}
+}
+
+func TestTocouHaPoucoNaoAvisa(t *testing.T) {
+	w, g := newWorld()
+	limit := time.Duration(w.v.Idle.Minutes) * time.Minute
+	w.idle = limit - time.Minute
+	w.playing = true
+	g.Tick(ctx)       // segunda metade da janela: registra que tocou
+	w.playing = false // Prime carregando o proximo episodio
+	w.adv(2 * time.Minute)
+	g.Tick(ctx)
+	if len(w.shown) != 0 {
+		t.Fatal("tocou dentro da janela: nao deveria avisar")
+	}
+	w.adv(limit)
+	g.Tick(ctx)
+	if len(w.shown) != 1 {
+		t.Fatal("parado ha mais que a janela: deveria avisar")
 	}
 }

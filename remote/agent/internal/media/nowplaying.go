@@ -70,3 +70,24 @@ func Parse(window, sessions string) NowPlaying {
 	np.App = AppName(np.Package)
 	return np
 }
+
+// activeStates sao os estados de PlaybackState que contam como "em uso": tocando (3),
+// avancando/voltando (4/5), carregando (6) e pulando de faixa (8). Entre um episodio e outro,
+// ou carregando o proximo, apps como o Prime Video passam por 6/8 por alguns segundos.
+var activeStates = map[string]bool{"3": true, "4": true, "5": true, "6": true, "8": true}
+
+// Active diz se alguma sessao de `dumpsys media_session` esta tocando ou prestes a tocar.
+func Active(sessions string) bool {
+	for _, m := range reState.FindAllStringSubmatch(sessions, -1) {
+		if activeStates[m[1]] {
+			return true
+		}
+	}
+	return false
+}
+
+var reAudioPlayer = regexp.MustCompile(`(?m)^\s*AudioPlaybackConfiguration .*state:started.*usage=(USAGE_MEDIA|USAGE_GAME)\b`)
+
+// AudioPlaying le `dumpsys audio`: algum player de midia/jogo com state:started.
+// Pega apps que tocam sem publicar sessao de midia.
+func AudioPlaying(audio string) bool { return reAudioPlayer.MatchString(audio) }
