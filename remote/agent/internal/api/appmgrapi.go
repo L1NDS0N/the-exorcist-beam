@@ -28,9 +28,7 @@ type findEntry struct {
 }
 
 func (s *Server) arun() appmgr.Runner {
-	return func(ctx context.Context, name string, args ...string) ([]byte, error) {
-		return s.Runner.Run(ctx, name, args...)
-	}
+	return func(ctx context.Context, name string, args ...string) ([]byte, error) { return s.Runner.Run(ctx, name, args...) }
 }
 
 func (s *Server) admin(w http.ResponseWriter, r *http.Request) bool {

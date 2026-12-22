@@ -9,9 +9,7 @@ import (
 )
 
 func (s *Server) run(r *http.Request) exorcism.Runner {
-	return func(ctx2 context.Context, name string, args ...string) ([]byte, error) {
-		return s.Runner.Run(ctx2, name, args...)
-	}
+	return func(ctx2 context.Context, name string, args ...string) ([]byte, error) { return s.Runner.Run(ctx2, name, args...) }
 }
 
 func (s *Server) exorcismScan(w http.ResponseWriter, r *http.Request) {

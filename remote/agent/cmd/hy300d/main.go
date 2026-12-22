@@ -20,7 +20,6 @@ import (
 	"time"
 
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/acmex"
-	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/adbwifi"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/api"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/appmgr"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/apps"
@@ -32,6 +31,7 @@ import (
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/input"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/logbuf"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/mdns"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/adbwifi"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/media"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/metrics"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/mirror"
@@ -130,7 +130,7 @@ func main() {
 				}
 				return out, err
 			}}
-		srv.AdbMirrorHooks(am)
+		srv.AdbMirrorHooks(am) // espelho por ADB sem fio (#7)
 		srv.AdbMirror = am
 	}
 	srv.Usage = apps.NewUsage(file("apps-usage.json"))

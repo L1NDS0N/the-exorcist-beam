@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/adbwifi"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/cast"
 	"io"
 	"io/fs"
@@ -17,6 +16,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/adbwifi"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/acmex"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/apps"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/auth"
@@ -39,41 +39,41 @@ import (
 
 // Server reune as dependencias. Todas sao injetaveis para testes.
 type Server struct {
-	Version   string
-	Addr      string // endereco de escuta do painel (flag -addr), para a tela inicial do APK
-	Sys       fs.FS  // /sys
-	Proc      fs.FS  // /proc
-	Runner    device.Runner
-	Input     *input.Injector
-	Auth      *auth.Store
-	Mirror    *mirror.Hub
-	Config    *settings.Store
-	Apps      *apps.Catalog
-	Cert      *acmex.Manager
-	Google    GoogleAuth   // login com Google (fluxo de dispositivo); nil = desligado
-	Ask       Asker        // confirmacao na tela do projetor
-	HTTP      *http.Client // saida para a internet (foto do Google)
-	gflows    googleFlows
-	appr      approvals       // logins esperando o Autorizar no projetor
-	signup    signups         // autocadastro confirmado no projetor (#69)
-	Dismiss   func(id string) // fecha um aviso aberto no projetor; nil = deixa expirar
-	Logs      *logbuf.Buffer  // ultimas linhas do log do agente
-	Update    Updater         // atualizacao pela release do GitHub
-	Store     Store           // loja F-Droid; nil = desligada
-	TmpDir    string          // onde gravar APKs antes do pm install
-	fcache    findCache
-	Push      *Push // notificacoes Web Push; nil = desligado
-	Cast      *cast.Caster
-	Sleep     func(context.Context) error // "apagar a luz" (tela preta); nil = tecla SLEEP
-	share     shareRelay
-	phone     phoneTickets
+	Version string
+	Addr    string // endereco de escuta do painel (flag -addr), para a tela inicial do APK
+	Sys     fs.FS // /sys
+	Proc    fs.FS // /proc
+	Runner  device.Runner
+	Input   *input.Injector
+	Auth    *auth.Store
+	Mirror  *mirror.Hub
+	Config  *settings.Store
+	Apps    *apps.Catalog
+	Cert    *acmex.Manager
+	Google  GoogleAuth   // login com Google (fluxo de dispositivo); nil = desligado
+	Ask     Asker        // confirmacao na tela do projetor
+	HTTP    *http.Client // saida para a internet (foto do Google)
+	gflows  googleFlows
+	appr    approvals      // logins esperando o Autorizar no projetor
+	signup  signups        // autocadastro confirmado no projetor (#69)
+	Dismiss func(id string) // fecha um aviso aberto no projetor; nil = deixa expirar
+	Logs    *logbuf.Buffer // ultimas linhas do log do agente
+	Update  Updater        // atualizacao pela release do GitHub
+	Store   Store  // loja F-Droid; nil = desligada
+	TmpDir  string // onde gravar APKs antes do pm install
+	fcache  findCache
+	Push    *Push // notificacoes Web Push; nil = desligado
+	Cast    *cast.Caster
+	Sleep   func(context.Context) error // "apagar a luz" (tela preta); nil = tecla SLEEP
+	share   shareRelay
+	phone   phoneTickets
 	AdbMirror *adbwifi.Manager // espelho por ADB sem fio (#7); nil = desligado
-	Usage     *apps.Usage
-	Hub       *hub.Hub       // quem esta online e chat; nil = criado no Handler
-	WSTiming  hub.Timing     // sinal de vida do WebSocket; zero = padrao
-	Games     *games.Manager // salas de jogos; nil = criado no Handler
-	Sounds    *sounds.Finder // sons de meme do MyInstants (#68); nil = criado no Handler
-	roomLim   limiter        // codigos de sala errados, por IP
+	Usage   *apps.Usage
+	Hub      *hub.Hub   // quem esta online e chat; nil = criado no Handler
+	WSTiming hub.Timing // sinal de vida do WebSocket; zero = padrao
+	Games    *games.Manager // salas de jogos; nil = criado no Handler
+	Sounds   *sounds.Finder // sons de meme do MyInstants (#68); nil = criado no Handler
+	roomLim  limiter        // codigos de sala errados, por IP
 	// TLS: servido por HTTPS (cookie Secure, link do QR em https)
 	TLS bool
 	// Resolucao da tela do projetor, para toques vindos do espelho.
@@ -81,14 +81,14 @@ type Server struct {
 	Sched            *schedule.Scheduler
 	Stats            *stats.Tracker
 	Telemetry        *telemetry.Buffer // lote de telemetria; nil = desligada
-	Web              fs.FS             // painel compilado
+	Web              fs.FS // painel compilado
 	Now              func() time.Time
-	Capture          func(ctx context.Context) ([]byte, error)                        // saida crua do screencap
+	Capture          func(ctx context.Context) ([]byte, error) // saida crua do screencap
 	Logcat           func(ctx context.Context, args ...string) (io.ReadCloser, error) // logcat ao vivo; nil = desligado
-	Debug            func() []string                                                  // so no modo simulado
-	Started          time.Time                                                        // inicio do agente (tempo ligado)
-	Exit             func()                                                           // desligar o agente; nil = os.Exit(0)
-	LocalPeer        func(*http.Request) bool                                         // so o APK em /admin; nil = sem conferencia
+	Debug            func() []string                           // so no modo simulado
+	Started          time.Time                                 // inicio do agente (tempo ligado)
+	Exit             func()                                    // desligar o agente; nil = os.Exit(0)
+	LocalPeer        func(*http.Request) bool                  // so o APK em /admin; nil = sem conferencia
 
 	// MinPreviewEvery protege o aparelho: prints mais frequentes reaproveitam o ultimo.
 	MinPreviewEvery time.Duration
@@ -96,14 +96,14 @@ type Server struct {
 	PairEvery time.Duration
 
 	logViewers atomic.Int32 // telas de logs abertas
-	lim        limiter
-	panelSeen  atomic.Int64 // unix ms do ultimo acesso autenticado ao painel
-	cpu        metrics.CPU
-	mu         sync.Mutex
-	awake      bool
-	lastShot   time.Time
-	lastW      int
-	lastFrame  preview.Frame
+	lim       limiter
+	panelSeen atomic.Int64 // unix ms do ultimo acesso autenticado ao painel
+	cpu       metrics.CPU
+	mu        sync.Mutex
+	awake     bool
+	lastShot  time.Time
+	lastW     int
+	lastFrame preview.Frame
 }
 
 // SetAwake e chamado pelo laco de observacao (luz acesa ou nao).
