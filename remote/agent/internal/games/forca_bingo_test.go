@@ -35,7 +35,7 @@ func (x *phone) fc(t *testing.T) (v fcView, raw string) {
 func TestForcaCompetitivo(t *testing.T) {
 	_, r, ph, tv := fbStart(t, forcaDef(), "forca", `{"mode":"comp","rounds":1,"seconds":20}`, "bia")
 	g := r.game.(*forca)
-	g.card = card{"Pão-doce", "Comida"}
+	g.card = card{Word: "Pão-doce", Theme: "Comida"}
 	ana, bia := ph[0], ph[1]
 	if g.turn != ana.p.ID {
 		t.Fatalf("vez: %s", g.turn)
@@ -64,7 +64,7 @@ func TestForcaCompetitivo(t *testing.T) {
 func TestForcaCooperativo(t *testing.T) {
 	c, r, ph, tv := fbStart(t, forcaDef(), "forca", `{"mode":"coop","rounds":1,"seconds":20}`, "bia", "caio")
 	g := r.game.(*forca)
-	g.card = card{"gato", ""}
+	g.card = card{Word: "gato", Theme: ""}
 	ph[0].act("letter", "x")
 	ph[1].act("letter", "g")
 	if v, _ := tv.fc(t); len(v.Voted) != 2 || len(v.Used) != 0 {
@@ -91,7 +91,7 @@ func TestForcaCooperativo(t *testing.T) {
 func TestForcaFantasmaEscapa(t *testing.T) {
 	_, r, ph, _ := fbStart(t, forcaDef(), "forca", `{"mode":"comp","rounds":1}`)
 	g := r.game.(*forca)
-	g.card = card{"sol", ""}
+	g.card = card{Word: "sol", Theme: ""}
 	for _, l := range "abcdefg" {
 		ph[0].act("letter", string(l))
 	}

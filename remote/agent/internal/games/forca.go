@@ -28,7 +28,7 @@ type fcOptions struct {
 	Rounds  int      `json:"rounds"`  // palavras na partida
 	Seconds int      `json:"seconds"` // por vez/votacao
 	Words   string   `json:"words"`
-	Cards   []msCard `json:"cards,omitempty"` // do navegador de quem cria; nunca voltam aos celulares
+	Cards   []webCard `json:"cards,omitempty"` // do navegador de quem cria; nunca voltam aos celulares
 }
 
 type forca struct {
@@ -69,10 +69,10 @@ func forcaDef() Def {
 			switch {
 			case o.Theme == "meu":
 				for w := range strings.FieldsFuncSeq(o.Words, func(r rune) bool { return r == '\n' || r == ',' || r == ';' }) {
-					src = append(src, card{tidy(w, 30), ""})
+					src = append(src, card{Word: tidy(w, 30)})
 				}
 			case len(o.Cards) > 0:
-				src = webCards(o.Cards)
+				src = webPool(o.Cards, maxWebCards)
 			}
 			for _, c := range src {
 				if fcGood(c.Word) && !slices.ContainsFunc(g.pool, func(x card) bool { return sameWord(x.Word, c.Word) }) {

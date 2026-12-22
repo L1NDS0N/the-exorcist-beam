@@ -3,6 +3,8 @@ import type { RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import type { GameUI } from '.'
 import { Spot, Stamp, Tarja, useAnswered } from '../components/games/Telao'
+import { AsyncButton } from '../components/AsyncButton'
+import { levelChoices, withDeck, wordThemes } from '../lib/decks'
 
 type View = {
   phase: 'clue' | 'vote' | 'guess' | 'reveal'
@@ -31,9 +33,8 @@ type P = { room: RoomState; link: RoomLink }
 const view = (p: P) => p.room.view as View
 const nameOf = (p: P, id?: string) => p.room.players.find((x) => x.id === id)?.name ?? ''
 
-export const themes: [string, string][] = [['', 'Todos'], ['animais', 'Animais'], ['comida', 'Comida e bebida'], ['casa', 'Casa'], ['lugares', 'Lugares'], ['profissoes', 'Profissões'],
-  ['coisas', 'Coisas'], ['natureza', 'Natureza e corpo'], ['festa', 'Festa e sentimentos']]
-export const levels: [string, string][] = [['', 'Misturada'], ['facil', 'Fácil'], ['medio', 'Média'], ['dificil', 'Difícil']]
+export const themes = wordThemes
+export const levels = levelChoices
 
 const SAVED = 'hy300.infiltrado'
 const defaults = { theme: '', level: 'facil', rounds: 3, seconds: 40 }
@@ -49,7 +50,8 @@ function Options(p: { start: (o: unknown) => void }) {
       </select>
     </label>
   )
-  const go = () => { localStorage.setItem(SAVED, JSON.stringify(o())); p.start(o()) }
+  // Monte do repertório estático (data/decks); sem rede, o agente usa o embutido.
+  const go = async () => { localStorage.setItem(SAVED, JSON.stringify(o())); p.start(await withDeck('infiltrado', o())) }
   return (
     <div class="g-options">
       <div class="g-two">
@@ -59,7 +61,7 @@ function Options(p: { start: (o: unknown) => void }) {
         {pick('Tempo por dica', 'seconds', [[20, '20 s'], [40, '40 s'], [60, '60 s'], [90, '90 s']])}
       </div>
       <p class="hint" style={{ margin: 0 }}>Precisa de 3 ou mais. Cada rodada sorteia um infiltrado novo.</p>
-      <button class="primary" onClick={go}>Começar</button>
+      <AsyncButton class="primary" run={go}>Começar</AsyncButton>
     </div>
   )
 }

@@ -99,6 +99,8 @@ export const gameLook: Record<string, Look> = {
   quemsou: { emoji: '🙈', color: '#ff8fc7', rays: ['#e0559b', '#c03f80'] },
   bomba: { emoji: '💣', color: '#ff5f5f', rays: ['#d93636', '#b02424'] },
   quiz: { emoji: '⚡', color: '#ffd23f', rays: ['#2f6fe0', '#2457b8'] },
+  bandeiras: { emoji: '🏳️', color: '#4cd1a1', rays: ['#14805e', '#0f6249'] },
+  escada: { emoji: '🪜', color: '#b98cff', rays: ['#2a1d55', '#1d143f'] },
   memes: { emoji: '🖼️', color: '#7ee0c3', rays: ['#1f8f74', '#16705a'] },
   oito: { emoji: '🃏', color: '#ff9f6b', rays: ['#a3332a', '#80241d'] },
   royale: { emoji: '🌪️', color: '#7fd4ff', rays: ['#16456e', '#0f3352'] },
@@ -112,6 +114,8 @@ export const gameLook: Record<string, Look> = {
   fuga: { emoji: '🚓', color: '#6fb6ff', rays: ['#1f4f8f', '#163b6b'] },
   forca: { emoji: '🏚️', color: '#9be29b', rays: ['#2b4a3a', '#1d3528'] },
   bingo: { emoji: '🎱', color: '#ff7ad9', rays: ['#8a1f6b', '#6a1752'] },
+  mimica: { emoji: '🤸', color: '#ff9ad5', rays: ['#e8590c', '#c2410c'] },
+  grade: { emoji: '🔮', color: '#d0a8ff', rays: ['#4a2a7a', '#b8860b'] },
 }
 export const lookOf = (id?: string): Look => gameLook[id ?? ''] ?? { emoji: '🎲', color: '#b68cff', rays: ['#4b2f9e', '#3a2480'] }
 

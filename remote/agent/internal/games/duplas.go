@@ -20,6 +20,8 @@ type dpOptions struct {
 	Laps    int    `json:"laps"`
 	Seconds int    `json:"seconds"` // por dica e por chute; 0 = sem tempo
 	Hints   int    `json:"hints"`
+	// Cards: sorteio do repertorio estatico feito pelo navegador do anfitriao (#90).
+	Cards []webCard `json:"cards,omitempty"`
 }
 
 type dpTurn struct {
@@ -56,6 +58,9 @@ func duplasDef() Def {
 				o.Seconds = min(max(o.Seconds, 15), 120)
 			}
 			g := &duplas{opt: o, pool: cards(o.Theme, o.Level)}
+			if p := webPool(o.Cards, 30); p != nil {
+				g.pool = p
+			}
 			if len(g.pool) == 0 {
 				return nil, errors.New("tema desconhecido")
 			}
@@ -116,7 +121,7 @@ func (g *duplas) nextTurn(r *Room) {
 }
 
 func (g *duplas) newWord(r *Room) {
-	g.card = r.Draw(g.pool)
+	g.card = r.DrawUpTo(g.pool, rampLevel(g.opt.Level, g.lap-1, g.opt.Laps))
 	g.phase, g.hints, g.misses, g.won, g.gained = "hint", nil, nil, false, nil
 	g.clock(r)
 }

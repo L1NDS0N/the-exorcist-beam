@@ -25,6 +25,8 @@ type rbOptions struct {
 	Laps    int    `json:"laps"`
 	Seconds int    `json:"seconds"`
 	Level   string `json:"level"` // facil | medio | dificil | "" = misturado
+	// Cards: sorteio do repertorio estatico feito pelo navegador do anfitriao (#90).
+	Cards []webCard `json:"cards,omitempty"`
 }
 
 type rabisco struct {
@@ -56,7 +58,11 @@ func rabiscoDef() Def {
 			if _, ok := levels[o.Level]; !ok {
 				o.Level = ""
 			}
-			return &rabisco{opt: o, pool: cards("", o.Level)}, nil
+			g := &rabisco{opt: o, pool: cards("", o.Level)}
+			if p := webPool(o.Cards, 30); p != nil {
+				g.pool = p
+			}
+			return g, nil
 		}}
 }
 
@@ -89,7 +95,7 @@ func (g *rabisco) nextDrawer(r *Room) {
 }
 
 func (g *rabisco) newWord(r *Room) {
-	g.card = r.Draw(g.pool)
+	g.card = r.DrawUpTo(g.pool, rampLevel(g.opt.Level, g.lap-1, g.opt.Laps))
 	g.phase, g.strokes, g.guesses, g.right, g.gained = "draw", nil, nil, nil, map[string]int{}
 	g.last = map[string]time.Time{}
 	g.started = r.m.now()

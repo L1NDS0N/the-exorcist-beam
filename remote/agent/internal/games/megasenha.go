@@ -28,16 +28,8 @@ type msOptions struct {
 	Words   string `json:"words"`   // baralho proprio, separado por linha ou virgula
 	// Cards: palavras que o navegador de quem cria buscou nas APIs publicas (#90).
 	// Ficam so no agente: nao voltam para os outros celulares.
-	Cards []msCard `json:"cards,omitempty"`
+	Cards []webCard `json:"cards,omitempty"`
 }
-
-type msCard struct {
-	Word  string `json:"word"`
-	Theme string `json:"theme"`
-}
-
-// msMaxCards limita o que o navegador pode mandar.
-const msMaxCards = 800
 
 type msGuess struct {
 	Player string `json:"player"`
@@ -77,13 +69,13 @@ func megasenhaDef() Def {
 				for w := range strings.FieldsFuncSeq(o.Words, func(r rune) bool { return r == '\n' || r == ',' || r == ';' }) {
 					w = tidy(w, 30)
 					if len(fold(w)) >= 2 && !slices.ContainsFunc(g.pool, func(c card) bool { return sameWord(c.Word, w) }) {
-						g.pool = append(g.pool, card{w, ""})
+						g.pool = append(g.pool, card{Word: w})
 					}
 				}
 				if len(g.pool) < 5 {
 					return nil, errors.New("escreva pelo menos 5 palavras diferentes")
 				}
-			} else if g.pool = webCards(o.Cards); len(g.pool) < 5 {
+			} else if g.pool = webPool(o.Cards, 30); len(g.pool) < 5 {
 				g.pool = cards(o.Theme, o.Level) // sem rede: baralho embutido
 			}
 			if len(g.pool) == 0 {
@@ -91,20 +83,6 @@ func megasenhaDef() Def {
 			}
 			return g, nil
 		}}
-}
-
-// webCards limpa as palavras vindas do navegador (sem repetidas).
-func webCards(in []msCard) []card {
-	var out []card
-	seen := map[string]bool{}
-	for _, c := range in[:min(len(in), msMaxCards)] {
-		w, t := tidy(c.Word, 30), tidy(c.Theme, 30)
-		if k := fold(w); len(k) >= 2 && !seen[k] {
-			seen[k] = true
-			out = append(out, card{w, t})
-		}
-	}
-	return out
 }
 
 func (g *megasenha) Start(r *Room) { g.nextDealer(r) }
@@ -133,7 +111,7 @@ func (g *megasenha) nextDealer(r *Room) {
 }
 
 func (g *megasenha) newWord(r *Room) {
-	g.card = r.Draw(g.pool)
+	g.card = r.DrawUpTo(g.pool, rampLevel(g.opt.Level, g.lap-1, g.opt.Laps))
 	g.phase, g.hints, g.guesses, g.winner = "clue", nil, nil, ""
 	g.last, g.gained = map[string]time.Time{}, nil
 	g.clock(r)

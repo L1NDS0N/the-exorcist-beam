@@ -33,7 +33,7 @@ type bgOptions struct {
 	Seconds int      `json:"seconds"` // entre bolas; 0 = o anfitriao sorteia
 	Mark    string   `json:"mark"`    // auto | manual
 	Words   string   `json:"words"`
-	Cards   []msCard `json:"cards,omitempty"`
+	Cards   []webCard `json:"cards,omitempty"`
 }
 
 type bgSheet struct {
@@ -81,7 +81,7 @@ func bingoDef() Def {
 				if o.Theme == "meu" {
 					src = strings.FieldsFunc(o.Words, func(r rune) bool { return r == '\n' || r == ',' || r == ';' })
 				} else {
-					for _, c := range webCards(o.Cards) {
+					for _, c := range webPool(o.Cards, maxWebCards) {
 						src = append(src, c.Word)
 					}
 				}

@@ -108,7 +108,11 @@ func (s *Server) screenMessage(w http.ResponseWriter, r *http.Request) {
 	if from == "" {
 		from = u.Name
 	}
-	if err := s.Popup(r.Context(), Popup{ID: id, From: from, Text: b.Text, Image: b.Image, Sound: b.Sound, TTL: b.TTL, Big: b.Big, Style: popupStyle(b.Style)}); err != nil {
+	style := popupStyle(b.Style)
+	if b.Text == "" && b.Image == "" && b.Sound != "" { // so som: vira status discreto ("Fulano enviou o som X"), nunca janela
+		style, b.Text, b.TTL = guard.StyleToast, "🔊 enviou "+soundName(b.Sound), 4
+	}
+	if err := s.Popup(r.Context(), Popup{ID: id, From: from, Text: b.Text, Image: b.Image, Sound: b.Sound, TTL: b.TTL, Big: b.Big, Style: style}); err != nil {
 		http.Error(w, err.Error(), http.StatusBadGateway)
 		return
 	}
@@ -136,4 +140,15 @@ func popupStyle(s string) string {
 		return guard.StyleToast
 	}
 	return ""
+}
+
+// soundName: "…/sounds/bruh-sound-effect.mp3" -> "bruh sound effect".
+func soundName(u string) string {
+	n := u[strings.LastIndex(u, "/")+1:]
+	n = strings.TrimSuffix(n, ".mp3")
+	n = strings.NewReplacer("-", " ", "_", " ").Replace(n)
+	if n == "" {
+		return "um som"
+	}
+	return n
 }
