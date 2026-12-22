@@ -238,8 +238,7 @@ func (s *Server) pairStart(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
 	defer cancel()
 	_ = s.Input.Key(ctx, "wakeup")
-	_, err = s.Runner.Run(ctx, "am", "start", "-n", PairActivity,
-		"--es", "qr", rows.String(), "--es", "code", p.Code,
+	err = s.showPairQR(ctx, "--es", "qr", rows.String(), "--es", "code", p.Code,
 		"--es", "host", r.Host, "--ei", "ttl", "120")
 	if err != nil {
 		http.Error(w, "não deu para mostrar o QR no projetor (o app The Exorcist Beam está instalado?)", http.StatusBadGateway)
@@ -248,13 +247,28 @@ func (s *Server) pairStart(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, map[string]any{"expiresAt": p.Expires})
 }
 
-// PairActivity e a tela do APK que desenha o QR.
-const PairActivity = "io.hy300.painel/.PairActivity"
+// PairService desenha o QR numa sobreposicao (sem trocar de activity: o firmware do HY300 mata o
+// app em primeiro plano quando outra activity assume a tela). PairActivity so para APKs antigos.
+const (
+	PairService  = "io.hy300.painel/.PairService"
+	PairActivity = "io.hy300.painel/.PairActivity"
+)
+
+// showPairQR abre o QR no overlay; se o APK ainda nao tem o PairService, cai para a PairActivity.
+func (s *Server) showPairQR(ctx context.Context, extras ...string) error {
+	out, err := s.Runner.Run(ctx, "am", append([]string{"start-foreground-service", "-n", PairService}, extras...)...)
+	if err == nil && !strings.Contains(string(out), "Error") {
+		return nil
+	}
+	_, err = s.Runner.Run(ctx, "am", append([]string{"start", "-n", PairActivity}, extras...)...)
+	return err
+}
 
 func (s *Server) hidePairing() {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	_, _ = s.Runner.Run(ctx, "am", "start", "-n", PairActivity, "--ez", "close", "true")
+	// so o servico: "am start" na activity para fechar abriria uma tela por cima do app da frente
+	_, _ = s.Runner.Run(ctx, "am", "start-foreground-service", "-n", PairService, "--ez", "close", "true")
 }
 
 type pairBody struct {

@@ -63,6 +63,10 @@ func TestParearPorCodigo(t *testing.T) {
 			am = c
 		}
 	}
+	// overlay (PairService), nunca uma activity por cima do app da frente
+	if !strings.HasPrefix(am, "am start-foreground-service -n "+PairService) {
+		t.Fatalf("QR deveria abrir no overlay: %q", am)
+	}
 	m := regexp.MustCompile(`--es code (\d{6})`).FindStringSubmatch(am)
 	if m == nil {
 		t.Fatalf("QR nao mostrado: %q", am)

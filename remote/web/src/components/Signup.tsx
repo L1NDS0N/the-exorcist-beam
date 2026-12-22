@@ -1,8 +1,10 @@
 import { Match, Show, Switch, createSignal, onCleanup } from 'solid-js'
-import { beamApp, refreshMe, signupApi, signupSecretFrom } from '../lib/auth'
+import { refreshMe, signupApi, signupSecretFrom } from '../lib/auth'
 import { profileApi } from '../lib/profile'
 import { Spinner } from './AsyncButton'
 import { Icon } from './Icon'
+import { QrScanButton } from './QrScanButton'
+import { canScanQr } from '../lib/qrscan'
 
 /**
  * Criar conta (ou logar este aparelho numa conta existente) com confirmacao no projetor (#69):
@@ -48,14 +50,11 @@ export function Signup(p: { device?: boolean; onBack: () => void }) {
     await refreshMe()
   })
 
-  // leitor de QR do app Android: devolve o texto lido em window.onBeamQr
-  const w = window as unknown as { onBeamQr?: (t: string) => void }
-  w.onBeamQr = (t: string) => {
+  const onQr = (t: string) => {
     const s = signupSecretFrom(t)
     if (s) confirm({ secret: s })
     else setErr('Esse QR não é o de confirmação do projetor.')
   }
-  onCleanup(() => { delete w.onBeamQr })
 
   const back = () => {
     if (id()) signupApi.cancel(id()).catch(() => undefined)
@@ -84,14 +83,12 @@ export function Signup(p: { device?: boolean; onBack: () => void }) {
           </form>
         </Match>
         <Match when={id()}>
-          <p>Digite o código que apareceu no projetor{beamApp()?.scanQr ? ' ou leia o QR' : ''}.</p>
+          <p>Digite o código que apareceu no projetor{canScanQr() ? ' ou leia o QR' : ''}.</p>
           <p class="muted" style={{ 'font-size': '13px' }}>Expira em {Math.floor(left() / 60)}:{String(left() % 60).padStart(2, '0')}</p>
           <input class="code" inputmode="numeric" maxlength={6} autofocus placeholder="000000" aria-label="Código do projetor" disabled={busy()}
             onInput={(e) => { const v = e.currentTarget.value.replace(/\D/g, ''); e.currentTarget.value = v; if (v.length === 6) confirm({ code: v }) }} />
           <Show when={busy()}><p class="muted with-icon"><Spinner /> Confirmando…</p></Show>
-          <Show when={beamApp()?.scanQr}>
-            <button class="with-icon" onClick={() => beamApp()!.scanQr!()} disabled={busy()} style={{ padding: '10px' }}><Icon name="qrcode" /> Ler QR do projetor</button>
-          </Show>
+          <QrScanButton disabled={busy()} onText={onQr} onError={setErr} />
         </Match>
       </Switch>
       <Show when={err()}><p class="danger" role="alert" style={{ margin: 0 }}>{err()}</p></Show>
