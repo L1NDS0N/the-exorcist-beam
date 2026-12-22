@@ -3,6 +3,8 @@ import type { RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import type { GameUI } from '.'
 import { Spot, useAnswered } from '../components/games/Telao'
+import { AsyncButton } from '../components/AsyncButton'
+import { categories, fetchWords } from '../lib/wordsource'
 
 type View = {
   phase: 'clue' | 'reveal'
@@ -27,10 +29,10 @@ const view = (p: P) => p.room.view as View
 const nameOf = (p: P, id?: string) => p.room.players.find((x) => x.id === id)?.name ?? ''
 
 const themes: [string, string][] = [['', 'Todos'], ['animais', 'Animais'], ['comida', 'Comida e bebida'], ['casa', 'Casa'], ['lugares', 'Lugares'], ['profissoes', 'Profissões'],
-  ['coisas', 'Coisas'], ['natureza', 'Natureza e corpo'], ['festa', 'Festa e sentimentos'], ['meu', 'Minhas palavras']]
+  ['coisas', 'Coisas'], ['natureza', 'Natureza e corpo'], ['festa', 'Festa e sentimentos'], ['web', 'Da internet (escolher categorias)'], ['meu', 'Minhas palavras']]
 
 const SAVED = 'hy300.megasenha'
-const defaults = { theme: '', level: '', laps: 2, seconds: 45, hints: 5, words: '' }
+const defaults = { theme: '', level: '', laps: 2, seconds: 45, hints: 5, words: '', cats: ['animais', 'objetos', 'profissoes'] as string[] }
 
 function Options(p: { start: (o: unknown) => void }) {
   let saved = defaults
@@ -44,7 +46,15 @@ function Options(p: { start: (o: unknown) => void }) {
       </select>
     </label>
   )
-  const go = () => { localStorage.setItem(SAVED, JSON.stringify(o())); p.start(o()) }
+  const go = async () => {
+    localStorage.setItem(SAVED, JSON.stringify(o()))
+    const { cats, ...rest } = o()
+    if (rest.theme !== 'web') return p.start(rest)
+    // Palavras das APIs públicas (cache de dias); sem rede, o agente usa o baralho embutido.
+    const cards = (await fetchWords(cats, rest.level)).map((w) => ({ word: w.word, theme: w.theme }))
+    p.start({ ...rest, theme: '', cards })
+  }
+  const toggle = (id: string, on: boolean) => set({ cats: on ? [...o().cats, id] : o().cats.filter((x) => x !== id) })
   return (
     <div class="g-options">
       <div class="g-two">
@@ -59,8 +69,15 @@ function Options(p: { start: (o: unknown) => void }) {
           <textarea rows="5" maxlength={1500} value={saved.words} onInput={(e) => set({ words: e.currentTarget.value })} placeholder={'Vó Lourdes\nPraia Grande\nLasanha'} />
         </label>
       </Show>
+      <Show when={o().theme === 'web'}>
+        <fieldset class="field g-cats" data-testid="ms-cats"><legend>Categorias (Wikidata e IBGE; sem internet, usa o baralho do projetor)</legend>
+          <For each={categories}>{(c) => (
+            <label><input type="checkbox" checked={saved.cats.includes(c.id)} onChange={(e) => toggle(c.id, e.currentTarget.checked)} /> {c.name}</label>
+          )}</For>
+        </fieldset>
+      </Show>
       <p class="hint" style={{ margin: 0 }}>Em cada volta, todos são dealer uma vez.</p>
-      <button class="primary" onClick={go}>Começar</button>
+      <AsyncButton class="primary" run={go} disabled={o().theme === 'web' && !o().cats.length}>Começar</AsyncButton>
     </div>
   )
 }

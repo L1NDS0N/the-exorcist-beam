@@ -59,6 +59,8 @@ type Def struct {
 // Manager guarda as salas abertas e o placar.
 type Manager struct {
 	Scores *Scores
+	// Seen: palavras ja sorteadas pela familia (nao repetir entre partidas).
+	Seen *Seen
 
 	defs  []Def
 	now   func() time.Time
@@ -70,7 +72,7 @@ type Manager struct {
 // New cria o gerenciador. path e o games.json ("" = so memoria).
 func New(path string, now func() time.Time, defs []Def) *Manager {
 	return &Manager{
-		Scores: loadScores(path), defs: defs, now: now, rooms: map[string]*Room{},
+		Scores: loadScores(path), Seen: loadSeen(seenPath(path)), defs: defs, now: now, rooms: map[string]*Room{},
 		after: func(d time.Duration, f func()) func() { t := time.AfterFunc(d, f); return func() { t.Stop() } },
 	}
 }
@@ -163,4 +165,11 @@ func newToken() string {
 	b := make([]byte, 24)
 	rand.Read(b)
 	return base64.RawURLEncoding.EncodeToString(b)
+}
+
+func seenPath(path string) string {
+	if path == "" {
+		return ""
+	}
+	return strings.TrimSuffix(path, ".json") + "-palavras.bin"
 }

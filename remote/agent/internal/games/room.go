@@ -176,6 +176,10 @@ func (r *Room) StopTimer() {
 // sala). Quando todas ja sairam, recomeca.
 func (r *Room) Draw(pool []card) card {
 	left := slices.DeleteFunc(slices.Clone(pool), func(c card) bool { return r.drawn[c.Word] })
+	// Prefere o que a familia nao viu ha tempos (Seen); repete so quando esgota.
+	if fresh := slices.DeleteFunc(slices.Clone(left), func(c card) bool { return r.seen().Has(c.Word) }); len(fresh) > 0 {
+		left = fresh
+	}
 	if len(left) == 0 {
 		for _, c := range pool {
 			delete(r.drawn, c.Word)
@@ -187,6 +191,7 @@ func (r *Room) Draw(pool []card) card {
 		r.drawn = map[string]bool{}
 	}
 	r.drawn[c.Word] = true
+	r.seen().Add(c.Word)
 	return c
 }
 
@@ -572,7 +577,7 @@ type snapshot struct {
 	Chat   []ChatLine `json:"chat,omitempty"`
 	AIMood string     `json:"aiMood,omitempty"`
 	// AIView: o que a IA ve do jogo; so vai ao anfitriao, cujo navegador joga por ela.
-	AIView any `json:"aiView,omitempty"`
+	AIView any    `json:"aiView,omitempty"`
 	AIID   string `json:"aiId,omitempty"`
 }
 
