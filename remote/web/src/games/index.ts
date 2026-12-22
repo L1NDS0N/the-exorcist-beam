@@ -39,4 +39,5 @@ export const gameUIs: Record<string, GameUI> = {
   duplas: game(() => import('./Duplas').then((m) => m.duplas)),
   detetive: game(() => import('./Detetive').then((m) => m.detetive)),
   fuga: game(() => import('./Fuga').then((m) => m.fuga)),
+  pistas: game(() => import('./Pistas').then((m) => m.pistas)),
 }
