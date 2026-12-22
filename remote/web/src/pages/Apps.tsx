@@ -1,24 +1,29 @@
-import { For, Match, Show, Switch, createSignal, onSettled } from 'solid-js'
+import { For, Match, Show, Switch, createMemo, createSignal } from 'solid-js'
 import { api, type ManagedApp, type StoreHit } from '../lib/api'
 import { me } from '../lib/auth'
 import { notify } from '../lib/store'
+import { useSWR } from '../lib/swr'
 import { Icon } from '../components/Icon'
+import { AsyncButton, Spinner } from '../components/AsyncButton'
 import { Exorcism } from './Exorcism'
 import { Assistant } from './Assistant'
 
 type Tab = 'installed' | 'store' | 'exorcism' | 'assistant'
 
-/** Apps: instalados (gerenciar), loja F-Droid e exorcismo. */
+/** Apps: instalados (gerenciar), loja F-Droid, exorcismo e IA. */
 export function Apps() {
   const [tab, setTab] = createSignal<Tab>((localStorage.getItem('hy300.appsTab') as Tab) || 'installed')
   const go = (t: Tab) => { setTab(t); localStorage.setItem('hy300.appsTab', t) }
-  const b = (t: Tab, label: string) => (
-    <button aria-pressed={String(tab() === t) as 'true' | 'false'} onClick={() => go(t)}>{label}</button>
+  const b = (t: Tab, label: string, tip: string) => (
+    <button aria-pressed={String(tab() === t) as 'true' | 'false'} onClick={() => go(t)} data-tip={tip}>{label}</button>
   )
   return (
     <>
       <div class="seg" style={{ 'grid-template-columns': 'repeat(4, 1fr)' }} role="group" aria-label="Seção de apps">
-        {b('installed', 'Instalados')}{b('store', 'Loja F-Droid')}{b('exorcism', 'Exorcismo')}{b('assistant', 'IA')}
+        {b('installed', 'Instalados', 'Gerenciar os apps do projetor')}
+        {b('store', 'Loja F-Droid', 'Buscar e instalar apps livres')}
+        {b('exorcism', 'Exorcismo', 'Desativar malware e bloatware conhecidos')}
+        {b('assistant', 'IA', 'Assistente que diagnostica o projetor')}
       </div>
       <Switch>
         <Match when={tab() === 'installed'}><Installed /></Match>
@@ -30,82 +35,129 @@ export function Apps() {
   )
 }
 
-const actions: { id: string; label: string; ask?: string; danger?: boolean }[] = [
-  { id: 'stop', label: 'Forçar parada' },
-  { id: 'cache', label: 'Limpar cache' },
-  { id: 'data', label: 'Limpar dados', ask: 'Apaga login, configurações e downloads deste app. Continuar?', danger: true },
-  { id: 'uninstall', label: 'Desinstalar', ask: 'Desinstalar este app?', danger: true },
+const actions: { id: string; label: string; tip: string; ask?: string; danger?: boolean }[] = [
+  { id: 'stop', label: 'Forçar parada', tip: 'Fecha o app agora (ele pode abrir de novo depois)' },
+  { id: 'cache', label: 'Limpar cache', tip: 'Apaga arquivos temporários; não perde login nem configurações' },
+  { id: 'data', label: 'Limpar dados', tip: 'Apaga login, configurações e downloads do app', ask: 'Apaga login, configurações e downloads deste app. Continuar?', danger: true },
+  { id: 'uninstall', label: 'Desinstalar', tip: 'Remove o app do projetor', ask: 'Desinstalar este app?', danger: true },
 ]
 
+const iconUrl = (pkg: string) => `/api/apps/${pkg}/icon`
+
+function AppIcon(p: { pkg: string; size: number }) {
+  return (
+    <span class="app-ic" style={{ width: `${p.size}px`, height: `${p.size}px` }}>
+      <img src={iconUrl(p.pkg)} alt="" width={p.size} height={p.size} loading="lazy" onError={(e) => { e.currentTarget.style.visibility = 'hidden' }} />
+    </span>
+  )
+}
+
+function SkeletonGrid(p: { n: number }) {
+  return (
+    <div class="app-grid" aria-busy="true" aria-label="Carregando">
+      <For each={Array.from({ length: p.n }, (_, i) => i)}>{() => (
+        <div class="app-tile skeleton"><span class="sk sk-ic" /><span class="sk sk-line" /><span class="sk sk-line short" /></div>
+      )}</For>
+    </div>
+  )
+}
+
 function Installed() {
-  const [list, setList] = createSignal<ManagedApp[] | null>(null)
+  const apps = useSWR('apps.manage', api.manageApps)
   const [open, setOpen] = createSignal<string | null>(null)
   const [ver, setVer] = createSignal('')
-  const [busy, setBusy] = createSignal(false)
+  const [system, setSystem] = createSignal(false)
+  const [q, setQ] = createSignal('')
   const admin = () => me()?.role === 'admin'
-  const load = () => api.manageApps().then(setList).catch(() => notify('Não deu para listar os apps'))
-  onSettled(() => { load() })
-  const expand = (a: ManagedApp) => {
+  const list = createMemo(() => (apps.data() ?? [])
+    .filter((a) => (system() ? a.system : !a.system || !a.enabled))
+    .filter((a) => !q() || `${a.label} ${a.package}`.toLowerCase().includes(q().toLowerCase())))
+  const selected = () => apps.data()?.find((a) => a.package === open())
+  const pick = (a: ManagedApp) => {
     if (open() === a.package) return setOpen(null)
     setOpen(a.package); setVer('')
     api.appVersion(a.package).then((v) => setVer(v.version)).catch(() => {})
   }
   const run = async (a: ManagedApp, act: string, ask?: string) => {
     if (ask && !confirm(`${a.label}: ${ask}`)) return
-    setBusy(true)
     try {
       await api.appDo(a.package, act, a.system)
       notify('Feito ✔')
-      if (act === 'uninstall' || act === 'disable' || act === 'enable') { setOpen(null); load() }
-    } catch (e) { notify((e as Error).message) } finally { setBusy(false) }
+      if (act === 'uninstall' || act === 'disable' || act === 'enable') { setOpen(null); await apps.revalidate() }
+    } catch (e) { notify((e as Error).message) }
   }
   let file!: HTMLInputElement
+  const [uploading, setUploading] = createSignal('')
   const upload = async () => {
     const f = file.files?.[0]
     if (!f) return
-    setBusy(true); notify(`Enviando ${f.name}…`)
-    try { await api.uploadApk(f); notify(`${f.name} instalado ✔`); load() } catch (e) { notify((e as Error).message) } finally { setBusy(false); file.value = '' }
+    setUploading(f.name)
+    try { await api.uploadApk(f); notify(`${f.name} instalado ✔`); await apps.revalidate() } catch (e) { notify((e as Error).message) } finally { setUploading(''); file.value = '' }
   }
   return (
     <>
-      <Show when={admin()}>
-        <section class="card">
-          <label class="field">Instalar APK do seu aparelho
-            <input ref={file} type="file" accept=".apk,application/vnd.android.package-archive" disabled={busy()} onChange={upload} data-testid="apk-upload" />
-          </label>
-        </section>
-      </Show>
-      <Show when={list()} fallback={<p class="muted">Carregando…</p>}>
-        <section class="card app-list">
-          <For each={list()!}>{(a) => (
-            <div class="app-line" data-testid="managed-app">
-              <button class="app-head" onClick={() => expand(a)} aria-expanded={String(open() === a.package) as 'true' | 'false'}>
-                <img src={`/api/apps/${a.package}/icon`} alt="" width="32" height="32" loading="lazy" onError={(e) => { e.currentTarget.style.visibility = 'hidden' }} />
-                <span style={{ flex: 1, 'text-align': 'left' }}>
-                  <b>{a.label}</b>{!a.enabled ? ' (desativado)' : ''}
-                  <span class="muted" style={{ display: 'block', 'font-size': '11px' }}>{a.package}{a.system ? ' · sistema' : ''}{a.locked ? ' · protegido' : ''}</span>
-                </span>
-              </button>
-              <Show when={open() === a.package}>
-                <div class="app-actions">
-                  <span class="muted" style={{ 'font-size': '12px' }}>Versão {ver() || '…'}</span>
-                  <Show when={admin()} fallback={<span class="muted">Só administradores alteram apps.</span>}>
-                    <div class="app-btns">
-                      <For each={actions}>{(x) => (
-                        <Show when={!a.locked || x.id === 'stop' || x.id === 'cache'}>
-                          <button class={x.danger ? 'danger' : ''} disabled={busy()} onClick={() => run(a, x.id, x.ask)}>{x.label}</button>
-                        </Show>
-                      )}</For>
-                      <Show when={!a.locked}>
-                        <button disabled={busy()} onClick={() => run(a, a.enabled ? 'disable' : 'enable')}>{a.enabled ? 'Desativar' : 'Reativar'}</button>
-                      </Show>
-                    </div>
-                  </Show>
+      <section class="card">
+        <div class="app-toolbar">
+          <input type="search" placeholder="Buscar app" aria-label="Buscar app" value={q()} onInput={(e) => setQ(e.currentTarget.value)} />
+          <div class="seg" role="group" aria-label="Tipo de app">
+            <button aria-pressed={String(!system()) as 'true' | 'false'} onClick={() => setSystem(false)} data-tip="Apps que você instalou e os desativados">Meus apps</button>
+            <button aria-pressed={String(system()) as 'true' | 'false'} onClick={() => setSystem(true)} data-tip="Apps que vieram com o projetor">Sistema</button>
+          </div>
+          <Show when={admin()}>
+            <label class={uploading() ? 'drop compact busy' : 'drop compact'} data-tip="Instalar um arquivo .apk deste aparelho no projetor">
+              {uploading() ? <Spinner /> : <Icon name="upload" />}
+              <span>{uploading() ? `Instalando ${uploading()}…` : 'Instalar APK'}</span>
+              <input ref={file} type="file" accept=".apk,application/vnd.android.package-archive" disabled={!!uploading()} onChange={upload} data-testid="apk-upload" />
+            </label>
+          </Show>
+        </div>
+      </section>
+
+      <Show when={selected()}>
+        {(a) => (
+          <section class="card app-detail">
+            <div class="card-head">
+              <div class="app-detail-head">
+                <AppIcon pkg={a().package} size={48} />
+                <div>
+                  <h2>{a().label}</h2>
+                  <span class="hint">{a().package} · versão {ver() || '…'}{a().system ? ' · sistema' : ''}{a().locked ? ' · protegido' : ''}</span>
                 </div>
-              </Show>
+              </div>
+              <button class="icon-btn" aria-label="Fechar detalhes" data-tip="Fechar detalhes" onClick={() => setOpen(null)}><Icon name="close" /></button>
             </div>
+            <Show when={admin()} fallback={<span class="hint">Só administradores alteram apps.</span>}>
+              <div class="app-btns">
+                <For each={actions}>{(x) => (
+                  <Show when={!a().locked || x.id === 'stop' || x.id === 'cache'}>
+                    <AsyncButton class={x.danger ? 'danger' : ''} tip={x.tip} run={() => run(a(), x.id, x.ask)}>{x.label}</AsyncButton>
+                  </Show>
+                )}</For>
+                <Show when={!a().locked}>
+                  <AsyncButton tip={a().enabled ? 'Desliga o app sem desinstalar (reversível)' : 'Liga o app de novo'} run={() => run(a(), a().enabled ? 'disable' : 'enable')}>
+                    {a().enabled ? 'Desativar' : 'Reativar'}
+                  </AsyncButton>
+                </Show>
+              </div>
+            </Show>
+          </section>
+        )}
+      </Show>
+
+      <Show when={apps.data()} fallback={<SkeletonGrid n={12} />}>
+        <div class="app-grid">
+          <For each={list()} fallback={<p class="muted">Nenhum app aqui.</p>}>{(a) => (
+            <button class={open() === a.package ? 'app-tile on' : 'app-tile'} onClick={() => pick(a)} data-testid="managed-app"
+              data-tip={`${a.label} (${a.package})`} aria-label={`${a.label}, ${a.package}`}>
+              <AppIcon pkg={a.package} size={44} />
+              <span class="app-name">{a.label}</span>
+              <span class="app-pkg">{a.package}</span>
+              <Show when={!a.enabled || a.locked}>
+                <span class={!a.enabled ? 'badge off' : 'badge'}>{!a.enabled ? 'desativado' : 'protegido'}</span>
+              </Show>
+            </button>
           )}</For>
-        </section>
+        </div>
       </Show>
     </>
   )
@@ -113,41 +165,48 @@ function Installed() {
 
 function Store() {
   const [hits, setHits] = createSignal<StoreHit[] | null>(null)
-  const [busy, setBusy] = createSignal<string | null>(null)
+  const [searching, setSearching] = createSignal(false)
   const admin = () => me()?.role === 'admin'
   let q!: HTMLInputElement
   const search = async (e: Event) => {
     e.preventDefault()
     if (q.value.trim().length < 2) return
-    setHits(null); setBusy('search')
-    try { setHits(await api.storeSearch(q.value.trim())) } catch (err) { notify((err as Error).message); setHits([]) } finally { setBusy(null) }
+    setSearching(true)
+    try { setHits(await api.storeSearch(q.value.trim())) } catch (err) { notify((err as Error).message); setHits([]) } finally { setSearching(false) }
   }
   const install = async (h: StoreHit) => {
     if (!confirm(`Instalar ${h.name} do F-Droid no projetor?`)) return
-    setBusy(h.package); notify(`Baixando ${h.name} no projetor…`)
-    try { const r = await api.storeInstall(h.package); notify(`${h.name} ${r.version} instalado ✔`) } catch (e) { notify((e as Error).message) } finally { setBusy(null) }
+    try { const r = await api.storeInstall(h.package); notify(`${h.name} ${r.version} instalado ✔`) } catch (e) { notify((e as Error).message) }
   }
   return (
     <>
       <section class="card">
-        <form onSubmit={search} style={{ display: 'flex', gap: '8px' }}>
-          <input ref={q} placeholder="Buscar no F-Droid (ex.: NewPipe, VLC)" aria-label="Buscar no F-Droid" style={{ flex: 1 }} data-testid="store-q" />
-          <button class="primary" type="submit" disabled={busy() === 'search'}><Icon name="search" /></button>
+        <div class="card-head">
+          <h2>Loja F-Droid</h2>
+          <span class="info" tabindex="0" aria-label="Sobre a loja" data-tip="Apps livres e sem anúncios do F-Droid. O projetor baixa e instala sozinho, sem abrir nada na tela.">i</span>
+        </div>
+        <form onSubmit={search} class="link-row">
+          <input ref={q} type="search" placeholder="Buscar (ex.: NewPipe, VLC)" aria-label="Buscar no F-Droid" data-testid="store-q" />
+          <button class="primary with-icon" type="submit" disabled={searching()} data-tip="Buscar no F-Droid">
+            {searching() ? <Spinner /> : <Icon name="search" />} Buscar
+          </button>
         </form>
-        <span class="hint">Apps livres do F-Droid. O projetor baixa e instala sozinho, sem abrir nada na tela.</span>
       </section>
-      <Show when={hits()}>
-        <section class="card app-list">
-          <For each={hits()!} fallback={<p class="muted">Nada encontrado.</p>}>{(h) => (
-            <div class="store-hit" data-testid="store-hit">
-              <img src={h.icon} alt="" width="40" height="40" loading="lazy" referrerpolicy="no-referrer" />
-              <div style={{ flex: 1 }}><b>{h.name}</b><div class="hint">{h.summary}</div></div>
-              <Show when={admin()}>
-                <button class="primary" disabled={!!busy()} onClick={() => install(h)}>{busy() === h.package ? '…' : 'Instalar'}</button>
-              </Show>
-            </div>
-          )}</For>
-        </section>
+      <Show when={!searching()} fallback={<SkeletonGrid n={6} />}>
+        <Show when={hits()}>
+          <div class="app-grid store">
+            <For each={hits()!} fallback={<p class="muted">Nada encontrado.</p>}>{(h) => (
+              <div class="app-tile" data-testid="store-hit">
+                <span class="app-ic" style={{ width: '44px', height: '44px' }}><img src={h.icon} alt="" width="44" height="44" loading="lazy" referrerpolicy="no-referrer" /></span>
+                <span class="app-name">{h.name}</span>
+                <span class="app-pkg">{h.summary}</span>
+                <Show when={admin()}>
+                  <AsyncButton class="primary" tip={`Instalar ${h.name} no projetor`} run={() => install(h)}>Instalar</AsyncButton>
+                </Show>
+              </div>
+            )}</For>
+          </div>
+        </Show>
       </Show>
     </>
   )

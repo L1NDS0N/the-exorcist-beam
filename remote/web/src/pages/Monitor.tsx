@@ -34,7 +34,7 @@ function MonitorOpen() {
   const maxRSS = () => Math.max(1, ...procs().map((p) => p.rssMB))
 
   return (
-    <>
+    <div class="stat-grid">
       <section class="card">
         <h2>Temperatura</h2>
         <For each={state()?.thermal ?? []}>
@@ -80,6 +80,6 @@ function MonitorOpen() {
           </For>
         </div>
       </section>
-    </>
+    </div>
   )
 }

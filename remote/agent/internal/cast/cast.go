@@ -28,6 +28,7 @@ const (
 	Video Kind = "video"
 	Audio Kind = "audio"
 	Image Kind = "image"
+	Web   Kind = "web" // pagina (YouTube etc.): abre no app que trata o link
 )
 
 // Item e uma entrada da fila.
@@ -115,6 +116,12 @@ func (c *Caster) AddLink(raw, name string) (Item, error) {
 	if !ok {
 		k = Video // streams sem extensao: tenta como video
 	}
+	if isPage(u) {
+		k = Web
+		if name == "" {
+			name = "YouTube"
+		}
+	}
 	if name == "" {
 		name = path.Base(u.Path)
 	}
@@ -181,6 +188,10 @@ func (c *Caster) Play(ctx context.Context, id string, step int) (Item, error) {
 	c.cur = idx
 	it := c.queue[idx]
 	c.mu.Unlock()
+	if it.Kind == Web {
+		_, err := c.Run(ctx, "am", "start", "-a", "android.intent.action.VIEW", "-d", it.URL)
+		return it, err
+	}
 	_, err := c.Run(ctx, "am", "start", "-n", Player, "--es", "url", it.URL, "--es", "kind", string(it.Kind), "--es", "title", it.Name)
 	return it, err
 }
@@ -218,4 +229,14 @@ func (c *Caster) Status(ctx context.Context) json.RawMessage {
 // Files serve os arquivos enviados (so para o servidor local 127.0.0.1).
 func (c *Caster) Files() http.Handler {
 	return http.StripPrefix("/media/", http.FileServer(http.Dir(c.Dir)))
+}
+
+// isPage: links de pagina de video (nao arquivo) que o app do aparelho sabe abrir.
+func isPage(u *url.URL) bool {
+	h := strings.TrimPrefix(strings.ToLower(u.Host), "www.")
+	switch h {
+	case "youtube.com", "m.youtube.com", "youtu.be", "music.youtube.com":
+		return true
+	}
+	return false
 }
