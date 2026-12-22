@@ -45,7 +45,7 @@ export function GoogleLogin(p: { onBack: () => void }) {
         <Match when={st().status === 'pending' && code()}>
           <p>1. Abra <a href={code()!.url} target="_blank" rel="noreferrer"><b>{code()!.url.replace('https://', '')}</b></a></p>
           <p>2. Digite o código:</p>
-          <button class="gcode" onClick={copy} title="Copiar" data-testid="google-code">{code()!.code}</button>
+          <button class="gcode" onClick={copy} data-tip="Copiar" data-testid="google-code">{code()!.code}</button>
           <Show when={copied()}><span class="muted" style={{ 'font-size': '12px' }}>Copiado</span></Show>
           <p class="muted" style={{ 'font-size': '13px' }}>3. Entre com sua conta Google e confirme. Aguardando…</p>
         </Match>
@@ -57,8 +57,8 @@ export function GoogleLogin(p: { onBack: () => void }) {
         <Match when={done()}><p class="error" data-testid="google-msg">{st().message || 'Não deu certo.'}</p></Match>
       </Switch>
       <div style={{ display: 'flex', gap: '8px', 'justify-content': 'center' }}>
-        <Show when={done() && st().status !== 'ok' && st().status !== 'blocked'}><button onClick={start}>Tentar de novo</button></Show>
-        <button onClick={p.onBack} style={{ padding: '10px' }}>Voltar</button>
+        <Show when={done() && st().status !== 'ok' && st().status !== 'blocked'}><button data-tip="Pedir um novo código ao Google" onClick={start}>Tentar de novo</button></Show>
+        <button data-tip="Voltar" onClick={p.onBack} style={{ padding: '10px' }}>Voltar</button>
       </div>
     </div>
   )

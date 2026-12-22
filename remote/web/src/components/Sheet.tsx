@@ -10,7 +10,7 @@ export function Sheet(p: { title: string; onClose: () => void; children: JSX.Ele
         <div class="grab mobile-only" />
         <header>
           <h2 style={{ 'font-size': '16px' }}>{p.title}</h2>
-          <button aria-label="Fechar" onClick={() => p.onClose()}><Icon name="close" /></button>
+          <button data-tip="Fechar" aria-label="Fechar" onClick={() => p.onClose()}><Icon name="close" /></button>
         </header>
         {p.children}
       </div>

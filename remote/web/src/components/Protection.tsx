@@ -1,4 +1,5 @@
 import { Show } from 'solid-js'
+import { CardHead } from './CardHead'
 import type { Settings } from '../lib/api'
 
 type P = { cfg: Settings; admin: boolean; save: (v: Settings) => void }
@@ -13,7 +14,7 @@ export function Protection(p: P) {
   return (
     <>
       <section class="card">
-        <h2>Apagar a luz sem uso</h2>
+        <CardHead title='Apagar a luz sem uso' info='Neste projetor, apagar a luz deixa a tela preta e mantém o sistema no ar; qualquer botão do controle volta a imagem.' />
         <label class="switch">Ligado
           <input type="checkbox" data-testid="idle-enabled" checked={idle().enabled} disabled={!p.admin} onChange={(e) => setIdle('enabled', e.currentTarget.checked)} />
         </label>
@@ -35,7 +36,7 @@ export function Protection(p: P) {
         </Show>
       </section>
       <section class="card">
-        <h2>Proteção contra superaquecimento</h2>
+        <CardHead title='Proteção contra superaquecimento' info='Com "não perturbe", o aviso não aparece mais. Desmarque aqui para voltar a receber.' />
         <label class="switch">Ligado
           <input type="checkbox" data-testid="thermal-enabled" checked={th().enabled} disabled={!p.admin} onChange={(e) => setTh('enabled', e.currentTarget.checked)} />
         </label>
@@ -55,7 +56,6 @@ export function Protection(p: P) {
           <label class="switch">Não perturbe (marcado no aviso do projetor)
             <input type="checkbox" data-testid="thermal-dnd" checked={th().dnd} disabled={!p.admin} onChange={(e) => setTh('dnd', e.currentTarget.checked)} />
           </label>
-          <p class="hint" style={{ margin: 0 }}>Com "não perturbe", o aviso não aparece mais. Desmarque aqui para voltar a receber.</p>
         </Show>
       </section>
     </>

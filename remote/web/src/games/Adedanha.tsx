@@ -51,11 +51,11 @@ function Options(p: { start: (o: unknown) => void }) {
     <div class="g-options">
       <span class="hint">Categorias (toque para tirar)</span>
       <div class="g-chips">
-        <For each={cats()}>{(c) => <button aria-label={`Tirar ${c}`} onClick={() => setCats((l) => l.filter((x) => x !== c))}>{c} ×</button>}</For>
+        <For each={cats()}>{(c) => <button data-tip={`Tirar ${c}`} aria-label={`Tirar ${c}`} onClick={() => setCats((l) => l.filter((x) => x !== c))}>{c} ×</button>}</For>
       </div>
       <form style={{ display: 'flex', gap: '8px' }} onSubmit={(e) => { e.preventDefault(); push() }}>
         <input ref={add} placeholder="Nova categoria" aria-label="Nova categoria" maxlength={24} autocomplete="off" style={{ flex: 1, 'min-width': 0 }} />
-        <button type="submit" style={{ padding: '0 14px' }}>Incluir</button>
+        <button data-tip="Incluir esta categoria" type="submit" style={{ padding: '0 14px' }}>Incluir</button>
       </form>
       <div class="g-two">
         <label class="field">Rodadas
@@ -65,7 +65,7 @@ function Options(p: { start: (o: unknown) => void }) {
           <select ref={seconds} value={String(saved.seconds)}><For each={[60, 90, 120, 180]}>{(n) => <option value={String(n)}>{n} s</option>}</For></select>
         </label>
       </div>
-      <button class="primary" onClick={go}>Começar</button>
+      <button data-tip="Começar a partida" class="primary" onClick={go}>Começar</button>
     </div>
   )
 }
@@ -112,7 +112,7 @@ function Write(p: P) {
         </label>
       )}</For>
       <Show when={v().phase === 'write'} fallback={<p class="g-stop" role="status">{v().stopper ? `STOP! ${v().stopper} terminou` : 'Tempo esgotado!'}</p>}>
-        <button type="button" class="g-stop" onClick={stop}>STOP!</button>
+        <button data-tip="Parar a rodada para todos" type="button" class="g-stop" onClick={stop}>STOP!</button>
       </Show>
     </form>
   )
@@ -126,13 +126,13 @@ function Vote(p: P) {
       <h2 data-testid="vote-cat">{v().categories[v().cat]} com {v().letter}</h2>
       <p class="hint" style={{ margin: 0 }}>Toque nas respostas que não valem. Cai com mais da metade dos votos.</p>
       <For each={v().groups} keyed={(g) => g.key}>{(g) => (
-        <button class={`g-answer ${g().voted ? 'no' : ''}`} disabled={g().mine} aria-pressed={String(!!g().voted) as 'true' | 'false'} data-testid="answer"
+        <button data-tip="Tocar para votar que esta resposta não vale" class={`g-answer ${g().voted ? 'no' : ''}`} disabled={g().mine} aria-pressed={String(!!g().voted) as 'true' | 'false'} data-testid="answer"
           onClick={() => p.link.act('reject', { key: g().key, on: !g().voted })}>
           <span><b>{g().text}</b><br /><span class="hint">{who(p, g().players)}{g().mine ? ' (sua resposta)' : ''}</span></span>
           <span>{g().no ? `👎 ${g().no}` : ''}</span>
         </button>
       )}</For>
-      <button class="primary" disabled={ready()} onClick={() => p.link.act('ready')}>{ready() ? 'Esperando os outros…' : 'Pronto'}</button>
+      <button class="primary" data-tip="Avisar que você terminou de votar" disabled={ready()} onClick={() => p.link.act('ready')}>{ready() ? 'Esperando os outros…' : 'Pronto'}</button>
     </section>
   )
 }

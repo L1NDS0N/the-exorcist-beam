@@ -8,11 +8,11 @@ import { Icon } from './Icon'
 export function DPad() {
   return (
     <div class="dpad" role="group" aria-label="Direcional">
-      <button class="u" aria-label="Cima" onClick={() => press('up')}><Icon name="up" /></button>
-      <button class="d" aria-label="Baixo" onClick={() => press('down')}><Icon name="down" /></button>
-      <button class="l" aria-label="Esquerda" onClick={() => press('left')}><Icon name="left" /></button>
-      <button class="r" aria-label="Direita" onClick={() => press('right')}><Icon name="right" /></button>
-      <button class="ok" aria-label="OK" onClick={() => press('ok')}>OK</button>
+      <button data-tip="Cima" class="u" aria-label="Cima" onClick={() => press('up')}><Icon name="up" /></button>
+      <button data-tip="Baixo" class="d" aria-label="Baixo" onClick={() => press('down')}><Icon name="down" /></button>
+      <button data-tip="Esquerda" class="l" aria-label="Esquerda" onClick={() => press('left')}><Icon name="left" /></button>
+      <button data-tip="Direita" class="r" aria-label="Direita" onClick={() => press('right')}><Icon name="right" /></button>
+      <button data-tip="OK" class="ok" aria-label="OK" onClick={() => press('ok')}>OK</button>
     </div>
   )
 }
@@ -21,11 +21,11 @@ export function DPad() {
 export function MainKeys() {
   return (
     <div class="keys main-keys">
-      <button aria-label="Voltar" onClick={() => press('back')}><Icon name="back" /></button>
-      <button aria-label="Home" onClick={() => press('home')}><Icon name="home" /></button>
-      <button class="lilac" aria-label="Pausar" onClick={() => press('playpause')}><Icon name="pause" /></button>
-      <button aria-label="Diminuir volume" onClick={() => press('voldown')}><Icon name="volDown" /></button>
-      <button aria-label="Aumentar volume" onClick={() => press('volup')}><Icon name="volUp" /></button>
+      <button data-tip="Voltar" aria-label="Voltar" onClick={() => press('back')}><Icon name="back" /></button>
+      <button data-tip="Home" aria-label="Home" onClick={() => press('home')}><Icon name="home" /></button>
+      <button data-tip="Pausar" class="lilac" aria-label="Pausar" onClick={() => press('playpause')}><Icon name="pause" /></button>
+      <button data-tip="Diminuir volume" aria-label="Diminuir volume" onClick={() => press('voldown')}><Icon name="volDown" /></button>
+      <button data-tip="Aumentar volume" aria-label="Aumentar volume" onClick={() => press('volup')}><Icon name="volUp" /></button>
     </div>
   )
 }
@@ -50,7 +50,7 @@ export function MoreKeys(p: { on: Handlers }) {
     <Show when={shortcuts().length > 0}>
       <div class="more" role="group" aria-label="Atalhos">
         <For each={shortcuts()}>{(id) => (
-          <button aria-label={catalog[id].label} title={catalog[id].label} onClick={() => run(id)}>
+          <button aria-label={catalog[id].label} data-tip={catalog[id].label} onClick={() => run(id)}>
             <Icon name={catalog[id].icon} /><span>{catalog[id].label}</span>
           </button>
         )}</For>
@@ -76,7 +76,7 @@ export function AppsRow(p: { max?: number }) {
     <Show when={(apps() ?? []).length > 0}>
       <div class="apps-row" role="group" aria-label="Apps">
         <For each={(apps() ?? []).slice(0, p.max ?? 8)}>{(a) => (
-          <button class="app" onClick={() => open(a)} title={a.label} data-testid="app">
+          <button class="app" onClick={() => open(a)} data-tip={a.label} data-testid="app">
             <img src={`/api/apps/${a.package}/icon`} alt="" loading="lazy" width="40" height="40" />
             <span>{a.label}</span>
           </button>
