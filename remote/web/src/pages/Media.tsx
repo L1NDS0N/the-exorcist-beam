@@ -1,40 +1,13 @@
 import { For, Match, Show, Switch, createSignal, onCleanup, onSettled } from 'solid-js'
-import { api, type CastState } from '../lib/api'
+import { api, type CastState, type PlayerStatus } from '../lib/api'
 import { notify } from '../lib/store'
 import { Icon } from '../components/Icon'
+import { IconBtn } from '../components/IconBtn'
+import { CastPlayer } from '../components/CastPlayer'
 import type { IconName } from '../lib/icons'
 import { canShare, shareMsg, shareState, startShare, stopShare } from '../lib/share'
 
-const fmt = (ms: number) => {
-  const s = Math.max(0, Math.floor(ms / 1000))
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
-}
-const speeds = ['0.5', '1', '1.25', '1.5', '2']
-const boosts: [string, string][] = [['0', 'Normal'], ['600', '+6 dB'], ['1200', '+12 dB']]
 const kindIcon = (k: string): IconName => (k === 'audio' ? 'volUp' : k === 'image' ? 'camera' : k === 'web' ? 'link' : 'play')
-
-/** Botao de icone com tooltip (regra #23). */
-function IconBtn(p: { icon: IconName; tip: string; onClick: () => void; primary?: boolean; testid?: string }) {
-  return (
-    <button class={p.primary ? 'icon-btn primary' : 'icon-btn'} aria-label={p.tip} data-tip={p.tip} onClick={p.onClick} data-testid={p.testid}>
-      <Icon name={p.icon} />
-    </button>
-  )
-}
-
-/** Segmentado no padrao do sistema (.seg). */
-function Seg(p: { label: string; items: [string, string][]; value: string; onPick: (v: string) => void }) {
-  return (
-    <div class="field">
-      {p.label}
-      <div class="seg" role="group" aria-label={p.label} style={{ 'grid-template-columns': `repeat(${p.items.length}, 1fr)` }}>
-        <For each={p.items}>{(it) => (
-          <button aria-pressed={String(p.value === it[0]) as 'true' | 'false'} onClick={() => p.onPick(it[0])} data-tip={`${p.label}: ${it[1]}`}>{it[1]}</button>
-        )}</For>
-      </div>
-    </div>
-  )
-}
 
 function ShareCard() {
   return (
@@ -70,11 +43,21 @@ function ShareCard() {
 export function Media() {
   const [st, setSt] = createSignal<CastState | null>(null)
   const [sending, setSending] = createSignal('')
-  const load = () => api.cast().then(setSt).catch(() => {})
+  let holdUntil = 0 // o player demora a gravar o estado: logo apos um comando, a leitura ainda e a antiga
+  const load = () => api.cast().then((v) => { if (Date.now() >= holdUntil) setSt(v) }).catch(() => {})
   let timer = 0
   onSettled(() => { load(); timer = window.setInterval(load, 2000) })
   onCleanup(() => clearInterval(timer))
-  const ctl = (cmd: string, v = '') => api.castControl(cmd, v).then(load).catch((e) => notify((e as Error).message))
+  const ctl = async (cmd: string, v = '', patch: Partial<PlayerStatus> = {}) => {
+    const cur = st()
+    if (cur?.status) setSt({ ...cur, status: { ...cur.status, ...patch } })
+    holdUntil = Infinity
+    try {
+      await api.castControl(cmd, v)
+      holdUntil = Date.now() + 500
+      setTimeout(load, 600)
+    } catch (e) { holdUntil = 0; load(); notify((e as Error).message) }
+  }
 
   let file!: HTMLInputElement
   const send = async () => {
@@ -113,36 +96,7 @@ export function Media() {
       </section>
 
       <Show when={s()}>
-        {(p) => (
-          <section class="card" data-testid="cast-player">
-            <div class="card-head">
-              <h2 class="player-title">{p().title}</h2>
-              <IconBtn icon="close" tip="Fechar o player no projetor" onClick={() => ctl('stop')} />
-            </div>
-            <Show when={p().kind !== 'image'}>
-              <input type="range" class="seek" min="0" max={p().duration || 1} value={p().position} aria-label="Posição"
-                onChange={(e) => ctl('seek', String(Math.round(+e.currentTarget.value)))} />
-              <div class="time"><span>{fmt(p().position)}</span><span>{fmt(p().duration)}</span></div>
-              <div class="cast-btns">
-                <IconBtn icon="prev" tip="Anterior da fila" onClick={() => api.castPlay('', -1).then(load)} />
-                <IconBtn icon="back10" tip="Voltar 10 segundos" onClick={() => ctl('rel', '-10000')} />
-                <IconBtn icon={p().playing ? 'pause' : 'play'} tip={p().playing ? 'Pausar' : 'Tocar'} primary onClick={() => ctl('toggle')} />
-                <IconBtn icon="fwd10" tip="Avançar 10 segundos" onClick={() => ctl('rel', '10000')} />
-                <IconBtn icon="next" tip="Próximo da fila" onClick={() => api.castPlay('', 1).then(load)} />
-              </div>
-              <Seg label="Velocidade" items={speeds.map((v) => [v, `${v}×`])} value={String(p().speed)} onPick={(v) => ctl('speed', v)} />
-              <Seg label="Volume extra" items={boosts} value={String(p().boost)} onPick={(v) => ctl('boost', v)} />
-              <Show when={p().presets?.length}>
-                <label class="field">Equalizador
-                  <select value={String(p().eq)} onChange={(e) => ctl('eq', e.currentTarget.value)}>
-                    <option value="-1">Normal</option>
-                    <For each={p().presets}>{(n, i) => <option value={String(i())}>{n}</option>}</For>
-                  </select>
-                </label>
-              </Show>
-            </Show>
-          </section>
-        )}
+        {(p) => <CastPlayer s={p()} ctl={ctl} step={(n) => api.castPlay('', n).then(load).catch((e) => notify((e as Error).message))} />}
       </Show>
 
       <Show when={st()?.queue.length}>
