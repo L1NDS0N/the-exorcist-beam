@@ -4,7 +4,7 @@ import { isTypingTarget, shortcutFor } from './lib/keymap'
 import { countdown } from './lib/format'
 import { api } from './lib/api'
 import { guest, me, refreshMe } from './lib/auth'
-import { notify, online, press, scheduleRemaining, setState, startPolling, state, toast } from './lib/store'
+import { notify, online, press, scheduleRemaining, setState, startPolling, toast } from './lib/store'
 import { Ambient } from './components/Ambient'
 import { Icon } from './components/Icon'
 import { Logo } from './components/Logo'
@@ -20,7 +20,7 @@ import { screenTab, setScreenTab } from './lib/screen'
 import { NowMini } from './components/NowPlaying'
 import { Home } from './pages/Home'
 import { Chunk } from './components/Lazy'
-import type { IconName } from './lib/icons'
+import { safePage, visiblePages as pagesFor } from './lib/roles'
 
 // Páginas sob demanda: o controle (Home) abre sem esperar o resto.
 const Screen = lazy(() => import('./pages/Screen'), { export: 'Screen' })
@@ -39,20 +39,11 @@ const preloadPages = () => {
   else setTimeout(go, 1500)
 }
 
-type Page = 'home' | 'mirror' | 'monitor' | 'apps' | 'games' | 'config' | 'users' | 'chats' | 'profile'
+type Page = Parameters<typeof safePage>[0]
 type SheetName = 'control' | 'pad' | 'text' | 'schedule' | 'help' | null
-const pages: { id: Page; label: string; icon: IconName; admin?: boolean }[] = [
-  { id: 'home', label: 'Início', icon: 'home' },
-  { id: 'mirror', label: 'Espelho', icon: 'cast' },
-  { id: 'monitor', label: 'Monitor', icon: 'activity' },
-  { id: 'apps', label: 'Apps', icon: 'apps' },
-  { id: 'games', label: 'Jogos', icon: 'dice' },
-  { id: 'config', label: 'Config', icon: 'settings' },
-  { id: 'users', label: 'Usuários', icon: 'users', admin: true },
-]
-
-/** Menus visíveis: "Usuários" só para administradores; Jogos, fora do modo convidado (não dá para abrir sala). */
-const visiblePages = () => pages.filter((p) => (!p.admin || me()?.role === 'admin') && !(p.id === 'games' && guest()))
+const isAdmin = () => me()?.role === 'admin'
+/** Menus por papel (lib/roles): gerência nem aparece para o usuário comum; Jogos, fora do modo convidado. */
+const visiblePages = () => pagesFor(isAdmin()).filter((p) => !(p.id === 'games' && guest()))
 
 /** Papel, bloqueio e modo convidado podem ter mudado enquanto a aba estava escondida. */
 const onVisible = () => { if (document.visibilityState === 'visible') refreshMe().catch(() => {}) }
@@ -66,7 +57,7 @@ export default function App(p: { room?: string } = {}) {
   const [page, setPageRaw] = createSignal<Page>(p.room !== undefined ? 'games' : 'home')
   const setPage = (id: Page) => { // sair da sala pelo menu volta o endereço para o painel
     if (room()) { history.replaceState(null, '', '/'); setRoom('') }
-    setPageRaw(id)
+    setPageRaw(safePage(id, isAdmin()))
   }
   const [sheet, setSheet] = createSignal<SheetName>(null)
   const on: Handlers = { keyboard: () => setSheet('text'), touchpad: () => setSheet('pad'), schedule: () => setSheet('schedule') }
@@ -113,7 +104,7 @@ export default function App(p: { room?: string } = {}) {
   }
 
   const view = (): JSX.Element => {
-    switch (page()) {
+    switch (safePage(page(), isAdmin())) {
       case 'mirror': return <Screen />
       case 'monitor': return <Monitor />
       case 'apps': return <Apps />
@@ -142,9 +133,6 @@ export default function App(p: { room?: string } = {}) {
                 <Icon name="clock" /> {countdown(scheduleRemaining() ?? 0)}
                 <Show when={!guest()}><button data-tip="Cancelar programação" aria-label="Cancelar programação" onClick={cancelSchedule}><Icon name="close" /></button></Show>
               </span>
-            </Show>
-            <Show when={state() && !state()!.awake}>
-              <span class="pill off"><Icon name="bulbOff" /> luz apagada</span>
             </Show>
             <ChatButton active={page() === 'chats'} onClick={() => setPage('chats')} />
             <UserMenu onProfile={() => setPage('profile')} />

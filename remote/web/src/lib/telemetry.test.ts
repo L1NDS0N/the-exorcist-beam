@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  buckets, customRange, fromJSON, heatAfterHour, lightHeat, linePath, pan, presetRange, ramDrops, scale, screenDays, sessions, slice, timeTicks, toCSV, toJSON, usage, whoUsed, zoom, type Sample,
+  buckets, customRange, fromJSON, heatAfterHour, linePath, pan, presetRange, ramDrops, scale, screenDays, sessions, slice, timeTicks, toCSV, toJSON, usage, whoUsed, zoom, type Sample,
 } from './telemetry'
 
 const S = (t: number, x: Partial<Sample> = {}): Sample => ({ t, c: 70, cpu: 10, ram: 500, swap: 100, on: true, play: false, ...x })
@@ -40,13 +40,9 @@ describe('agregações', () => {
     expect(b[1]).toMatchObject({ max: null, avg: null, cpu: null, ram: null })
     expect(b[2]).toMatchObject({ max: null, ram: 300 })
   })
-  it('luz e uso contam o tempo entre amostras, sem somar o projetor desligado', () => {
+  it('uso conta o tempo entre amostras, sem somar o projetor desligado', () => {
     const t = new Date(2026, 11, 22, 20, 0).getTime() / 1000 // terça, 20h
     const l = [...run(t, 11, () => ({ app: 'a.flow' })), ...run(t + 7200, 21, () => ({ app: 'b.prime' })), S(t + 7830, { on: false })]
-    const h = lightHeat(l)
-    expect(h[2][20]).toBe(300)
-    expect(h[2][22]).toBe(630)
-    expect(h.flat().reduce((a, b) => a + b, 0)).toBe(930)
     expect(usage(l)).toEqual([{ app: 'b.prime', sec: 630 }, { app: 'a.flow', sec: 300 }])
   })
   it('1 h de vídeo: compara o começo com a marca de 1 h', () => {

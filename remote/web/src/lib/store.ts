@@ -61,7 +61,7 @@ export async function refreshState(p: Parts = {}) {
       setSamples((l) => push(l, { t: Date.now(), temp: z.length ? Math.max(...z.map((x) => x.celsius)) : null, cpu: Math.round(s.cpu ?? 0), ram }))
     }
     setState((old) => {
-      const m: State = { ...(old ?? s), schedule: s.schedule, awake: s.awake, today: s.today, serverTime: s.serverTime }
+      const m: State = { ...(old ?? s), schedule: s.schedule, serverTime: s.serverTime }
       if (p.stats) Object.assign(m, { thermal: s.thermal, mem: s.mem, cpu: s.cpu, cores: s.cores, uptimeSec: s.uptimeSec })
       if (p.np) m.nowPlaying = s.nowPlaying
       return m

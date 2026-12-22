@@ -2,7 +2,7 @@ import { For, Show, createMemo, createSignal, onCleanup, onSettled } from 'solid
 import { api, type Settings } from '../lib/api'
 import { appNames, clear, count, read, save, sync } from '../lib/telemetrydb'
 import {
-  buckets, customRange, dayLabel, fromJSON, heatAfterHour, lightHeat, pan, presetRange, ramDrops, slice, timeLabel, toCSV, toJSON, usage, zoom,
+  buckets, customRange, dayLabel, fromJSON, heatAfterHour, pan, presetRange, ramDrops, slice, timeLabel, toCSV, toJSON, usage, zoom,
   type Preset, type Range, type Sample,
 } from '../lib/telemetry'
 import { duration } from '../lib/format'
@@ -10,7 +10,6 @@ import { notify } from '../lib/store'
 import { AsyncButton } from '../components/AsyncButton'
 import { CardHead } from '../components/CardHead'
 import { Icon } from '../components/Icon'
-import { LightHeatmap } from '../components/LightHeatmap'
 import { PageSkeleton } from '../components/Lazy'
 import { TimeChart } from '../components/TimeChart'
 import { ScreenTime, WhoUsed } from '../components/ScreenTime'
@@ -73,7 +72,6 @@ export function History() {
 
   const view = createMemo(() => buckets(slice(data()?.list ?? [], range()), range(), POINTS))
   const picked = createMemo(() => slice(data()?.list ?? [], calm()))
-  const heat = createMemo(() => lightHeat(picked()))
   const limit = () => cfg()?.thermal.limitC
 
   let from!: HTMLInputElement, to!: HTMLInputElement
@@ -127,7 +125,6 @@ export function History() {
               info="Uso médio da CPU no período de cada ponto."
               lines={[{ label: 'CPU', color: C.cpu, vals: view().map((b) => b.cpu) }]} />
             <ScreenTime list={picked()} range={calm()} />
-            <LightHeatmap heat={heat()} />
             <AppUsage list={picked()} names={names()} />
             <WhoUsed list={picked()} />
             <Findings list={picked()} names={names()} />

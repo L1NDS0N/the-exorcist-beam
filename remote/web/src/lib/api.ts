@@ -4,7 +4,6 @@ import type { ToolDef, ToolResult } from './assistant'
 import type { Sample } from './telemetry'
 
 export type Zone = { name: string; celsius: number }
-export type Day = { date: string; onSec: number; lightSec: number }
 export type Job = { at: string; actions: Action[] }
 export type Action = 'pause' | 'sleep' | 'poweroff'
 export type NowPlaying = { package: string; app: string; title: string; playing: boolean }
@@ -14,14 +13,11 @@ export type State = {
   cpu: number
   cores?: Core[]
   uptimeSec: number
-  awake: boolean
   schedule: Job | null
-  today: Day
   nowPlaying: NowPlaying
   serverTime: string
 }
 export type Settings = {
-  lightHistory: boolean
   idle: { enabled: boolean; minutes: number; warnSeconds: number; keepIfPlaying: boolean; keepIfPanel: boolean }
   duckdns: { domain: string; token?: string; hasToken: boolean }
   /** So leitura: muda no app do projetor. */
@@ -115,7 +111,6 @@ export const api = {
   saveSettings: (v: Settings) => req<Settings>('PUT', '/api/settings', v),
   procs: () => req<Proc[]>('GET', '/api/procs'),
   killProc: (pid: number) => req<void>('POST', `/api/admin/procs/${pid}/kill`),
-  stats: (days = 7) => req<Day[]>('GET', `/api/stats?days=${days}`),
   telemetry: (client: string, since: number) => req<{ samples: Sample[]; cursor: number }>('GET', `/api/telemetry?client=${client}&since=${since}`),
   telemetryAck: (client: string, cursor: number) => req<void>('POST', '/api/telemetry/ack', { client, cursor }),
   devLogs: () => req<DevLogs>('GET', '/api/logs'),
