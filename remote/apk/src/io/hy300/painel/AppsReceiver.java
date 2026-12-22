@@ -48,6 +48,12 @@ public class AppsReceiver extends BroadcastReceiver {
                 if (!apps.containsKey(p)) apps.put(p, r);
             }
         }
+        // demais apps instalados (inclusive desativados e sem icone no launcher): so nome e icone,
+        // para a tela de gerenciar; "h":1 = nao abrivel
+        java.util.Set<String> launch = new java.util.HashSet<>(apps.keySet());
+        Map<String, android.content.pm.ApplicationInfo> rest = new LinkedHashMap<>();
+        for (android.content.pm.ApplicationInfo ai : pm.getInstalledApplications(PackageManager.MATCH_DISABLED_COMPONENTS))
+            if (!launch.contains(ai.packageName)) rest.put(ai.packageName, ai);
         File dir = new File(ctx.getExternalFilesDir(null), "apps");
         File icons = new File(dir, "icons");
         icons.mkdirs();
@@ -71,6 +77,25 @@ public class AppsReceiver extends BroadcastReceiver {
                 } catch (Exception ignored) { }
             }
             json.append(first ? "" : ",").append("{\"package\":\"").append(esc(pkg)).append("\",\"label\":\"").append(esc(label)).append("\"}");
+            first = false;
+        }
+        for (Map.Entry<String, android.content.pm.ApplicationInfo> e : rest.entrySet()) {
+            android.content.pm.ApplicationInfo ai = e.getValue();
+            String pkg = e.getKey();
+            File png = new File(icons, pkg + ".png");
+            if (!png.exists()) {
+                try {
+                    Drawable d = ai.loadIcon(pm);
+                    Bitmap bm = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+                    Canvas c = new Canvas(bm);
+                    d.setBounds(0, 0, size, size);
+                    d.draw(c);
+                    FileOutputStream o = new FileOutputStream(png);
+                    bm.compress(Bitmap.CompressFormat.PNG, 100, o);
+                    o.close();
+                } catch (Exception ignored) { }
+            }
+            json.append(first ? "" : ",").append("{\"package\":\"").append(esc(pkg)).append("\",\"label\":\"").append(esc(String.valueOf(ai.loadLabel(pm)))).append("\",\"h\":1}");
             first = false;
         }
         json.append("]}");

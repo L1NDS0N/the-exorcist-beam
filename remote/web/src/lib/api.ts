@@ -44,7 +44,7 @@ export type Threat = { package: string; name: string; kind: 'malware' | 'vendor'
 export type ManagedApp = { package: string; label: string; system: boolean; enabled: boolean; locked: boolean }
 export type StoreHit = { package: string; name: string; summary: string; icon: string }
 
-export type CastItem = { id: string; name: string; kind: 'video' | 'audio' | 'image' }
+export type CastItem = { id: string; name: string; kind: 'video' | 'audio' | 'image' | 'web' }
 export type PlayerStatus = { title: string; kind: string; playing: boolean; position: number; duration: number; speed: number; boost: number; eq: number; presets: string[] }
 export type CastState = { queue: CastItem[]; current: number; status: PlayerStatus | null }
 

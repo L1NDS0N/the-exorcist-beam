@@ -1,0 +1,32 @@
+import { createSignal } from 'solid-js'
+import type { JSX } from '@solidjs/web'
+
+export function Spinner() {
+  return <span class="spinner" aria-hidden="true" />
+}
+
+/**
+ * Botao de acao assincrona (regra do painel): fica desabilitado e com spinner ate terminar.
+ * `tip` vira tooltip e nome acessivel quando o botao so tem icone.
+ */
+export function AsyncButton(p: {
+  run: () => Promise<unknown> | unknown
+  tip: string
+  class?: string
+  disabled?: boolean
+  testid?: string
+  children: JSX.Element
+}) {
+  const [busy, setBusy] = createSignal(false)
+  const click = async () => {
+    if (busy()) return
+    setBusy(true)
+    try { await p.run() } finally { setBusy(false) }
+  }
+  return (
+    <button class={`${p.class ?? ''} with-icon`.trim()} data-tip={p.tip} aria-busy={busy() ? 'true' : undefined}
+      disabled={busy() || p.disabled} onClick={click} data-testid={p.testid}>
+      {busy() ? <Spinner /> : null}{p.children}
+    </button>
+  )
+}
