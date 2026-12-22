@@ -41,7 +41,7 @@ function More<T>(p: { items: T[]; step: number; children: (it: T) => unknown }) 
   )
 }
 
-function Emojis(p: { pick: (url: string, label: string) => void }) {
+export function Emojis(p: { pick: (url: string, label: string) => void }) {
   const [cat, setCat] = createSignal(emojiCats[0])
   const [q, setQ] = createSignal('')
   return (
@@ -60,7 +60,7 @@ function Emojis(p: { pick: (url: string, label: string) => void }) {
   )
 }
 
-function Memes(p: { pick: (url: string, label: string) => void }) {
+export function Memes(p: { pick: (url: string, label: string) => void }) {
   const memes = useSWR('memegen', fetchMemes)
   const [q, setQ] = createSignal('')
   return (

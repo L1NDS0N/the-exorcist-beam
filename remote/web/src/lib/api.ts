@@ -41,6 +41,8 @@ export async function req<T>(method: string, url: string, body?: unknown): Promi
   return (r.status === 204 ? undefined : await r.json()) as T
 }
 
+export type ScreenMessage = { text: string; image?: string; sound?: string; ttl: number; big: boolean }
+
 export type CertStatus = { domain?: string; active: boolean; notAfter?: string; ip?: string; lastError?: string; busy: boolean }
 
 export type Threat = { package: string; name: string; kind: 'malware' | 'vendor' | 'optional'; why: string; default: boolean; installed: boolean; active: boolean }
@@ -55,6 +57,9 @@ export type CastState = { queue: CastItem[]; current: number; status: PlayerStat
 export type AppInfo = { package: string; label: string; score: number }
 
 export const api = {
+  screenMessage: (m: ScreenMessage) => req<{ id: string }>('POST', '/api/screen/message', m),
+  screenMessageClose: () => req<void>('DELETE', '/api/screen/message'),
+  soundSearch: (q: string) => req<{ sounds: { title: string; url: string }[] }>('GET', `/api/sounds/search?q=${encodeURIComponent(q)}`),
   phoneTicket: () => req<{ ticket: string; ttl: number }>('POST', '/api/phone/ticket'),
   assistantTools: () => req<ToolDef[]>('GET', '/api/assistant/tools'),
   assistantTool: (name: string, args: unknown) => req<ToolResult>('POST', '/api/assistant/tool', { name, args }),
