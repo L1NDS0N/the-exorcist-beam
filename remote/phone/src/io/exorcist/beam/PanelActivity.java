@@ -22,7 +22,7 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.widget.Toast;
+import org.json.JSONObject;
 
 import java.net.URL;
 import java.security.cert.X509Certificate;
@@ -35,12 +35,13 @@ import java.util.List;
  * O botao "Espelhar" do painel chama window.ExorcistBeam.mirror(base, ticket) e o espelho nativo comeca.
  */
 public class PanelActivity extends Activity {
-    private static final int REQ_FILE = 1, REQ_CAPTURE = 2, REQ_PERM = 3, REQ_AUDIO = 4;
+    private static final int REQ_FILE = 1, REQ_CAPTURE = 2, REQ_PERM = 3, REQ_AUDIO = 4, REQ_QR = 5;
     private WebView web;
     private String base, origin, pinKey, announced;
     private ValueCallback<Uri[]> fileCb;
     private PermissionRequest pendingPerm;
     private String mBase, mTicket;
+    private Notice notice;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -51,6 +52,7 @@ public class PanelActivity extends Activity {
         catch (java.net.MalformedURLException e) { finish(); return; }
         String name = getIntent().getStringExtra("name");
         setTitle(name == null ? "The Exorcist Beam" : name);
+        notice = new Notice(this);
         web = new WebView(this);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -62,11 +64,14 @@ public class PanelActivity extends Activity {
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
         web.addJavascriptInterface(new Bridge(), "ExorcistBeam");
+        web.addJavascriptInterface(new AppBridge(), "BeamApp"); // leitor de QR embutido (#69)
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new Chrome());
         web.setDownloadListener((url, ua, cd, mime, len) -> external(Uri.parse(url)));
-        setContentView(web);
-        if (b != null) web.restoreState(b); else web.loadUrl(base + "/");
+        setContentView(notice.wrap(web));
+        String hash = getIntent().getStringExtra("hash"); // QR lido na tela inicial (#pair= / #signup=)
+        if (hash != null && !hash.matches("#(pair|signup)=[A-Za-z0-9_-]+")) hash = null;
+        if (b != null) web.restoreState(b); else web.loadUrl(base + "/" + (hash == null ? "" : hash));
         String t = getIntent().getStringExtra("ticket"); // veio do link do navegador
         if (t != null) startMirror(base, t);
     }
@@ -96,7 +101,7 @@ public class PanelActivity extends Activity {
 
     private void external(Uri u) {
         try { startActivity(new Intent(Intent.ACTION_VIEW, u).addCategory(Intent.CATEGORY_BROWSABLE)); }
-        catch (ActivityNotFoundException e) { Toast.makeText(this, "Sem navegador para abrir o link", Toast.LENGTH_SHORT).show(); }
+        catch (ActivityNotFoundException e) { notice.warn("Sem navegador para abrir o link"); }
     }
 
     private final class Client extends WebViewClient {
@@ -173,8 +178,15 @@ public class PanelActivity extends Activity {
         }
     }
 
+    /** window.BeamApp no painel: abre o leitor de QR e devolve o texto em window.onBeamQr(texto). */
+    private final class AppBridge {
+        @JavascriptInterface public void scanQr() {
+            runOnUiThread(() -> { if (ours(web.getUrl())) startActivityForResult(new Intent(PanelActivity.this, QrActivity.class), REQ_QR); });
+        }
+    }
+
     private void startMirror(String b, String t) {
-        if (b == null || t == null || !t.matches("[0-9a-f]{32}") || !b.startsWith("https://")) { Toast.makeText(this, "Link de espelho inválido", Toast.LENGTH_SHORT).show(); return; }
+        if (b == null || t == null || !t.matches("[0-9a-f]{32}") || !b.startsWith("https://")) { notice.error("Link de espelho inválido"); return; }
         mBase = b.replaceAll("/+$", "");
         mTicket = t;
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
@@ -197,21 +209,25 @@ public class PanelActivity extends Activity {
                         : PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(res) ? Manifest.permission.RECORD_AUDIO : null;
                 if (perm != null && checkSelfPermission(perm) == PackageManager.PERMISSION_GRANTED) ok.add(res);
             }
-            if (ok.isEmpty()) pr.deny(); else pr.grant(ok.toArray(new String[0]));
+            if (ok.isEmpty()) { pr.deny(); notice.warn("Sem permissão. Libere câmera/microfone nas configurações do app."); }
+            else pr.grant(ok.toArray(new String[0]));
         }
     }
 
     @Override protected void onActivityResult(int req, int res, Intent data) {
-        if (req == REQ_FILE) {
+        if (req == REQ_QR) {
+            String t = res == RESULT_OK && data != null ? data.getStringExtra("SCAN_RESULT") : null;
+            if (t != null) web.evaluateJavascript("window.onBeamQr&&window.onBeamQr(" + JSONObject.quote(t) + ")", null);
+        } else if (req == REQ_FILE) {
             if (fileCb != null) fileCb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));
             fileCb = null;
         } else if (req == REQ_CAPTURE) {
             String t = mTicket;
             mTicket = null;
-            if (res != RESULT_OK || data == null || t == null) { Toast.makeText(this, "Captura cancelada", Toast.LENGTH_SHORT).show(); return; }
+            if (res != RESULT_OK || data == null || t == null) { notice.warn("Captura cancelada"); return; }
             startForegroundService(new Intent(this, MirrorService.class).setAction(MirrorService.START)
                     .putExtra("code", res).putExtra("data", data).putExtra("base", mBase).putExtra("ticket", t));
-            Toast.makeText(this, "Espelhando no projetor", Toast.LENGTH_SHORT).show();
+            notice.ok("Espelhando no projetor");
             moveTaskToBack(true);
         }
     }

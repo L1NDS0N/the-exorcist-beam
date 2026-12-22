@@ -34,7 +34,7 @@ final class AlertCard {
     private final Context ctx;
     private final Done onDone;
     private final Handler handler = new Handler();
-    private String id;
+    String id;
     private int left;
     private boolean answered = true;
     private TextView countdown;
@@ -98,12 +98,20 @@ final class AlertCard {
             if (bm != null) {
                 ImageView iv = new ImageView(ctx);
                 iv.setImageBitmap(bm);
-                iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                iv.setOutlineProvider(new ViewOutlineProvider() {
-                    @Override public void getOutline(View v, Outline o) { o.setOval(0, 0, v.getWidth(), v.getHeight()); }
-                });
-                iv.setClipToOutline(true);
-                LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(dp(150), dp(150));
+                boolean square = in.getBooleanExtra("square", false); // QR: sem recorte, fundo branco
+                int side = dp(square ? 220 : 150);
+                if (square) {
+                    iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                    iv.setPadding(dp(8), dp(8), dp(8), dp(8));
+                    iv.setBackground(round(Color.WHITE, 8));
+                } else {
+                    iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                    iv.setOutlineProvider(new ViewOutlineProvider() {
+                        @Override public void getOutline(View v, Outline o) { o.setOval(0, 0, v.getWidth(), v.getHeight()); }
+                    });
+                    iv.setClipToOutline(true);
+                }
+                LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(side, side);
                 ip.gravity = Gravity.CENTER_HORIZONTAL;
                 ip.bottomMargin = dp(14);
                 card.addView(iv, ip);
@@ -195,4 +203,7 @@ final class AlertCard {
     }
 
     void stop() { handler.removeCallbacks(tick); }
+
+    /** Fechado pelo agente: sem gravar resposta. */
+    void silence() { answered = true; stop(); }
 }

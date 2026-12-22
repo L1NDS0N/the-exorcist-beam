@@ -1,7 +1,6 @@
 package io.exorcist.beam;
 
 import android.app.Activity;
-import android.content.ActivityNotFoundException;
 import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -48,7 +47,7 @@ public class MainActivity extends Activity {
     private static final long WAIT_MS = 3500;
     private static final int BG = 0xff14141a, ACCENT = 0xff9d7bff;
 
-    static final class Found { String name, base, sha; }
+    static final class Found { String name, base, sha, hash; }
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final List<Found> found = new ArrayList<>();
@@ -58,13 +57,15 @@ public class MainActivity extends Activity {
     private NsdManager.DiscoveryListener disc;
     private WifiManager.MulticastLock lock;
     private LinearLayout list, form;
-    private TextView status;
+    private TextView status, actErr, addrErr;
+    private Notice notice;
     private EditText addr;
     private SharedPreferences pref;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         pref = getSharedPreferences("cfg", MODE_PRIVATE);
+        notice = new Notice(this);
         if (forwardMirrorLink(getIntent())) return;
         auto = !getIntent().getBooleanExtra("pick", false);
         getWindow().setStatusBarColor(BG);
@@ -88,17 +89,22 @@ public class MainActivity extends Activity {
         LinearLayout acts = new LinearLayout(this);
         hs.addView(acts);
         col.addView(hs);
+        actErr = notice.inline(); // erro dos cards de acao: logo abaixo deles
+        LinearLayout.LayoutParams el = new LinearLayout.LayoutParams(-1, -2);
+        el.leftMargin = el.rightMargin = pad;
+        el.topMargin = dp(10);
+        col.addView(actErr, el);
         acts.addView(action(R.drawable.ic_refresh, "Procurar\nde novo", v -> { auto = false; collapse(); startDiscovery(); }));
         acts.addView(action(R.drawable.ic_edit, "Digitar\nendereço", v -> { if (form.getVisibility() == View.VISIBLE) collapse(); else expand(); }));
         acts.addView(action(R.drawable.ic_paste, "Colar\nlink", v -> {
             ClipboardManager cm = getSystemService(ClipboardManager.class);
             CharSequence t = cm.hasPrimaryClip() && cm.getPrimaryClip().getItemCount() > 0 ? cm.getPrimaryClip().getItemAt(0).coerceToText(this) : null;
-            if (t == null || parse(t.toString()) == null) { status.setText("Nenhum link do projetor na área de transferência."); return; }
+            if (t == null || parse(t.toString()) == null) { Notice.show(actErr, "Nenhum link do projetor na área de transferência."); return; }
             openTyped(t.toString());
         }));
         acts.addView(action(R.drawable.ic_qr, "Ler\nQR", v -> {
-            try { startActivityForResult(new Intent("com.google.zxing.client.android.SCAN").putExtra("SCAN_MODE", "QR_CODE_MODE"), REQ_QR); }
-            catch (ActivityNotFoundException e) { status.setText("Sem leitor de QR instalado. Leia com a câmera do celular, copie o link e toque em Colar link."); }
+            Notice.hide(actErr);
+            startActivityForResult(new Intent(this, QrActivity.class), REQ_QR); // leitor embutido (#69)
         }));
         final String last = pref.getString("base", "");
         if (!last.isEmpty()) acts.addView(action(R.drawable.ic_cast, "Último\nprojetor", v -> openTyped(last)));
@@ -131,6 +137,11 @@ public class MainActivity extends Activity {
         gl.leftMargin = dp(10);
         form.addView(go, gl);
         col.addView(form);
+        addrErr = notice.inline(); // endereco invalido: embaixo do campo
+        LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(-1, -2);
+        al.leftMargin = al.rightMargin = pad;
+        al.topMargin = dp(8);
+        col.addView(addrErr, al);
         TextView h = text("PROJETORES NA REDE", 12, 0xff8b8b9c);
         h.setLetterSpacing(0.08f);
         h.setPadding(pad, dp(22), pad, dp(8));
@@ -143,7 +154,7 @@ public class MainActivity extends Activity {
         sv.setBackgroundColor(BG);
         sv.setFillViewport(true);
         sv.addView(col);
-        setContentView(sv);
+        setContentView(notice.wrap(sv));
         nsd = getSystemService(NsdManager.class);
     }
 
@@ -175,7 +186,7 @@ public class MainActivity extends Activity {
         lock.setReferenceCounted(false);
         lock.acquire();
         disc = new NsdManager.DiscoveryListener() {
-            @Override public void onStartDiscoveryFailed(String t, int e) { ui.post(() -> { searching = false; render(); status.setText("A busca na rede falhou (" + e + "). Digite o endereço."); releaseLock(); }); }
+            @Override public void onStartDiscoveryFailed(String t, int e) { ui.post(() -> { searching = false; render(); status.setText(""); notice.warn("A busca na rede falhou (" + e + "). Digite o endereço."); releaseLock(); }); }
             @Override public void onStopDiscoveryFailed(String t, int e) { }
             @Override public void onDiscoveryStarted(String t) { }
             @Override public void onDiscoveryStopped(String t) { }
@@ -226,7 +237,7 @@ public class MainActivity extends Activity {
         if (!searching) return;
         searching = false; // a busca segue em segundo plano; so some o spinner
         render();
-        if (found.isEmpty()) status.setText("Nenhum projetor achado. Mesma rede Wi-Fi? Digite o endereço ou leia o QR.");
+        if (found.isEmpty()) { status.setText(""); notice.warn("Nenhum projetor achado. Mesma rede Wi-Fi? Digite o endereço ou leia o QR."); }
         else if (found.size() == 1 && auto) open(found.get(0));
         else status.setText("Escolha o projetor:");
     }
@@ -318,6 +329,7 @@ public class MainActivity extends Activity {
 
     private void collapse() {
         if (form.getVisibility() != View.VISIBLE) return;
+        Notice.hide(addrErr);
         getSystemService(InputMethodManager.class).hideSoftInputFromWindow(addr.getWindowToken(), 0);
         form.animate().alpha(0f).translationY(-dp(12)).setDuration(150).withEndAction(() -> form.setVisibility(View.GONE)).start();
     }
@@ -325,7 +337,7 @@ public class MainActivity extends Activity {
     private void open(Found f) {
         stopDiscovery();
         pref.edit().putString("base", f.base).putString("name", f.name).apply();
-        startActivity(new Intent(this, PanelActivity.class).putExtra("base", f.base).putExtra("sha", f.sha).putExtra("name", f.name));
+        startActivity(new Intent(this, PanelActivity.class).putExtra("base", f.base).putExtra("sha", f.sha).putExtra("name", f.name).putExtra("hash", f.hash));
         finish();
     }
 
@@ -338,11 +350,23 @@ public class MainActivity extends Activity {
 
     private void openTyped(String s) {
         String base = parse(s);
-        if (base == null) { status.setText("Endereço inválido. Ex.: 192.168.0.10:8300"); return; }
+        if (base == null) {
+            if (form.getVisibility() != View.VISIBLE) expand();
+            Notice.show(addrErr, "Endereço inválido. Ex.: 192.168.0.10:8300");
+            return;
+        }
+        Notice.hide(addrErr);
         Found f = new Found();
         f.name = base.replace("https://", "");
         f.base = base;
+        f.hash = hashOf(s); // QR do projetor: #pair=... ou #signup=... segue para o painel
         open(f);
+    }
+
+    /** "#pair=..." ou "#signup=..." de um link lido no QR (so caracteres seguros). */
+    static String hashOf(String s) {
+        Matcher m = Pattern.compile("#((?:pair|signup)=[A-Za-z0-9_-]+)").matcher(s);
+        return m.find() ? "#" + m.group(1) : null;
     }
 
     @Override protected void onActivityResult(int req, int res, Intent data) {

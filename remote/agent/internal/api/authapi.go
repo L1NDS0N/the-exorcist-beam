@@ -151,7 +151,7 @@ func (s *Server) me(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusUnauthorized)
-	writeJSONBody(w, map[string]any{"setup": s.Auth.NeedsSetup(), "pairing": s.Auth.PairingActive(), "google": s.Google != nil && s.Ask != nil})
+	writeJSONBody(w, map[string]any{"setup": s.Auth.NeedsSetup(), "pairing": s.Auth.PairingActive(), "google": s.Google != nil && s.Ask != nil, "signup": s.signupEnabled()})
 }
 
 func (s *Server) login(w http.ResponseWriter, r *http.Request) {

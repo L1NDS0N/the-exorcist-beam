@@ -52,6 +52,8 @@ type Server struct {
 	HTTP    *http.Client // saida para a internet (foto do Google)
 	gflows  googleFlows
 	appr    approvals      // logins esperando o Autorizar no projetor
+	signup  signups        // autocadastro confirmado no projetor (#69)
+	Dismiss func(id string) // fecha um aviso aberto no projetor; nil = deixa expirar
 	Logs    *logbuf.Buffer // ultimas linhas do log do agente
 	Update  Updater        // atualizacao pela release do GitHub
 	Store   Store  // loja F-Droid; nil = desligada
@@ -107,6 +109,7 @@ func (s *Server) Handler() http.Handler {
 	s.lim.fails = map[string][]time.Time{}
 	m := http.NewServeMux()
 	s.authRoutes(m)
+	s.signupRoutes(m)
 	s.webAdminRoutes(m)
 	s.wsRoutes(m)
 	s.profileRoutes(m)

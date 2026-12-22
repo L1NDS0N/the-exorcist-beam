@@ -63,6 +63,28 @@ final class Panel {
         }
     }
 
+    /** Pede um ticket de espelho com a sessao do painel (cookie do WebView). null = sem login. */
+    static String ticket(Context ctx, String base, String cookie) throws IOException {
+        URL u = new URL(base + "/api/phone/ticket");
+        HttpURLConnection c = (HttpURLConnection) u.openConnection();
+        if (c instanceof HttpsURLConnection) pin(ctx, (HttpsURLConnection) c, u.getHost() + ":" + u.getPort());
+        c.setConnectTimeout(8000);
+        c.setReadTimeout(15000);
+        c.setRequestMethod("POST");
+        if (cookie != null) c.setRequestProperty("Cookie", cookie);
+        try {
+            int code = c.getResponseCode();
+            String txt = read(code >= 400 ? c.getErrorStream() : c.getInputStream());
+            if (code == 401) return null;
+            if (code != 200) throw new IOException(txt.isEmpty() ? "erro " + code : txt.trim());
+            return new JSONObject(txt).getString("ticket");
+        } catch (org.json.JSONException e) {
+            throw new IOException("resposta inválida do projetor");
+        } finally {
+            c.disconnect();
+        }
+    }
+
     private static String read(InputStream in) throws IOException {
         if (in == null) return "";
         ByteArrayOutputStream b = new ByteArrayOutputStream();

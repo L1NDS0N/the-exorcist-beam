@@ -155,6 +155,11 @@ func main() {
 		srv.Ask = func(context.Context, guard.Alert, []byte) (guard.Result, error) { return guard.Result{Button: 1}, nil }
 	} else {
 		srv.Ask = asker(srv, runner)
+		srv.Dismiss = func(id string) {
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			_, _ = runner.Run(ctx, "am", "start-foreground-service", "-n", "io.hy300.painel/.AlertService", "--es", "id", id, "--ez", "dismiss", "true")
+		}
 		if googleID != "" && googleSecret != "" {
 			srv.Google = gauth.New(googleID, googleSecret)
 		}
@@ -527,6 +532,12 @@ func showAlert(ctx context.Context, srv *api.Server, run func(context.Context, s
 	}
 	if img != "" {
 		extras = append(extras, "--es", "img", img)
+	}
+	if a.Square {
+		extras = append(extras, "--ez", "square", "true")
+	}
+	if a.NoFocus {
+		extras = append(extras, "--ez", "nofocus", "true")
 	}
 	_ = srv.Input.Key(ctx, "wakeup")
 	try := func(verb, comp string) error {

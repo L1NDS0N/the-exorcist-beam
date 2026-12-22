@@ -22,6 +22,8 @@ type Alert struct {
 	Buttons []string // o primeiro recebe o foco
 	Check   string   // texto da caixa de selecao (vazio = sem caixa)
 	TTL     int      // segundos ate a acao padrao
+	Square  bool     // imagem quadrada sem recorte (QR)
+	NoFocus bool     // nao rouba o foco do app em primeiro plano
 }
 
 // Result e a resposta do usuario na tela.

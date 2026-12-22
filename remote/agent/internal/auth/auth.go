@@ -523,3 +523,19 @@ func (s *Store) SessionBy(name, agent, method string) (string, error) {
 	}
 	return s.newSession(name, agent, method)
 }
+
+// CheckNew confere nome e senha de uma conta nova sem cria-la (autocadastro).
+func (s *Store) CheckNew(name, pass string) error {
+	if !nameRe.MatchString(name) {
+		return ErrBadName
+	}
+	if len([]rune(pass)) < MinPassword {
+		return ErrWeakPass
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, ok := s.acc[name]; ok {
+		return ErrExists
+	}
+	return nil
+}

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Atalho "Espelhar no projetor": celular emitindo para uma tela. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M3,5h18v10h-2V7H5v8H3V5zM7,17h4v2H7v-2zM15,11h4v10h-4V11zM16.5,12.5v7h1v-7h-1z"/>
+</vector>

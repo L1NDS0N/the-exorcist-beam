@@ -402,6 +402,7 @@ public class MirrorService extends Service {
     private void stopAll() {
         cleanup();
         running = false;
+        android.service.quicksettings.TileService.requestListeningState(this, new android.content.ComponentName(this, MirrorTile.class)); // atalho apaga
         if (ht != null) { ht.quitSafely(); ht = null; }
         stopForeground(true);
         stopSelf();

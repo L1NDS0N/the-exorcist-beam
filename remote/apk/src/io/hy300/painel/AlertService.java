@@ -30,6 +30,11 @@ public class AlertService extends Service {
     @Override public int onStartCommand(Intent in, int flags, int startId) {
         foreground();
         if (!AlertCard.valid(in)) { if (view == null) stopSelf(); return START_NOT_STICKY; }
+        if (in.getBooleanExtra("dismiss", false)) { // o agente fecha o aviso (ex.: autocadastro confirmado)
+            if (card != null && in.getStringExtra("id").equals(card.id)) { card.silence(); close(); }
+            else if (view == null) stopSelf();
+            return START_NOT_STICKY;
+        }
         if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this)) {
             // sem permissao: cai para a tela propria
             Intent a = new Intent(in).setClass(this, AlertActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -54,7 +59,8 @@ public class AlertService extends Service {
                 WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
                 Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
                         : WindowManager.LayoutParams.TYPE_PHONE,
-                WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                        | (in.getBooleanExtra("nofocus", false) ? WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE : 0),
                 PixelFormat.TRANSLUCENT);
         try {
             wm.addView(root, lp);
