@@ -1,14 +1,12 @@
 import { For, Show, createSignal, onCleanup } from 'solid-js'
 import { api } from '../lib/api'
 import { notify } from '../lib/store'
-import { useSWR } from '../lib/swr'
-import { MYINSTANTS_CREDIT, MYINSTANTS_URL, previewing, stopPreview, togglePreview } from '../lib/reactions'
+import { stopPreview } from '../lib/reactions'
 import { AsyncButton } from '../components/AsyncButton'
 import { CardHead } from '../components/CardHead'
 import { Icon } from '../components/Icon'
 import { IconBtn } from '../components/IconBtn'
-import { Tabs } from '../components/Tabs'
-import { Emojis, Memes } from '../components/games/ReactPicker'
+import { MediaPicker } from '../components/MediaPicker'
 
 const MAX = 500
 const ttls: [string, string][] = [['0', 'Até fechar'], ['5', '5 s'], ['10', '10 s'], ['30', '30 s']]
@@ -22,7 +20,6 @@ export function ScreenMessage() {
   const [style, setStyle] = createSignal<'modal' | 'toast'>('modal')
   const [img, setImg] = createSignal<Pick | null>(null)
   const [snd, setSnd] = createSignal<Pick | null>(null)
-  const [tab, setTab] = createSignal<'emoji' | 'meme' | 'som'>('emoji')
   onCleanup(stopPreview)
   const empty = () => !text().trim() && !img() && !snd()
   const send = async () => {
@@ -71,51 +68,10 @@ export function ScreenMessage() {
         </div>
       </section>
       <section class="card">
-        <CardHead title="Imagem ou som" icon="camera" info="Opcional: um emoji animado, um meme ou um som do MyInstants vão junto com o texto (ou sozinhos). O som toca no projetor por até 8 s, em volume moderado." />
-        <Tabs label="Tipo" value={tab()} onPick={(t) => { stopPreview(); setTab(() => t) }} items={[['emoji', 'Emojis'], ['meme', 'Memes'], ['som', 'Sons']]} />
-        <div class="g-react">
-          <Show when={tab() === 'emoji'}><Emojis pick={(url, label) => setImg({ url, label })} /></Show>
-          <Show when={tab() === 'meme'}><Memes pick={(url, label) => setImg({ url, label })} /></Show>
-          <Show when={tab() === 'som'}><Sounds pick={(url, label) => setSnd({ url, label })} /></Show>
-        </div>
+        <CardHead title="Imagem ou som" icon="camera" info="Opcional: um emoji, meme, GIF ou som (com favoritos e recentes guardados só neste navegador) vão junto com o texto (ou sozinhos). O som toca no projetor por até 8 s, em volume moderado." />
+        <MediaPicker soundAction="Escolher" searchSounds={(q) => api.soundSearch(q).then((r) => r.sounds)}
+          onPick={(it) => (it.kind === 'sound' ? setSnd : setImg)({ url: it.url, label: it.label })} />
       </section>
     </>
-  )
-}
-
-function Sounds(p: { pick: (url: string, label: string) => void }) {
-  const [q, setQ] = createSignal('')
-  const [key, setKey] = createSignal('')
-  let t: ReturnType<typeof setTimeout> | undefined
-  onCleanup(() => clearTimeout(t))
-  return (
-    <>
-      <input value={q()} placeholder="Buscar som: bruh, ratinho, faustão…" aria-label="Buscar som"
-        onInput={(e) => { setQ(e.currentTarget.value); clearTimeout(t); t = setTimeout(() => setKey(q().trim()), 450) }} />
-      <Show when={key()}>
-        <Show when={{ q: key() }} keyed>{(k) => <SoundList q={k.q} pick={p.pick} />}</Show>
-      </Show>
-      <p class="hint credit"><a href={MYINSTANTS_URL} target="_blank" rel="noreferrer">{MYINSTANTS_CREDIT}</a></p>
-    </>
-  )
-}
-
-function SoundList(p: { q: string; pick: (url: string, label: string) => void }) {
-  const res = useSWR(`sons:${p.q}`, () => api.soundSearch(p.q).then((r) => r.sounds))
-  return (
-    <Show when={res.data()} fallback={
-      <Show when={res.error()} fallback={<ul class="g-sounds skeleton" aria-busy="true"><For each={[1, 2, 3, 4, 5]}>{() => <li class="sk sk-line" />}</For></ul>}>
-        <p class="error">{res.error()!.message.trim() || 'MyInstants fora do ar'}</p>
-      </Show>}>
-      <ul class="g-sounds">
-        <For each={res.data()} fallback={<li class="hint">Nenhum som com esse nome.</li>}>{(s) => (
-          <li>
-            <IconBtn icon={previewing() === s.url ? 'stop' : 'play'} tip={previewing() === s.url ? 'Parar a prévia' : 'Ouvir a prévia'} onClick={() => togglePreview(s.url)} />
-            <span class="g-sound-name">{s.title}</span>
-            <button onClick={() => { stopPreview(); p.pick(s.url, s.title) }}>Escolher</button>
-          </li>
-        )}</For>
-      </ul>
-    </Show>
   )
 }
