@@ -55,6 +55,7 @@ type Server struct {
 	Cast    *cast.Caster
 	Sleep   func(context.Context) error // "apagar a luz" (tela preta); nil = tecla SLEEP
 	share   shareRelay
+	phone   phoneTickets
 	Usage   *apps.Usage
 	Hub      *hub.Hub   // quem esta online e chat; nil = criado no Handler
 	WSTiming hub.Timing // sinal de vida do WebSocket; zero = padrao
@@ -128,6 +129,7 @@ func (s *Server) Handler() http.Handler {
 	s.pushRoutes(m)
 	s.castRoutes(m)
 	m.HandleFunc("GET /api/share/ws", s.shareSender)
+	m.HandleFunc("POST /api/phone/ticket", s.phoneTicket)
 	m.HandleFunc("GET /api/exorcism", s.exorcismScan)
 	m.HandleFunc("POST /api/exorcism", s.exorcismApply)
 	m.HandleFunc("GET /api/assistant/tools", s.assistantTools)
