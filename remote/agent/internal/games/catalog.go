@@ -1,4 +1,4 @@
 package games
 
 // Catalog sao os jogos disponiveis. Jogo novo = um arquivo com as regras e uma linha aqui.
-var Catalog = []Def{adedanhaDef(), megasenhaDef()}
+var Catalog = []Def{adedanhaDef(), megasenhaDef(), navalDef()}
