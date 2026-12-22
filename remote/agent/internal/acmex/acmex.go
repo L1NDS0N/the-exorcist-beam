@@ -189,7 +189,7 @@ func (m *Manager) Run(ctx context.Context, domain, token string, force bool) {
 	now := m.Now()
 	if ip := m.LocalIP(); ip != "" && (ip != m.st.IP || force) {
 		if err := m.UpdateIP(ctx, domain, token, ip); err != nil {
-			m.fail("atualizar IP no DuckDNS: %v", err)
+			m.fail(token, "atualizar IP no DuckDNS: %v", err)
 			return
 		}
 		m.mu.Lock()
@@ -211,15 +211,15 @@ func (m *Manager) Run(ctx context.Context, domain, token string, force bool) {
 	m.mu.Unlock()
 	certPEM, keyPEM, err := m.Obtain(ctx, domain, token)
 	if err != nil {
-		m.fail("emitir certificado: %v", err)
+		m.fail(token, "emitir certificado: %v", err)
 		return
 	}
 	if err := os.WriteFile(m.path("acme-key.pem"), keyPEM, 0o600); err != nil {
-		m.fail("salvar chave: %v", err)
+		m.fail(token, "salvar chave: %v", err)
 		return
 	}
 	if err := os.WriteFile(m.path("acme-cert.pem"), certPEM, 0o600); err != nil {
-		m.fail("salvar certificado: %v", err)
+		m.fail(token, "salvar certificado: %v", err)
 		return
 	}
 	m.mu.Lock()
@@ -230,8 +230,13 @@ func (m *Manager) Run(ctx context.Context, domain, token string, force bool) {
 	m.Log("certificado valido para %s ate %s", domain, m.Status(domain).NotAfter.Format("2006-01-02"))
 }
 
-func (m *Manager) fail(f string, a ...any) {
+// fail registra o erro sem o token: ele vem no endereco dos erros de rede do DuckDNS,
+// e a mensagem aparece no painel e nos logs do app do projetor.
+func (m *Manager) fail(token, f string, a ...any) {
 	msg := fmt.Sprintf(f, a...)
+	if token != "" {
+		msg = strings.ReplaceAll(msg, token, "***")
+	}
 	m.mu.Lock()
 	m.st.LastError = msg
 	m.saveState()
