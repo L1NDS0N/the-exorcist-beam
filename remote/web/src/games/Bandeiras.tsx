@@ -26,58 +26,6 @@ const nameOf = (p: P, id?: string) => p.room.players.find((x) => x.id === id)?.n
 export const LETTERS = ['A', 'B', 'C', 'D']
 
 export const CONTINENTS: [string, string][] = [['ams', 'América do Sul'], ['amn', 'América do Norte e Central'], ['eu', 'Europa'], ['af', 'África'], ['as', 'Ásia'], ['oc', 'Oceania']]
-const SAVED = 'hy300.bandeiras'
-const defaults = { questions: 10, seconds: 20, mode: 'escolha', kind: 'bandeira', continents: [] as string[], level: 2 }
-
-function Options(p: { start: (o: unknown) => void }) {
-  let saved = defaults
-  try { saved = { ...defaults, ...JSON.parse(localStorage.getItem(SAVED) ?? '{}') } } catch { /* usa o padrão */ }
-  const [o, setO] = createSignal(saved)
-  const go = () => { localStorage.setItem(SAVED, JSON.stringify(o())); p.start(o()) }
-  const toggle = (id: string) => setO((x) => ({ ...x, continents: x.continents.includes(id) ? x.continents.filter((c) => c !== id) : [...x.continents, id] }))
-  return (
-    <div class="g-options">
-      <div class="g-two">
-        <label class="field">Pergunta
-          <select value={saved.kind} onChange={(e) => setO((x) => ({ ...x, kind: e.currentTarget.value }))}>
-            <option value="bandeira">De que país é a bandeira?</option>
-            <option value="capital">Qual é a capital?</option>
-          </select>
-        </label>
-        <label class="field">Resposta
-          <select value={saved.mode} onChange={(e) => setO((x) => ({ ...x, mode: e.currentTarget.value }))}>
-            <option value="escolha">Múltipla escolha (4 opções)</option>
-            <option value="digitar">Digitar</option>
-          </select>
-        </label>
-        <label class="field">Dificuldade
-          <select value={String(saved.level)} onChange={(e) => setO((x) => ({ ...x, level: Number(e.currentTarget.value) }))}>
-            <option value="1">Fácil (países famosos)</option>
-            <option value="2">Médio</option>
-            <option value="3">Difícil (todos)</option>
-          </select>
-        </label>
-        <label class="field">Perguntas
-          <select value={String(saved.questions)} onChange={(e) => setO((x) => ({ ...x, questions: Number(e.currentTarget.value) }))}>
-            <For each={[5, 10, 15, 20, 30]}>{(n) => <option value={String(n)}>{n}</option>}</For>
-          </select>
-        </label>
-        <label class="field">Tempo
-          <select value={String(saved.seconds)} onChange={(e) => setO((x) => ({ ...x, seconds: Number(e.currentTarget.value) }))}>
-            <For each={[10, 20, 30]}>{(n) => <option value={String(n)}>{n} s</option>}</For>
-          </select>
-        </label>
-      </div>
-      <fieldset class="qz-chips">
-        <legend>Continentes (nenhum = todos)</legend>
-        <For each={CONTINENTS}>{([id, name]) => (
-          <label class="chip"><input type="checkbox" checked={saved.continents.includes(id)} onChange={() => toggle(id)} /> {name}</label>
-        )}</For>
-      </fieldset>
-      <button class="primary" onClick={go}>Começar</button>
-    </div>
-  )
-}
 
 /** Escolhe o próximo país com os filtros da partida e manda ao projetor. */
 function useFlagFeeder(p: P) {
@@ -187,4 +135,4 @@ function Tv(p: P) {
   )
 }
 
-export const bandeiras: GameUI = { Phone, Tv, Options }
+export const bandeiras: GameUI = { Phone, Tv }

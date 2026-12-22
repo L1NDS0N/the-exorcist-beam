@@ -22,33 +22,6 @@ type P = { room: RoomState; link: RoomLink }
 const view = (p: P) => p.room.view as View
 const nameOf = (p: P, id?: string) => p.room.players.find((x) => x.id === id)?.name ?? ''
 
-const SAVED = 'hy300.memes'
-const defaults = { rounds: 5, seconds: 60 }
-
-function Options(p: { start: (o: unknown) => void }) {
-  let saved = defaults
-  try { saved = { ...defaults, ...JSON.parse(localStorage.getItem(SAVED) ?? '{}') } } catch { /* usa o padrão */ }
-  const [o, setO] = createSignal(saved)
-  const go = () => { localStorage.setItem(SAVED, JSON.stringify(o())); p.start(o()) }
-  return (
-    <div class="g-options">
-      <div class="g-two">
-        <label class="field">Rodadas
-          <select value={String(saved.rounds)} onChange={(e) => setO((x) => ({ ...x, rounds: Number(e.currentTarget.value) }))}>
-            <For each={[1, 3, 5, 8]}>{(n) => <option value={String(n)}>{n === 1 ? '1 rodada' : `${n} rodadas`}</option>}</For>
-          </select>
-        </label>
-        <label class="field">Tempo para escrever
-          <select value={String(saved.seconds)} onChange={(e) => setO((x) => ({ ...x, seconds: Number(e.currentTarget.value) }))}>
-            <For each={[[30, '30 s'], [60, '60 s'], [90, '90 s'], [120, '2 min']]}>{(x) => <option value={String(x[0])}>{x[1]}</option>}</For>
-          </select>
-        </label>
-      </div>
-      <p class="hint" style={{ margin: 0 }}>Todo mundo legenda o mesmo meme no celular. As legendas aparecem no telão sem o nome de quem escreveu; vote na melhor. A mais votada ganha o ponto.</p>
-      <button class="primary" onClick={go}>Começar</button>
-    </div>
-  )
-}
 
 /** O meme com a legenda, renderizado pelo memegen.link (WebP). */
 function Meme(p: { template: string; c?: Caption; width: number; label?: string }) {
@@ -133,4 +106,4 @@ function Tv(p: P) {
   )
 }
 
-export const memes: GameUI = { Phone, Tv, Options }
+export const memes: GameUI = { Phone, Tv }

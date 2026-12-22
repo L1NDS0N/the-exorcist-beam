@@ -21,33 +21,6 @@ const view = (p: P) => p.room.view as View
 const nameOf = (p: P, id?: string) => p.room.players.find((x) => x.id === id)?.name ?? ''
 const hearts = (n: number, max: number) => '❤️'.repeat(Math.max(0, n)) + '🖤'.repeat(Math.max(0, max - n))
 
-const SAVED = 'hy300.bomba'
-const defaults = { seconds: 10, lives: 2 }
-
-function Options(p: { start: (o: unknown) => void }) {
-  let saved = defaults
-  try { saved = { ...defaults, ...JSON.parse(localStorage.getItem(SAVED) ?? '{}') } } catch { /* usa o padrão */ }
-  const [o, setO] = createSignal(saved)
-  const go = () => { localStorage.setItem(SAVED, JSON.stringify(o())); p.start(o()) }
-  return (
-    <div class="g-options">
-      <div class="g-two">
-        <label class="field">Pavio
-          <select value={String(saved.seconds)} onChange={(e) => setO((x) => ({ ...x, seconds: Number(e.currentTarget.value) }))}>
-            <For each={[[6, '6 s (rápido)'], [10, '10 s'], [15, '15 s'], [20, '20 s (calmo)']]}>{(x) => <option value={String(x[0])}>{x[1]}</option>}</For>
-          </select>
-        </label>
-        <label class="field">Vidas
-          <select value={String(saved.lives)} onChange={(e) => setO((x) => ({ ...x, lives: Number(e.currentTarget.value) }))}>
-            <For each={[1, 2, 3]}>{(n) => <option value={String(n)}>{n === 1 ? '1 vida' : `${n} vidas`}</option>}</For>
-          </select>
-        </label>
-      </div>
-      <p class="hint" style={{ margin: 0 }}>Na sua vez, digite uma palavra que tenha a sílaba do telão e passe a bomba. Palavra repetida não vale. O anfitrião pode anular palavra inventada.</p>
-      <button class="primary" onClick={go}>Começar</button>
-    </div>
-  )
-}
 
 function Lives(p: P) {
   return (
@@ -117,4 +90,4 @@ function Tv(p: P) {
   )
 }
 
-export const bomba: GameUI = { Phone, Tv, Options }
+export const bomba: GameUI = { Phone, Tv }

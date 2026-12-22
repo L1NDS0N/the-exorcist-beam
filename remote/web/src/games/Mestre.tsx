@@ -12,39 +12,6 @@ type P = { room: RoomState; link: RoomLink }
 const view = (p: P) => p.room.view as MestreView
 const nameOf = (p: P, id?: string) => p.room.players.find((x) => x.id === id)?.name ?? ''
 
-const SAVED = 'hy300.mestre'
-function Options(p: { start: (o: unknown) => void }) {
-  let saved = { theme: 'castelo', chapters: 4, seconds: 60 }
-  try { saved = { ...saved, ...JSON.parse(localStorage.getItem(SAVED) ?? '{}') } } catch { /* padrão */ }
-  const [o, setO] = createSignal(saved)
-  const ai = !!loadConfig()
-  return (
-    <div class="g-options">
-      <label class="field">Aventura
-        <select value={saved.theme} onChange={(e) => setO((x) => ({ ...x, theme: e.currentTarget.value }))}>
-          <For each={themes}>{(t) => <option value={t.id}>{t.label}</option>}</For>
-        </select>
-      </label>
-      <div class="g-two">
-        <label class="field">Capítulos
-          <select value={String(saved.chapters)} onChange={(e) => setO((x) => ({ ...x, chapters: Number(e.currentTarget.value) }))}>
-            <For each={[2, 3, 4, 5, 6]}>{(n) => <option value={String(n)}>{n}</option>}</For>
-          </select>
-        </label>
-        <label class="field">Tempo para agir
-          <select value={String(saved.seconds)} onChange={(e) => setO((x) => ({ ...x, seconds: Number(e.currentTarget.value) }))}>
-            <For each={[30, 60, 90, 120]}>{(n) => <option value={String(n)}>{n} s</option>}</For>
-          </select>
-        </label>
-      </div>
-      <p class="hint" style={{ margin: 0 }}>{ai
-        ? 'A IA configurada neste navegador (Assistente) narra; a chave não sai daqui. Cada um escolhe ou escreve a ação no celular, e a IA dá até 3 pontos pelas mais criativas.'
-        : 'Sem IA configurada neste navegador: você narra à mão (ou configure no Assistente). Se ninguém narrar a tempo, entra um narrador de reserva.'}</p>
-      <button class="primary" onClick={() => { localStorage.setItem(SAVED, JSON.stringify(o())); p.start(o()) }}>Começar</button>
-    </div>
-  )
-}
-
 /** No navegador de quem controla a sala: pede a narração à IA quando o projetor espera. */
 function useNarrator(p: P) {
   const [busy, setBusy] = createSignal(false)
@@ -148,4 +115,4 @@ function Tv(p: P) {
   )
 }
 
-export const mestre: GameUI = { Phone, Tv, Options }
+export const mestre: GameUI = { Phone, Tv }

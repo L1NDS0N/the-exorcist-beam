@@ -8,8 +8,13 @@ export type GameUI = {
   Phone: Component<{ room: RoomState; link: RoomLink }>
   /** Telão: letras grandes, só leitura. */
   Tv: Component<{ room: RoomState; link: RoomLink }>
-  /** Opções antes de começar; sem ele, o jogo começa direto. */
+  /** Formulário próprio (só para jogo que não declara opções no agente; #104). */
   Options?: Component<{ start: (options: unknown) => void }>
+  /**
+   * Ajusta as opções do formulário padrão antes de mandar (ex.: sortear o monte do
+   * repertório no navegador, buscar palavras da internet). Sem ele, vão como estão.
+   */
+  prepare?: (options: Record<string, unknown>) => Promise<unknown> | unknown
 }
 
 /** Cada jogo vira um pedaço de JS próprio: a sala só baixa o jogo que está rodando. */
@@ -17,6 +22,7 @@ const game = (load: () => Promise<GameUI>, options = true): GameUI => ({
   Phone: lazy(() => load().then((g) => ({ default: g.Phone }))),
   Tv: lazy(() => load().then((g) => ({ default: g.Tv }))),
   Options: options ? lazy(() => load().then((g) => ({ default: g.Options! }))) : undefined,
+  prepare: (o) => load().then((g) => (g.prepare ? g.prepare(o) : o)),
 })
 
 /** Jogo novo = uma linha aqui, com o mesmo id do catálogo do agente. */

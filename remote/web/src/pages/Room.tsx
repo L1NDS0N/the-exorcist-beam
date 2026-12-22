@@ -12,6 +12,8 @@ import { Icon } from '../components/Icon'
 import { Logo } from '../components/Logo'
 import { RoomQR, Scoreboard, Timer } from '../components/games/Parts'
 import { AIPanel, RoomSocial, useAIPlayer } from '../components/games/Social'
+import { GameSheet, HolderPicker, HostJudge, ManualPlayers, SeatSwitcher } from '../components/games/Setup'
+import { blocker } from '../lib/setup'
 
 /**
  * /sala/CODIGO: o celular do jogador. Logado, fica dentro do painel (aba Jogos, shell = true);
@@ -106,7 +108,10 @@ function Table(p: { code: string; shell?: boolean }) {
             <Switch>
               <Match when={st().phase === 'lobby'}><Lobby link={link} /></Match>
               <Match when={st().phase === 'playing'}>
-                <Chunk><Show when={ui()} keyed>{(u) => <u.Phone room={st()} link={link} />}</Show></Chunk>
+                <Chunk><Show when={ui()} keyed>{(u) => (
+                  <SeatSwitcher room={st()} link={link}>{(room, l) => <u.Phone room={room} link={l} />}</SeatSwitcher>
+                )}</Show></Chunk>
+                <HostJudge link={link} />
               </Match>
               <Match when={st().phase === 'over'}><Over link={link} /></Match>
             </Switch>
@@ -160,15 +165,18 @@ function Lobby(p: { link: RoomLink }) {
   return (
     <>
       <section class="card g-card">
-        <CardHead title="Na sala" icon="users" info="Quem está conectado aparece aqui. O apelido de jogo vale só nas salas; o ranking da família continua pelo nome da conta." />
+        <CardHead title="Na sala" icon="users" info="Quem está conectado aparece aqui. O apelido de jogo vale só nas salas; o ranking da família continua pelo nome da conta. Quem está sem celular pode ser incluído pelo anfitrião: joga pelo celular de alguém (revezando) ou é marcado pelo anfitrião, conforme o jogo." />
         <NickEditor link={p.link} />
         <ul class="online-list g-players" data-testid="players">
           <For each={s().players}>{(x) => (
             <li class={x.online ? '' : 'away'}>
-              <Avatar name={x.name} />
+              <Show when={x.manual} fallback={<Avatar name={x.name} />}>
+                <span class="avatar g-manual-face" style={{ background: x.color }} aria-hidden="true">{x.emoji || '🙂'}</span>
+              </Show>
               <span>{x.name}{x.id === s().you ? ' (você)' : ''}</span>
-              <span class="hint">{x.id === s().host ? '👑 anfitrião' : x.ai ? '🤖 IA' : x.guest ? 'convidado' : ''}{x.muted ? ' · 🔇' : ''}</span>
-              <Show when={s().control && x.id !== s().you && !x.ai}>
+              <span class="hint">{x.id === s().host ? '👑 anfitrião' : x.ai ? '🤖 IA' : x.manual ? 'sem celular' : x.guest ? 'convidado' : ''}{x.muted ? ' · 🔇' : ''}</span>
+              <Show when={s().control && x.manual}><HolderPicker link={p.link} id={x.id} /></Show>
+              <Show when={s().control && x.id !== s().you && !x.ai && !x.manual}>
                 <button data-tip={x.muted ? `Deixar ${x.name} falar` : `Silenciar ${x.name}`} class="g-kick" aria-label={x.muted ? `Deixar ${x.name} falar` : `Silenciar ${x.name}`}
                   onClick={() => p.link.send({ type: 'mute', id: x.id })}><Icon name={x.muted ? 'volUp' : 'mute'} /></button>
               </Show>
@@ -178,11 +186,11 @@ function Lobby(p: { link: RoomLink }) {
             </li>
           )}</For>
         </ul>
+        <Show when={s().control}><ManualPlayers link={p.link} /></Show>
       </section>
-      <Show when={s().control} fallback={<section class="card g-card"><p class="muted" style={{ margin: 0 }}>⏳ Esperando o anfitrião escolher o jogo…</p></section>}>
-        <GamePicker link={p.link} />
-        <AIPanel link={p.link} />
-      </Show>
+      <Show when={!s().control}><section class="card g-card"><p class="muted" style={{ margin: 0 }}>⏳ Esperando o anfitrião escolher o jogo… Toque num jogo para ler as regras.</p></section></Show>
+      <GamePicker link={p.link} />
+      <Show when={s().control}><AIPanel link={p.link} /></Show>
 
       <section class="card g-card g-invite">
         <CardHead title="Chamar mais gente" icon="qrcode" info="Aponte a câmera para o QR ou mande o link. Convidado entra só com um apelido, sem conta." />
@@ -194,26 +202,34 @@ function Lobby(p: { link: RoomLink }) {
   )
 }
 
-/** Escolha do jogo e das opções (só o anfitrião vê). */
+/** Jogos da sala (#104): todo cartão abre a ficha; só o anfitrião começa. */
 function GamePicker(p: { link: RoomLink }) {
   const [open, setOpen] = createSignal<string | null>(null)
   const s = () => p.link.state()!
-  const start = (g: GameDef, options?: unknown) => p.link.send({ type: 'start', game: g.id, options })
-  const pick = (g: GameDef) => (gameUIs[g.id]?.Options ? setOpen(open() === g.id ? null : g.id) : start(g))
+  const start = async (g: GameDef, options?: unknown) => {
+    const ui = gameUIs[g.id]
+    const o = g.options?.length && ui?.prepare ? await ui.prepare(options as Record<string, unknown>) : options
+    p.link.send({ type: 'start', game: g.id, options: o })
+    setOpen(null)
+  }
+  const current = () => s().games?.find((g) => g.id === open())
   return (
     <section class="card g-card">
-      <CardHead title="Escolha o jogo" icon="dice" info="Toque num jogo para ver as opções e começar. Com a partida rolando, use Projetar para levar a mesa ao projetor." />
+      <CardHead title="Jogos" icon="dice" info="Toque num jogo para ver regras, modos e exemplos. O anfitrião escolhe as opções e começa; quem está sem celular conta no mínimo de jogadores." />
       <div class="g-games">
         <For each={s().games} fallback={<p class="hint" style={{ margin: 0 }}>Nenhum jogo disponível ainda.</p>}>{(g) => (
-          <div class={`g-game ${open() === g.id ? 'on' : ''}`} style={{ '--accent': lookOf(g.id).color }}>
-            <button class="opt" disabled={s().players.length < g.min} data-testid="game-item" onClick={() => pick(g)}>
+          <div class="g-game" style={{ '--accent': lookOf(g.id).color }}>
+            <button class="opt" data-testid="game-item" onClick={() => setOpen(g.id)}>
               <span class="g-emoji" aria-hidden="true">{lookOf(g.id).emoji}</span>
-              <span><b>{g.name}</b><br /><span class="g-about">{s().players.length < g.min ? `Precisa de ${g.min} jogadores` : g.about}</span></span>
+              <span><b>{g.name}</b><br /><span class="g-about">{blocker(g, s().players) || g.about}</span></span>
             </button>
-            <Show when={open() === g.id && gameUIs[g.id]?.Options} keyed>{(Options) => <Chunk><Options start={(o) => start(g, o)} /></Chunk>}</Show>
           </div>
         )}</For>
       </div>
+      <Show when={current()} keyed>{(g) => (
+        <GameSheet game={g} room={s()} onClose={() => setOpen(null)} start={(o) => start(g, o)}
+          custom={gameUIs[g.id]?.Options ? (go) => { const O = gameUIs[g.id].Options!; return <Chunk><O start={go} /></Chunk> } : undefined} />
+      )}</Show>
     </section>
   )
 }

@@ -36,35 +36,6 @@ const nameOf = (p: P, id?: string) => p.room.players.find((x) => x.id === id)?.n
 export const themes = wordThemes
 export const levels = levelChoices
 
-const SAVED = 'hy300.infiltrado'
-const defaults = { theme: '', level: 'facil', rounds: 3, seconds: 40 }
-
-function Options(p: { start: (o: unknown) => void }) {
-  let saved = defaults
-  try { saved = { ...defaults, ...JSON.parse(localStorage.getItem(SAVED) ?? '{}') } } catch { /* usa o padrão */ }
-  const [o, setO] = createSignal(saved)
-  const pick = (label: string, key: keyof typeof defaults, list: [string | number, string][]) => (
-    <label class="field">{label}
-      <select value={String(saved[key])} onChange={(e) => setO((x) => ({ ...x, [key]: typeof defaults[key] === 'number' ? Number(e.currentTarget.value) : e.currentTarget.value }))}>
-        <For each={list}>{(x) => <option value={String(x[0])}>{x[1]}</option>}</For>
-      </select>
-    </label>
-  )
-  // Monte do repertório estático (data/decks); sem rede, o agente usa o embutido.
-  const go = async () => { localStorage.setItem(SAVED, JSON.stringify(o())); p.start(await withDeck('infiltrado', o())) }
-  return (
-    <div class="g-options">
-      <div class="g-two">
-        {pick('Tema', 'theme', themes)}
-        {pick('Dificuldade', 'level', levels)}
-        {pick('Rodadas', 'rounds', [1, 2, 3, 4, 5, 6].map((n) => [n, n === 1 ? '1 rodada' : `${n} rodadas`]))}
-        {pick('Tempo por dica', 'seconds', [[20, '20 s'], [40, '40 s'], [60, '60 s'], [90, '90 s']])}
-      </div>
-      <p class="hint" style={{ margin: 0 }}>Precisa de 3 ou mais. Cada rodada sorteia um infiltrado novo.</p>
-      <AsyncButton class="primary" run={go}>Começar</AsyncButton>
-    </div>
-  )
-}
 
 function Clues(p: P) {
   return (
@@ -171,4 +142,7 @@ function Tv(p: P) {
   )
 }
 
-export const infiltrado: GameUI = { Phone, Tv, Options }
+/** Monte do repertório estático (data/decks); sem rede, o agente usa o embutido. */
+const prepare = (o: Record<string, unknown>) => withDeck('infiltrado', o)
+
+export const infiltrado: GameUI = { Phone, Tv, prepare }

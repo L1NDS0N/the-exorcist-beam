@@ -38,54 +38,6 @@ export function useLeft(p: P) {
   return () => secondsLeft(p.room.deadline, now(), p.link.skew())
 }
 
-const SAVED = 'hy300.mimica'
-const defaults = { theme: '', level: '', seconds: 60, mode: 'solo', rapid: true, laps: 1, skips: 2, web: false, cats: ['animais', 'objetos', 'profissoes'] as string[] }
-
-function Options(p: { start: (o: unknown) => void }) {
-  let saved = defaults
-  try { saved = { ...defaults, ...JSON.parse(localStorage.getItem(SAVED) ?? '{}') } } catch { /* usa o padrão */ }
-  const [o, setO] = createSignal(saved)
-  const set = (v: Partial<typeof defaults>) => setO((x) => ({ ...x, ...v }))
-  const pick = (label: string, key: 'theme' | 'level' | 'seconds' | 'mode' | 'laps' | 'skips', list: [string | number, string][]) => (
-    <label class="field">{label}
-      <select value={String(saved[key])} onChange={(e) => set({ [key]: typeof defaults[key] === 'number' ? Number(e.currentTarget.value) : e.currentTarget.value })}>
-        <For each={list}>{(x) => <option value={String(x[0])}>{x[1]}</option>}</For>
-      </select>
-    </label>
-  )
-  const go = async () => {
-    localStorage.setItem(SAVED, JSON.stringify(o()))
-    const { cats, web, ...rest } = o()
-    if (!web) return p.start(rest)
-    // Palavras das fontes públicas (só o navegador busca); sem rede, o projetor usa o baralho dele.
-    const cards = (await fetchWords(cats, rest.level)).map((w) => ({ word: w.word, theme: w.theme }))
-    p.start({ ...rest, cards })
-  }
-  const toggle = (id: string, on: boolean) => set({ cats: on ? [...o().cats, id] : o().cats.filter((x) => x !== id) })
-  return (
-    <div class="g-options">
-      <div class="g-two">
-        {pick('Modo', 'mode', [['solo', 'Cada um por si'], ['times', 'Dois times']])}
-        {pick('Tempo por vez', 'seconds', [[45, '45 s'], [60, '60 s'], [90, '90 s']])}
-        {pick('Dificuldade', 'level', levels.map(([id, n]) => [id, id ? n : 'Misto']))}
-        <Show when={!o().web}>{pick('Tema', 'theme', themes)}</Show>
-        {pick('Voltas', 'laps', [1, 2, 3, 4].map((n) => [n, n === 1 ? '1 volta' : `${n} voltas`]))}
-        {pick('Pulos por vez', 'skips', [0, 1, 2, 3, 5].map((n) => [n, n ? `${n}` : 'Sem pulo']))}
-      </div>
-      <label><input type="checkbox" checked={saved.rapid} onChange={(e) => set({ rapid: e.currentTarget.checked })} /> Relâmpago: acertou, já vem a próxima até o tempo acabar</label>
-      <label><input type="checkbox" checked={saved.web} onChange={(e) => set({ web: e.currentTarget.checked })} /> Palavras da internet</label>
-      <Show when={o().web}>
-        <fieldset class="field g-cats"><legend>Categorias (sem internet, usa o baralho do projetor)</legend>
-          <For each={categories}>{(c) => (
-            <label><input type="checkbox" checked={saved.cats.includes(c.id)} onChange={(e) => toggle(c.id, e.currentTarget.checked)} /> {c.name}</label>
-          )}</For>
-        </fieldset>
-      </Show>
-      <p class="hint" style={{ margin: 0 }}>Só quem faz a mímica vê a palavra, no próprio celular. Nada de falar nem apontar!</p>
-      <AsyncButton class="primary" run={go} disabled={o().web && !o().cats.length}>Começar</AsyncButton>
-    </div>
-  )
-}
 
 function Words(p: P) {
   return (
@@ -182,4 +134,12 @@ function Tv(p: P) {
   )
 }
 
-export const mimica: GameUI = { Phone, Tv, Options }
+/** Palavras das fontes públicas (só o navegador busca); sem rede, o projetor usa o baralho dele. */
+async function prepare(o: Record<string, unknown>) {
+  const { cats, web, ...rest } = o as { cats: string[]; web: boolean; level: string }
+  if (!web) return rest
+  const cards = (await fetchWords(cats, rest.level)).map((w) => ({ word: w.word, theme: w.theme }))
+  return { ...rest, cards }
+}
+
+export const mimica: GameUI = { Phone, Tv, prepare }

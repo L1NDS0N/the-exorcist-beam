@@ -32,35 +32,6 @@ const view = (p: P) => p.room.view as View
 const nameOf = (p: P, id?: string) => p.room.players.find((x) => x.id === id)?.name ?? ''
 const teamName = (p: P, i: number) => (view(p).teams[i] ?? []).map((id) => nameOf(p, id)).join(' + ')
 
-const SAVED = 'hy300.duplas'
-const defaults = { theme: '', level: '', laps: 2, seconds: 40, hints: 5 }
-
-function Options(p: { start: (o: unknown) => void }) {
-  let saved = defaults
-  try { saved = { ...defaults, ...JSON.parse(localStorage.getItem(SAVED) ?? '{}') } } catch { /* usa o padrão */ }
-  const [o, setO] = createSignal(saved)
-  const pick = (label: string, key: keyof typeof defaults, list: [string | number, string][]) => (
-    <label class="field">{label}
-      <select value={String(saved[key])} onChange={(e) => setO((x) => ({ ...x, [key]: typeof defaults[key] === 'number' ? Number(e.currentTarget.value) : e.currentTarget.value }))}>
-        <For each={list}>{(x) => <option value={String(x[0])}>{x[1]}</option>}</For>
-      </select>
-    </label>
-  )
-  const go = async () => { localStorage.setItem(SAVED, JSON.stringify(o())); p.start(await withDeck('duplas', o())) }
-  return (
-    <div class="g-options">
-      <div class="g-two">
-        {pick('Tema', 'theme', themes)}
-        {pick('Dificuldade', 'level', levels)}
-        {pick('Voltas', 'laps', [1, 2, 3, 4, 5].map((n) => [n, n === 1 ? '1 volta' : `${n} voltas`]))}
-        {pick('Dicas por palavra', 'hints', [3, 5, 7].map((n) => [n, `${n} dicas`]))}
-        {pick('Tempo por dica e chute', 'seconds', [[0, 'Sem tempo'], [20, '20 s'], [40, '40 s'], [60, '60 s']])}
-      </div>
-      <p class="hint" style={{ margin: 0 }}>As duplas são sorteadas; com número ímpar, uma vira trio. Em cada volta, todos dão dicas uma vez.</p>
-      <AsyncButton class="primary" run={go}>Começar</AsyncButton>
-    </div>
-  )
-}
 
 /** Dicas e chutes intercalados: dica 1, chute 1, dica 2… */
 function Board(p: P) {
@@ -146,4 +117,6 @@ function Tv(p: P) {
   )
 }
 
-export const duplas: GameUI = { Phone, Tv, Options }
+const prepare = (o: Record<string, unknown>) => withDeck('duplas', o)
+
+export const duplas: GameUI = { Phone, Tv, prepare }

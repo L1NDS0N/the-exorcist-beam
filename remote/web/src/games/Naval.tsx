@@ -106,41 +106,6 @@ function Polygon(p: P & { pick?: (id: string) => void; target?: string; big?: bo
 
 // ---- opções ----
 
-const SAVED = 'hy300.naval'
-const defaults = { mode: 'duelo', size: 'medio', seconds: 30 }
-
-function Options(p: { start: (o: unknown) => void }) {
-  let saved = defaults
-  try { saved = { ...defaults, ...JSON.parse(localStorage.getItem(SAVED) ?? '{}') } } catch { /* usa o padrão */ }
-  const [o, setO] = createSignal(saved)
-  const go = () => { localStorage.setItem(SAVED, JSON.stringify(o())); p.start(o()) }
-  return (
-    <div class="g-options">
-      <div class="seg" role="group" aria-label="Modo">
-        <button aria-pressed={String(o().mode === 'duelo') as 'true' | 'false'} data-tip="Dois jogadores, tiros alternados" onClick={() => setO({ ...o(), mode: 'duelo' })}>Duelo 1x1</button>
-        <button aria-pressed={String(o().mode === 'todos') as 'true' | 'false'} data-tip="De 3 a 8 jogadores num mapa em polígono" onClick={() => setO({ ...o(), mode: 'todos' })}>Todos contra todos</button>
-      </div>
-      <div class="g-two">
-        <Show when={o().mode === 'duelo'}>
-          <label class="field">Tamanho
-            <select value={saved.size} onChange={(e) => setO({ ...o(), size: e.currentTarget.value })}>
-              <option value="rapido">Rápido (6x6, 3 navios)</option>
-              <option value="medio">Médio (8x8, 4 navios)</option>
-              <option value="classico">Clássico (10x10, 5 navios)</option>
-            </select>
-          </label>
-        </Show>
-        <label class="field">{o().mode === 'duelo' ? 'Tempo por vez' : 'Tempo por rodada'}
-          <select value={String(saved.seconds)} onChange={(e) => setO({ ...o(), seconds: Number(e.currentTarget.value) })}>
-            <For each={[15, 30, 45, 60]}>{(n) => <option value={String(n)}>{n} s</option>}</For>
-          </select>
-        </label>
-      </div>
-      <p class="hint" style={{ margin: 0 }}>{o().mode === 'duelo' ? 'Os dois primeiros da sala jogam; os outros assistem.' : 'Cada um defende um setor do mapa; todos atiram ao mesmo tempo. Último de pé vence.'}</p>
-      <button class="primary" onClick={go}>Começar</button>
-    </div>
-  )
-}
 
 // ---- celular ----
 
@@ -291,4 +256,4 @@ function Tv(p: P) {
   )
 }
 
-export const naval: GameUI = { Phone, Tv, Options }
+export const naval: GameUI = { Phone, Tv }

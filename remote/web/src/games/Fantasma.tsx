@@ -38,17 +38,6 @@ const nameOf = (p: P, id?: string) => p.room.players.find((x) => x.id === id)?.n
 const names = (p: P, ids?: string[]) => (ids ?? []).map((id) => nameOf(p, id)).join(', ')
 const roleLabel = { fantasma: '👻 Fantasma', medium: '🔮 Médium', equipe: '🔦 Caça-fantasmas' }
 
-function Options(p: { start: (o: unknown) => void }) {
-  const [medium, setMedium] = createSignal(true)
-  return (
-    <div class="g-options">
-      <label class="field"><span><input type="checkbox" checked={medium()} onChange={(e) => setMedium(e.currentTarget.checked)} /> Com Médium (sabe um fantasma; se a equipe vencer, os fantasmas tentam possuí-lo)</span></label>
-      <p class="hint" style={{ margin: 0 }}>De 4 a 12. Cada papel aparece só no seu celular. O líder monta a equipe, todos votam e, na casa, os fantasmas podem assombrar em segredo. Casa limpa dá ao próximo líder uma lanterna para espiar alguém. Três casas decidem.</p>
-      <button class="primary" onClick={() => p.start({ medium: medium() })}>Começar</button>
-    </div>
-  )
-}
-
 function Houses(p: P) {
   return (
     <ol class="fm-houses" data-testid="fm-houses">
@@ -170,4 +159,4 @@ function Tv(p: P) {
   )
 }
 
-export const fantasma: GameUI = { Phone, Tv, Options }
+export const fantasma: GameUI = { Phone, Tv }

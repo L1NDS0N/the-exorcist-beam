@@ -28,39 +28,6 @@ const nameOf = (p: P, id?: string) => p.room.players.find((x) => x.id === id)?.n
 const answers: [Answer, string][] = [['sim', 'Sim'], ['nao', 'Não'], ['talvez', 'Talvez']]
 
 const decks: [string, string][] = [['', 'Todos'], ['famosos', 'Famosos'], ['personagens', 'Personagens'], ['filmes', 'Filmes e séries'], ['animais', 'Animais'], ['objetos', 'Objetos'], ['profissoes', 'Profissões']]
-const SAVED = 'hy300.quemsou'
-const defaults = { deck: '', level: '', seconds: 60, laps: 1 }
-
-function Options(p: { start: (o: unknown) => void }) {
-  let saved = defaults
-  try { saved = { ...defaults, ...JSON.parse(localStorage.getItem(SAVED) ?? '{}') } } catch { /* usa o padrão */ }
-  const [o, setO] = createSignal(saved)
-  const pick = (label: string, key: keyof typeof defaults, list: [string | number, string][]) => (
-    <label class="field">{label}
-      <select value={String(saved[key])} onChange={(e) => setO((x) => ({ ...x, [key]: typeof defaults[key] === 'number' ? Number(e.currentTarget.value) : e.currentTarget.value }))}>
-        <For each={list}>{(x) => <option value={String(x[0])}>{x[1]}</option>}</For>
-      </select>
-    </label>
-  )
-  const go = async () => {
-    localStorage.setItem(SAVED, JSON.stringify(o()))
-    const deck = o().deck === 'objetos' ? 'coisas' : o().deck
-    // 'filmes' nao existe no baralho embutido do agente: sem rede, cai em todos.
-    p.start({ ...o(), deck: deck === 'filmes' ? '' : o().deck, cards: await drawCards('quemsou', deck ? [deck] : [], o().level) })
-  }
-  return (
-    <div class="g-options">
-      <div class="g-two">
-        {pick('Categoria', 'deck', decks)}
-        {pick('Dificuldade', 'level', levelChoices)}
-        {pick('Tempo por vez', 'seconds', [[30, '30 s'], [60, '60 s'], [90, '90 s'], [120, '2 min']])}
-        {pick('Voltas', 'laps', [1, 2, 3].map((n) => [n, n === 1 ? '1 volta' : `${n} voltas`]))}
-      </div>
-      <p class="hint" style={{ margin: 0 }}>Na sua vez, fique de costas para o telão e faça perguntas de sim ou não. Acertou ou passou, vem o próximo até o tempo acabar.</p>
-      <AsyncButton class="primary" run={go}>Começar</AsyncButton>
-    </div>
-  )
-}
 
 function Tally(p: P) {
   return (
@@ -156,4 +123,10 @@ function Tv(p: P) {
   )
 }
 
-export const quemsou: GameUI = { Phone, Tv, Options }
+async function prepare(o: Record<string, unknown>) {
+  const deck = o.deck === 'objetos' ? 'coisas' : String(o.deck ?? '')
+  // 'filmes' nao existe no baralho embutido do agente: sem rede, cai em todos.
+  return { ...o, deck: deck === 'filmes' ? '' : o.deck, cards: await drawCards('quemsou', deck ? [deck] : [], String(o.level ?? '')) }
+}
+
+export const quemsou: GameUI = { Phone, Tv, prepare }

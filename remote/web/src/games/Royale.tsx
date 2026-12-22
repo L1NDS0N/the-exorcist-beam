@@ -34,24 +34,6 @@ const withMine = (v: View) => {
   return g.join('')
 }
 
-const SAVED = 'hy300.royale'
-function Options(p: { start: (o: unknown) => void }) {
-  let saved = { seconds: 20 }
-  try { saved = { ...saved, ...JSON.parse(localStorage.getItem(SAVED) ?? '{}') } } catch { /* padrão */ }
-  const [o, setO] = createSignal(saved)
-  return (
-    <div class="g-options">
-      <label class="field">Tempo por rodada
-        <select value={String(saved.seconds)} onChange={(e) => setO({ seconds: Number(e.currentTarget.value) })}>
-          <For each={[10, 20, 30, 45]}>{(n) => <option value={String(n)}>{n} s</option>}</For>
-        </select>
-      </label>
-      <p class="hint" style={{ margin: 0 }}>De 3 a 12 jogadores num mar só. Cada um recebe uma frota escondida; todos atiram ao mesmo tempo. A tempestade fecha o mar pelas bordas. O último barco de pé vence.</p>
-      <button class="primary" onClick={() => { localStorage.setItem(SAVED, JSON.stringify(o())); p.start(o()) }}>Começar</button>
-    </div>
-  )
-}
-
 function Fleets(p: P) {
   return (
     <ul class="ry-fleets" data-testid="ry-fleets">
@@ -117,4 +99,4 @@ function Tv(p: P) {
   )
 }
 
-export const royale: GameUI = { Phone, Tv, Options }
+export const royale: GameUI = { Phone, Tv }

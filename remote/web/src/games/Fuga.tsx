@@ -31,31 +31,6 @@ const view = (p: P) => p.room.view as View
 const nameOf = (p: P, id?: string) => p.room.players.find((x) => x.id === id)?.name ?? ''
 const initial = (p: P, id: string) => nameOf(p, id).slice(0, 2)
 
-const SAVED = 'hy300.fuga'
-function Options(p: { start: (o: unknown) => void }) {
-  let saved = { turns: 15, reveal: 3 }
-  try { saved = { ...saved, ...JSON.parse(localStorage.getItem(SAVED) ?? '{}') } } catch { /* padrão */ }
-  const [o, setO] = createSignal(saved)
-  return (
-    <div class="g-options">
-      <div class="g-two">
-        <label class="field">Turnos
-          <select value={String(saved.turns)} onChange={(e) => setO((x) => ({ ...x, turns: Number(e.currentTarget.value) }))}>
-            <For each={[10, 15, 20]}>{(n) => <option value={String(n)}>{n}</option>}</For>
-          </select>
-        </label>
-        <label class="field">Ladrão aparece a cada
-          <select value={String(saved.reveal)} onChange={(e) => setO((x) => ({ ...x, reveal: Number(e.currentTarget.value) }))}>
-            <For each={[2, 3, 4]}>{(n) => <option value={String(n)}>{n} turnos</option>}</For>
-          </select>
-        </label>
-      </div>
-      <p class="hint" style={{ margin: 0 }}>Um ladrão (dois com 5 ou mais) anda 1 casa por turno em segredo pelo celular e só aparece no telão de tempos em tempos. A polícia anda até 2 casas às claras e prende pisando na casa dele. Se o ladrão escapar até o último turno, vence.</p>
-      <button class="primary" onClick={() => { localStorage.setItem(SAVED, JSON.stringify(o())); p.start(o()) }}>Começar</button>
-    </div>
-  )
-}
-
 /** O mapa: no telão só mostra; no celular, toca numa casa destacada para andar. */
 function Board(p: P & { tv?: boolean }) {
   const v = () => view(p)
@@ -125,4 +100,4 @@ function Tv(p: P) {
   )
 }
 
-export const fuga: GameUI = { Phone, Tv, Options }
+export const fuga: GameUI = { Phone, Tv }
