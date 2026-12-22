@@ -26,7 +26,7 @@ func (s *Server) ws(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer s.Hub.Leave(p)
-	c, _ := r.Cookie(cookieName)
-	alive := func() bool { _, ok := s.Auth.Check(c.Value); return ok }
+	tok := s.token(r)
+	alive := func() bool { _, ok := s.Auth.Check(tok); return ok }
 	hub.Run(sock, p, s.WSTiming, alive, func(b []byte) { s.Hub.Handle(p, b) })
 }

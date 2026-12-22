@@ -14,7 +14,12 @@ import (
 	"rsc.io/qr"
 )
 
-const cookieName = "hy300_s"
+const (
+	cookieName = "hy300_s"
+	// Com o HTTPS desligado o cookie tem outro nome: o navegador nao deixa uma pagina http
+	// substituir o cookie Secure que ficou de quando o HTTPS estava ligado.
+	plainCookie = "hy300_sp"
+)
 
 type ctxKey struct{}
 
@@ -74,12 +79,7 @@ func (s *Server) guard(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-		c, _ := r.Cookie(cookieName)
-		var tok string
-		if c != nil {
-			tok = c.Value
-		}
-		u, ok := s.Auth.Check(tok)
+		u, ok := s.Auth.Check(s.token(r))
 		if !ok {
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusUnauthorized)
@@ -95,6 +95,10 @@ func (s *Server) guard(next http.Handler) http.Handler {
 			http.Error(w, "só administradores", http.StatusForbidden)
 			return
 		}
+		if s.readOnlyBlocks(r, u) {
+			http.Error(w, readOnlyMsg, http.StatusForbidden)
+			return
+		}
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxKey{}, u)))
 	})
 }
@@ -102,6 +106,7 @@ func (s *Server) guard(next http.Handler) http.Handler {
 func (s *Server) authRoutes(m *http.ServeMux) {
 	m.HandleFunc("GET /api/auth/me", s.me)
 	m.HandleFunc("POST /api/auth/login", s.login)
+	m.HandleFunc("GET /api/auth/login/{id}", s.loginStatus)
 	m.HandleFunc("POST /api/auth/logout", s.logout)
 	m.HandleFunc("POST /api/auth/pair/start", s.pairStart)
 	m.HandleFunc("POST /api/auth/pair/users", s.pairUsers)
@@ -117,17 +122,31 @@ func (s *Server) authRoutes(m *http.ServeMux) {
 	m.HandleFunc("POST /api/me/password", s.changePassword)
 }
 
+// token le a sessao do cookie do modo atual (HTTPS ou nao).
+func (s *Server) token(r *http.Request) string {
+	if !s.TLS {
+		if c, _ := r.Cookie(plainCookie); c != nil {
+			return c.Value
+		}
+	}
+	if c, _ := r.Cookie(cookieName); c != nil {
+		return c.Value // sem HTTPS: sessao aberta antes de existir o plainCookie
+	}
+	return ""
+}
+
 func (s *Server) setCookie(w http.ResponseWriter, tok string, maxAge int) {
-	http.SetCookie(w, &http.Cookie{Name: cookieName, Value: tok, Path: "/", MaxAge: maxAge, HttpOnly: true, Secure: s.TLS, SameSite: http.SameSiteStrictMode})
+	name := cookieName
+	if !s.TLS {
+		name = plainCookie
+	}
+	http.SetCookie(w, &http.Cookie{Name: name, Value: tok, Path: "/", MaxAge: maxAge, HttpOnly: true, Secure: s.TLS, SameSite: http.SameSiteStrictMode})
 }
 
 func (s *Server) me(w http.ResponseWriter, r *http.Request) {
-	c, _ := r.Cookie(cookieName)
-	if c != nil {
-		if u, ok := s.Auth.Check(c.Value); ok {
-			writeJSON(w, map[string]any{"user": u})
-			return
-		}
+	if u, ok := s.Auth.Check(s.token(r)); ok {
+		writeJSON(w, map[string]any{"user": u})
+		return
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusUnauthorized)
@@ -144,9 +163,17 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "muitas tentativas; aguarde alguns minutos", http.StatusTooManyRequests)
 		return
 	}
-	tok, err := s.Auth.Login(b.Name, b.Password, r.UserAgent())
-	if err != nil {
+	if err := s.Auth.Authenticate(b.Name, b.Password); err != nil {
 		s.lim.fail(ip, s.Now())
+		http.Error(w, err.Error(), http.StatusUnauthorized)
+		return
+	}
+	if s.needsApproval() {
+		s.loginAsk(w, r, b.Name)
+		return
+	}
+	tok, err := s.Auth.SessionBy(b.Name, r.UserAgent(), "senha")
+	if err != nil {
 		http.Error(w, err.Error(), http.StatusUnauthorized)
 		return
 	}
@@ -155,9 +182,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
-	if c, _ := r.Cookie(cookieName); c != nil {
-		s.Auth.Logout(c.Value)
-	}
+	s.Auth.Logout(s.token(r))
 	s.setCookie(w, "", -1)
 	w.WriteHeader(http.StatusNoContent)
 }
@@ -321,10 +346,10 @@ func (s *Server) changePassword(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "senha atual incorreta", http.StatusUnauthorized)
 		return
 	}
-	c, _ := r.Cookie(cookieName)
-	if err := s.Auth.SetPassword(u.Name, b.Password, c.Value); err != nil {
+	if err := s.Auth.SetPassword(u.Name, b.Password, s.token(r)); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
+	s.appr.drop(u.Name)
 	w.WriteHeader(http.StatusNoContent)
 }

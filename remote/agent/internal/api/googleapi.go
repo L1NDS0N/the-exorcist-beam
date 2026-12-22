@@ -3,7 +3,6 @@ package api
 import (
 	"context"
 	"crypto/rand"
-	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"io"
@@ -29,6 +28,7 @@ type Asker func(ctx context.Context, a guard.Alert, img []byte) (guard.Result, e
 const (
 	gPending  = "pending"  // esperando digitar o codigo no Google
 	gApproval = "approval" // esperando Autorizar no projetor
+	gWaiting  = "waiting"  // ninguem respondeu: pendente no app do projetor
 	gOK       = "ok"
 	gDenied   = "denied"
 	gBlocked  = "blocked"
@@ -104,6 +104,15 @@ func (f *gflow) set(st, msg string) {
 	f.mu.Unlock()
 }
 
+// hold: ninguem respondeu ao aviso; o pedido segue valendo e deixa de contar como login em andamento.
+func (f *gflow) hold(until time.Time) {
+	f.mu.Lock()
+	if f.status == gApproval {
+		f.status, f.expires = gWaiting, until
+	}
+	f.mu.Unlock()
+}
+
 // googleRun espera o usuario no Google, depois pede a confirmacao no projetor (contas novas).
 func (s *Server) googleRun(f *gflow, d gauth.Device, agent string) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(d.ExpiresIn)*time.Second) // relogio real (s.Now pode ser simulado)
@@ -154,22 +163,31 @@ func (s *Server) googleRun(f *gflow, d gauth.Device, agent string) {
 	name, known := s.Auth.GoogleUser(id.Sub)
 	if !known {
 		f.set(gApproval, "")
-		actx, acancel := context.WithTimeout(context.Background(), 90*time.Second)
-		res, err := s.Ask(actx, guard.Alert{
-			ID: "g" + hex.EncodeToString(func() []byte { h := sha256.Sum256([]byte(id.Sub + f.code)); return h[:6] }()), Title: "Entrar com Google?",
-			Message: id.Name + "\n" + id.Email + "\nquer acessar este projetor.",
-			Buttons: []string{"Cancelar", "Autorizar", "Bloquear"}, TTL: 60,
-		}, s.picture(actx, id.Picture))
-		acancel()
-		switch {
-		case err != nil:
-			f.set(gError, "O projetor não mostrou a confirmação: "+err.Error())
+		a, err := s.appr.add(approval{User: id.Name, Detail: id.Email, Method: "google", agent: agent}, s.Now())
+		if err != nil {
+			f.set(gError, err.Error())
 			return
-		case res.Button == 2:
+		}
+		go func() {
+			if !s.ask(a, guard.Alert{Title: "Entrar com Google?",
+				Message: id.Name + "\n" + id.Email + "\nquer acessar este projetor.",
+				Buttons: []string{"Cancelar", "Autorizar", "Bloquear"},
+			}, func(ctx context.Context) []byte { return s.picture(ctx, id.Picture) }) {
+				f.hold(s.Now().Add(approvalTTL))
+			}
+		}()
+		select {
+		case <-a.decided:
+		case <-time.After(approvalTTL):
+		}
+		a2, _ := s.appr.take(a.ID, s.Now())
+		switch a2.state {
+		case gOK:
+		case gBlocked:
 			_ = s.Auth.BlockGoogle(id.Sub, id.Email)
 			f.set(gBlocked, "Acesso bloqueado no projetor.")
 			return
-		case res.Button != 1:
+		default:
 			f.set(gDenied, "Cancelado no projetor.")
 			return
 		}

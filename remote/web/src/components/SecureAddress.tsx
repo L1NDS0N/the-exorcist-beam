@@ -16,7 +16,7 @@ export function SecureAddress(p: { cfg: Settings; admin: boolean; save: (v: Sett
     notify('Salvo. Emitindo o certificado (pode levar uns minutos)…')
     setTimeout(load, 4000)
   }
-  const url = () => `https://${st()?.domain}:${location.port || '8300'}`
+  const url = () => `https://${st()?.domain}${location.port && ':' + location.port}`
   return (
     <section class="card">
       <CardHead title='Endereço seguro (opcional)' info='Libera instalar como app, notificações e microfone. Sem isso, tudo continua funcionando pelo IP.' />
