@@ -14,14 +14,14 @@ type Tab = 'installed' | 'store' | 'exorcism' | 'assistant'
 export function Apps() {
   const [tab, setTab] = createSignal<Tab>((localStorage.getItem('hy300.appsTab') as Tab) || 'installed')
   const go = (t: Tab) => { setTab(t); localStorage.setItem('hy300.appsTab', t) }
-  const b = (t: Tab, label: string, tip: string) => (
+  const b = (t: Tab, label: string, tip?: string) => (
     <button aria-pressed={String(tab() === t) as 'true' | 'false'} onClick={() => go(t)} data-tip={tip}>{label}</button>
   )
   return (
     <>
       <div class="seg" style={{ 'grid-template-columns': 'repeat(4, 1fr)' }} role="group" aria-label="Seção de apps">
-        {b('installed', 'Instalados', 'Gerenciar os apps do projetor')}
-        {b('store', 'Loja F-Droid', 'Buscar e instalar apps livres')}
+        {b('installed', 'Instalados')}
+        {b('store', 'Loja F-Droid')}
         {b('exorcism', 'Exorcismo', 'Desativar malware e bloatware conhecidos')}
         {b('assistant', 'IA', 'Assistente que diagnostica o projetor')}
       </div>
@@ -104,7 +104,7 @@ function Installed() {
             <button aria-pressed={String(system()) as 'true' | 'false'} onClick={() => setSystem(true)} data-tip="Apps que vieram com o projetor">Sistema</button>
           </div>
           <Show when={admin()}>
-            <label class={uploading() ? 'drop compact busy' : 'drop compact'} data-tip="Instalar um arquivo .apk deste aparelho no projetor">
+            <label class={uploading() ? 'drop compact busy' : 'drop compact'}>
               {uploading() ? <Spinner /> : <Icon name="upload" />}
               <span>{uploading() ? `Instalando ${uploading()}…` : 'Instalar APK'}</span>
               <input ref={file} type="file" accept=".apk,application/vnd.android.package-archive" disabled={!!uploading()} onChange={upload} data-testid="apk-upload" />
@@ -148,7 +148,7 @@ function Installed() {
         <div class="app-grid">
           <For each={list()} fallback={<p class="muted">Nenhum app aqui.</p>}>{(a) => (
             <button class={open() === a.package ? 'app-tile on' : 'app-tile'} onClick={() => pick(a)} data-testid="managed-app"
-              data-tip={`${a.label} (${a.package})`} aria-label={`${a.label}, ${a.package}`}>
+              aria-label={`${a.label}, ${a.package}`}>
               <AppIcon pkg={a.package} size={44} />
               <span class="app-name">{a.label}</span>
               <span class="app-pkg">{a.package}</span>
@@ -187,7 +187,7 @@ function Store() {
         </div>
         <form onSubmit={search} class="link-row">
           <input ref={q} type="search" placeholder="Buscar (ex.: NewPipe, VLC)" aria-label="Buscar no F-Droid" data-testid="store-q" />
-          <button class="primary with-icon" type="submit" disabled={searching()} data-tip="Buscar no F-Droid">
+          <button class="primary with-icon" type="submit" disabled={searching()}>
             {searching() ? <Spinner /> : <Icon name="search" />} Buscar
           </button>
         </form>
@@ -201,7 +201,7 @@ function Store() {
                 <span class="app-name">{h.name}</span>
                 <span class="app-pkg">{h.summary}</span>
                 <Show when={admin()}>
-                  <AsyncButton class="primary" tip={`Instalar ${h.name} no projetor`} run={() => install(h)}>Instalar</AsyncButton>
+                  <AsyncButton class="primary" run={() => install(h)}>Instalar</AsyncButton>
                 </Show>
               </div>
             )}</For>

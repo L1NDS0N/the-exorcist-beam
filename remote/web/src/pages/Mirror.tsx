@@ -150,7 +150,7 @@ export function Mirror() {
     }>
       <Show when={live()} fallback={
         <>
-          <button data-tip="Ver a tela ao vivo" class="frozen" onClick={goLive} data-testid="mirror-start" aria-label="Ver a tela ao vivo">
+          <button class="frozen" onClick={goLive} data-testid="mirror-start" aria-label="Ver a tela ao vivo">
             <Show when={shotUrl()} fallback={<div class="shot" />}><img src={shotUrl()!} alt="" /></Show>
             <span class="play"><Icon name="cast" /> Toque para ver ao vivo</span>
           </button>
@@ -174,7 +174,7 @@ export function Mirror() {
           ))}
         </div>
         <button class="touch-toggle" aria-pressed={String(touch()) as 'true' | 'false'} data-testid="mirror-touch" data-tip="Toque e mouse na tela espelhada" aria-label="Toque e mouse na tela espelhada" onClick={() => setTouch(!touch())}><Icon name="finger" /></button>
-        <button onClick={stop} style={{ padding: '8px 14px' }} data-tip="Parar o espelho ao vivo">Parar</button>
+        <button onClick={stop} style={{ padding: '8px 14px' }}>Parar</button>
         <span class="muted" data-testid="mirror-stats" style={{ 'font-size': '12px', 'white-space': 'nowrap' }}>{fps()} fps · {kbps()} kbps</span>
       </div>
       <div class="keys" style={{ 'grid-template-columns': 'repeat(4, minmax(0, 1fr))' }}>

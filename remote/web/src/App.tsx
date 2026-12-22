@@ -118,7 +118,7 @@ export default function App() {
         <nav class="side" aria-label="Seções">
           <For each={visiblePages()}>
             {(p) => (
-              <button data-tip={`Abrir ${p.label}`} aria-current={page() === p.id ? 'page' : undefined} onClick={() => setPage(p.id)}>
+              <button aria-current={page() === p.id ? 'page' : undefined} onClick={() => setPage(p.id)}>
                 <Icon name={p.icon} /> {p.label}
               </button>
             )}
@@ -141,7 +141,7 @@ export default function App() {
         <nav class="nav" aria-label="Seções">
           <For each={visiblePages()}>
             {(p) => (
-              <button data-tip={`Abrir ${p.label}`} aria-current={page() === p.id ? 'page' : undefined} onClick={() => setPage(p.id)}>
+              <button aria-current={page() === p.id ? 'page' : undefined} onClick={() => setPage(p.id)}>
                 <Icon name={p.icon} /><span>{p.label}</span>
               </button>
             )}

@@ -12,7 +12,7 @@ export function StatsToggle() {
     if (v) refreshState({ stats: true })
   }
   return (
-    <button class="stats-toggle" data-tip="Mostrar ou ocultar temperatura, memória e rede" aria-expanded={String(statsOpen()) as 'true' | 'false'} onClick={toggle} data-testid="stats-toggle">
+    <button class="stats-toggle" data-tip={statsOpen() ? undefined : 'Temperatura, processador e memória. Fechado, o projetor não mede nada.'} aria-expanded={String(statsOpen()) as 'true' | 'false'} onClick={toggle} data-testid="stats-toggle">
       <Icon name="activity" /> {statsOpen() ? 'Ocultar estatísticas' : 'Estatísticas'}
     </button>
   )

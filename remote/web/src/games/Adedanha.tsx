@@ -51,11 +51,11 @@ function Options(p: { start: (o: unknown) => void }) {
     <div class="g-options">
       <span class="hint">Categorias (toque para tirar)</span>
       <div class="g-chips">
-        <For each={cats()}>{(c) => <button data-tip={`Tirar ${c}`} aria-label={`Tirar ${c}`} onClick={() => setCats((l) => l.filter((x) => x !== c))}>{c} ×</button>}</For>
+        <For each={cats()}>{(c) => <button aria-label={`Tirar ${c}`} onClick={() => setCats((l) => l.filter((x) => x !== c))}>{c} ×</button>}</For>
       </div>
       <form style={{ display: 'flex', gap: '8px' }} onSubmit={(e) => { e.preventDefault(); push() }}>
         <input ref={add} placeholder="Nova categoria" aria-label="Nova categoria" maxlength={24} autocomplete="off" style={{ flex: 1, 'min-width': 0 }} />
-        <button data-tip="Incluir esta categoria" type="submit" style={{ padding: '0 14px' }}>Incluir</button>
+        <button type="submit" style={{ padding: '0 14px' }}>Incluir</button>
       </form>
       <div class="g-two">
         <label class="field">Rodadas
@@ -65,7 +65,7 @@ function Options(p: { start: (o: unknown) => void }) {
           <select ref={seconds} value={String(saved.seconds)}><For each={[60, 90, 120, 180]}>{(n) => <option value={String(n)}>{n} s</option>}</For></select>
         </label>
       </div>
-      <button data-tip="Começar a partida" class="primary" onClick={go}>Começar</button>
+      <button class="primary" onClick={go}>Começar</button>
     </div>
   )
 }

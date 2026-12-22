@@ -20,7 +20,7 @@ function ChunkError() {
     <section class="card" role="alert" data-testid="chunk-error">
       <h2><Icon name="close" /> Não deu para abrir esta parte</h2>
       <p class="hint">Parece que você está sem conexão com o projetor e esta tela ainda não foi aberta neste aparelho. Confira o Wi-Fi e tente de novo.</p>
-      <button data-tip="Recarregar o painel e tentar de novo" class="primary" onClick={() => location.reload()}>Tentar de novo</button>
+      <button class="primary" onClick={() => location.reload()}>Tentar de novo</button>
     </section>
   )
 }

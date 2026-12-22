@@ -40,7 +40,7 @@ function ShareCard() {
       }>
         <Switch>
           <Match when={shareState() === 'off' || shareState() === 'error' || shareSource() !== 'screen'}>
-            <button class="primary with-icon" onClick={startShare} data-tip="Escolher tela, janela ou aba para mostrar no projetor" data-testid="share-start">
+            <button class="primary with-icon" onClick={startShare} data-testid="share-start">
               <Icon name="screenShare" /> Compartilhar tela, janela ou aba
             </button>
           </Match>
@@ -48,7 +48,7 @@ function ShareCard() {
             <div class="share-live">
               <span class={shareState() === 'live' ? 'dot on' : 'dot'} />
               <span style={{ flex: 1 }}>{shareState() === 'live' ? 'Ao vivo no projetor' : shareState() === 'starting' ? 'Escolha o que compartilhar…' : 'Abrindo no projetor…'}</span>
-              <button class="with-icon" onClick={() => stopShare()} data-tip="Parar de mostrar no projetor" data-testid="share-stop"><Icon name="stop" /> Parar</button>
+              <button class="with-icon" onClick={() => stopShare()} data-testid="share-stop"><Icon name="stop" /> Parar</button>
             </div>
           </Match>
         </Switch>
@@ -141,14 +141,14 @@ export function Media() {
           <h2>Enviar mídia</h2>
           <span class="info" tabindex="0" aria-label="Sobre o envio" data-tip="Vídeos, músicas e fotos vão para o projetor e tocam no player dele. Links de YouTube abrem no app de YouTube do projetor. Os arquivos são apagados ao sair da fila.">i</span>
         </div>
-        <label class={sending() ? 'drop busy' : 'drop'} data-tip="Escolher vídeos, músicas ou fotos deste aparelho">
+        <label class={sending() ? 'drop busy' : 'drop'}>
           <Icon name="upload" />
           <span>{sending() ? `Enviando ${sending()}…` : 'Escolher vídeos, músicas ou fotos'}</span>
           <input ref={file} type="file" multiple accept="video/*,audio/*,image/*,.mkv,.m3u8" onChange={send} disabled={!!sending()} data-testid="cast-file" />
         </label>
         <form onSubmit={addLink} class="link-row">
           <input ref={link} type="url" placeholder="Ou cole um link (YouTube, mp4, mp3, m3u8…)" aria-label="Link de mídia" data-testid="cast-link" />
-          <button class="primary with-icon" type="submit" data-tip="Tocar o link no projetor"><Icon name="play" /> Tocar</button>
+          <button class="primary with-icon" type="submit"><Icon name="play" /> Tocar</button>
         </form>
       </section>
 

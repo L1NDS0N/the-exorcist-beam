@@ -1,4 +1,4 @@
-import { For, Show, createSignal } from 'solid-js'
+import { For, Match, Show, Switch, createSignal } from 'solid-js'
 import { CardHead } from '../components/CardHead'
 import { api, type Settings } from '../lib/api'
 import { me } from '../lib/auth'
@@ -6,34 +6,77 @@ import { notify } from '../lib/store'
 import { ShortcutsConfig } from '../components/ShortcutsConfig'
 import { PwaConfig } from '../components/PwaConfig'
 import { SecureAddress } from '../components/SecureAddress'
-import { Protection } from '../components/Protection'
-import { Account } from '../components/Account'
+import { IdleLight, Overheat } from '../components/Protection'
+import { MyAccount, OnlineCard, UsersCard } from '../components/Account'
 import { AssistantSettings } from '../components/AssistantSettings'
+import { PageSkeleton } from '../components/Lazy'
+import { Tabs, useTab, type TabItem } from '../components/Tabs'
 import { ambientOn, previewEvery, setAmbientOn, setPreviewEvery } from '../lib/store'
 
 const intervals: [number, string][] = [[0, 'Desligado'], [15, '15 s'], [30, '30 s'], [60, '1 min (padrão)'], [120, '2 min'], [300, '5 min']]
 
+type Tab = 'remote' | 'projector' | 'panel' | 'network' | 'account' | 'ai'
+type ProjectorTab = 'light' | 'heat'
+type AccountTab = 'me' | 'online' | 'users'
+type P = { cfg: Settings; admin: boolean; save: (v: Settings) => void }
+
+/** Config em abas (#32); aba com grupos grandes ganha subabas. */
 export function Config() {
   const [cfg, setCfg] = createSignal<Settings | null>(null)
   api.settings().then((v) => setCfg(v)).catch(() => {})
   const save = async (v: Settings) => {
     try { setCfg(await api.saveSettings(v)); notify('Salvo no projetor') } catch (e) { notify((e as Error).message) }
   }
+  const admin = () => me()?.role === 'admin'
+  const items = (): TabItem<Tab>[] => [
+    ['remote', 'Controle'], ['projector', 'Projetor'], ['panel', 'Painel'], ['network', 'Rede'], ['account', 'Conta'],
+    ...(admin() ? [['ai', 'IA'] as TabItem<Tab>] : []),
+  ]
+  const [tab, go] = useTab<Tab>('hy300.configTab', items)
   return (
     <>
-      <ShortcutsConfig />
-      <Show when={cfg()}>{(c) => <Protection cfg={c()} admin={me()?.role === 'admin'} save={save} />}</Show>
-      <PwaConfig />
-      <Show when={cfg()}>{(c) => <SecureAddress cfg={c()} admin={me()?.role === 'admin'} save={save} />}</Show>
-      <section class="card">
-        <CardHead title='Projetor' info='Ligado, o projetor confere a cada 30 s se a luz está acesa, para o gráfico de horas por dia do Monitor. Desligado, nada roda em segundo plano.' />
-        <label class="switch">
-          Histórico de luz acesa
-          <input type="checkbox" data-testid="light-history" checked={cfg()?.lightHistory ?? false} disabled={!cfg() || me()?.role !== 'admin'}
-            onChange={(e) => save({ ...cfg()!, lightHistory: e.currentTarget.checked })} />
-        </label>
-        <Show when={me()?.role !== 'admin'}><p class="hint" style={{ margin: 0 }}>Só administradores alteram.</p></Show>
-      </section>
+      <Tabs label="Seção da configuração" items={items()} value={tab()} onPick={go} />
+      <Switch>
+        <Match when={tab() === 'remote'}><ShortcutsConfig /></Match>
+        <Match when={tab() === 'projector'}>
+          <Show when={cfg()} fallback={<PageSkeleton />}>{(c) => <Projector cfg={c()} admin={admin()} save={save} />}</Show>
+        </Match>
+        <Match when={tab() === 'panel'}><Panel /></Match>
+        <Match when={tab() === 'network'}>
+          <Show when={cfg()} fallback={<PageSkeleton />}>{(c) => <SecureAddress cfg={c()} admin={admin()} save={save} />}</Show>
+        </Match>
+        <Match when={tab() === 'account'}><AccountTabs admin={admin()} /></Match>
+        <Match when={tab() === 'ai'}><AssistantSettings /></Match>
+      </Switch>
+    </>
+  )
+}
+
+function Projector(p: P) {
+  const items: TabItem<ProjectorTab>[] = [['light', 'Luz'], ['heat', 'Temperatura']]
+  const [tab, go] = useTab<ProjectorTab>('hy300.configProjectorTab', () => items)
+  return (
+    <>
+      <Tabs sub label="Seção do projetor" items={items} value={tab()} onPick={go} />
+      <Show when={tab() === 'light'} fallback={<Overheat {...p} />}>
+        <IdleLight {...p} />
+        <section class="card">
+          <CardHead title='Histórico de luz' info='Ligado, o projetor confere a cada 30 s se a luz está acesa, para o gráfico de horas por dia do Monitor. Desligado, nada roda em segundo plano.' />
+          <label class="switch">
+            Histórico de luz acesa
+            <input type="checkbox" data-testid="light-history" checked={p.cfg.lightHistory} disabled={!p.admin}
+              onChange={(e) => p.save({ ...p.cfg, lightHistory: e.currentTarget.checked })} />
+          </label>
+        </section>
+      </Show>
+      <Show when={!p.admin}><p class="hint" style={{ margin: 0 }}>Só administradores alteram.</p></Show>
+    </>
+  )
+}
+
+function Panel() {
+  return (
+    <>
       <section class="card">
         <CardHead title='Prévia da tela' info='O projetor só tira print com o painel aberto. Intervalos maiores poupam o aparelho.' />
         <label class="field">
@@ -50,8 +93,22 @@ export function Config() {
           <input type="checkbox" checked={ambientOn()} onChange={(e) => setAmbientOn(e.currentTarget.checked)} />
         </label>
       </section>
-      <Account />
-      <Show when={me()?.role === 'admin'}><AssistantSettings /></Show>
+      <PwaConfig />
+    </>
+  )
+}
+
+function AccountTabs(p: { admin: boolean }) {
+  const items = (): TabItem<AccountTab>[] => [['me', 'Minha conta'], ['online', 'Online'], ...(p.admin ? [['users', 'Usuários'] as TabItem<AccountTab>] : [])]
+  const [tab, go] = useTab<AccountTab>('hy300.configAccountTab', items)
+  return (
+    <>
+      <Tabs sub label="Seção da conta" items={items()} value={tab()} onPick={go} />
+      <Switch>
+        <Match when={tab() === 'me'}><MyAccount /></Match>
+        <Match when={tab() === 'online'}><OnlineCard /></Match>
+        <Match when={tab() === 'users'}><UsersCard /></Match>
+      </Switch>
     </>
   )
 }
