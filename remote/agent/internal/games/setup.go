@@ -331,6 +331,10 @@ var setups = map[string]Setup{
 		Rules: []string{"Times contra times: três pistas em frase, da mais enganosa à mais clara.", "Quem acerta cedo leva mais pontos.", "Sem celular? Grite o chute e o anfitrião marca."}},
 	"mentira": {Modes: ownOnly,
 		Rules: []string{"Cada um inventa, em segredo, uma definição falsa e convincente.", "Depois, todos tentam achar a verdadeira entre as mentiras.", "Enganou alguém, ganha ponto; achou a verdadeira, também."}},
+	"memoria": {Modes: allModes,
+		Rules: []string{"Cartas viradas no telão: na sua vez, vire duas.", "Achou o par, pontua e joga de novo; errou, passa a vez.", "Em equipe, todos contra o relógio. Celular revezando: passe o celular a cada vez."}},
+	"quebracabeca": {Modes: manualOwn, Judge: true,
+		Rules: []string{"Uma imagem escondida atrás de peças que somem aos poucos.", "Adivinhe antes de todo mundo: quanto menos peças abertas, mais pontos.", "Ninguém acertou em cheio? O anfitrião escolhe quem chegou mais perto."}},
 	"quemfamilia": {Modes: manualOwn,
 		Rules: []string{"Sai uma pergunta bem-humorada sobre a família.", "Todo mundo vota em alguém da sala e o telão revela quem levou.", "Quem está sem celular pode ser votado e o anfitrião marca os pontos."}},
 }
