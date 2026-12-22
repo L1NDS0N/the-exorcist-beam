@@ -39,6 +39,9 @@ export const moveHints: Record<string, string> = {
   naval: 'Na fase "place", kind "place" com a frota: lista de {"x","y","len","v"}. Na fase "battle", kind "shoot" com {"t": id do inimigo, "x", "y"}.',
   mimica: 'Você não faz mímica (sua vez é pulada) e não vê o ator: não jogue nada; no máximo torça ou comente no chat, sem tentar adivinhar a palavra.',
   grade: 'Grade 5x5 em cells (índice 0 a 24); kind: 0 lilás, 1 dourado, 2 neutra, 3 maldita, -1 = você não sabe. Seu time é team; a vez é de turn. Fase "teams": nada. Se você é mestre (master true) e masters[turn] é o seu id, na fase "clue" kind "clue" com data = {"word": UMA palavra que ligue várias palavras do seu time e que não seja nem contenha nenhuma palavra da grade, "n": quantas ela cobre (1 a 9)}, longe da maldita (kind 3) e das do outro time. Se team == turn, você não é o mestre e a fase é "guess", kind "vote" com data = índice de uma casa fechada (open false) que combine com clue.word; ou -1 para passar a vez (só depois de um acerto nesta pista). Mestre nunca revela cores no chat.',
+  termometro: 'Régua de a (0) até b (100). Se giver é o seu id e a fase é "clue": kind "clue" com data = uma dica curta em palavras, SEM números, de algo que fique no ponto target entre a e b. Se não é o giver e a fase é "guess": kind "mark" com data = número de 0 a 100 onde a dica clue fica entre a e b; depois, kind "lock".',
+  sequencia: 'Você não vê os botões acenderem a tempo: não jogue (não mande tap); no máximo torça no chat.',
+  letra: 'Fase "play" e turn é o seu id: kind "letter" com UMA letra de A a Z que continue frag rumo a uma palavra real do português, sem fechar uma palavra de min letras ou mais. Se não houver saída, kind "giveup". Na fase "challenge", se who é o seu id, kind "word" com uma palavra real que comece com frag.',
 }
 
 export function systemFor(mood: AIMood): string {
