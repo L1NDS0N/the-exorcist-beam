@@ -80,6 +80,8 @@ export async function runTurn(opts: {
   events?: Events
   fetchFn?: typeof fetch
   maxSteps?: number
+  /** Instruções de sistema; sem elas, as do assistente do painel. */
+  system?: string
 }): Promise<Msg[]> {
   const { cfg, tools, callTool, events = {} } = opts
   const f = opts.fetchFn ?? fetch
@@ -90,7 +92,8 @@ export async function runTurn(opts: {
     const r = await f(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(cfg.key ? { Authorization: `Bearer ${cfg.key}` } : {}) },
-      body: JSON.stringify({ model: cfg.model, messages: [{ role: 'system', content: systemPrompt }, ...msgs], tools: toolSpec }),
+      body: JSON.stringify({ model: cfg.model, messages: [{ role: 'system', content: opts.system ?? systemPrompt }, ...msgs]
+, tools: toolSpec }),
     })
     if (!r.ok) throw new Error(`Provedor de IA respondeu ${r.status}: ${(await r.text()).slice(0, 300)}`)
     const j = await r.json()

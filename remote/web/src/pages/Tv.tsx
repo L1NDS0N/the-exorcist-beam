@@ -8,6 +8,7 @@ import { Logo } from '../components/Logo'
 import { Icon } from '../components/Icon'
 import { Ranking, Timer } from '../components/games/Parts'
 import { Face, Tarja, TopBar } from '../components/games/Telao'
+import { TvChat, TvReactions } from '../components/games/TvSocial'
 import '../telao.css'
 
 /**
@@ -124,6 +125,9 @@ function Screen(p: { code: string; done: () => void }) {
             </Match>
             <Match when={s()!.phase === 'over'}><TvOver link={link} /></Match>
           </Switch>
+          <TvChat room={s()!} />
+          <TvReactions link={link} />
+
         </div>
       </Show>
     </Show>

@@ -9,7 +9,16 @@ export type Player = {
   streak?: number
   /** Pediu "jogar de novo" no fim da partida. */
   again?: boolean
+  /** A IA do anfitrião (#68). */
+  ai?: boolean
+  /** Silenciado pelo anfitrião (sem chat nem reações). */
+  muted?: boolean
 }
+/** Mensagem do chat da sala. */
+export type ChatLine = { id: number; from: string; text: string; at: number }
+/** Reação que chega ao vivo (não fica no estado). */
+export type Reaction = { from: string; name: string; picture?: string; kind: 'img' | 'sound'; url: string; label?: string; at: number }
+export type AIMood = 'zoeira' | 'narrador' | 'dificil'
 /** Linha do ranking de um jogo nesta sala (a noite). */
 export type NightRank = { id: string; wins: number; points: number }
 export type GameDef = { id: string; name: string; about: string; min: number }
@@ -28,6 +37,12 @@ export type RoomState = {
   deadline?: number
   /** Estado do jogo, sob medida para quem vê (o telão nunca recebe segredos). */
   view?: unknown
+  chat?: ChatLine[]
+  /** Personalidade da IA; vazio = sem IA na sala. */
+  aiMood?: AIMood
+  aiId?: string
+  /** O que a IA vê do jogo (só no anfitrião, que joga por ela). */
+  aiView?: unknown
   games?: GameDef[]
   ranking?: Rank[]
   /** Ranking do jogo que acabou, nesta sala. */
@@ -45,6 +60,9 @@ export const gamesApi = {
   socket: (code: string, tv: boolean) => `${room(code)}/ws${tv ? '?tv=1' : ''}`,
   /** Abre o telão desta sala na tela do projetor (só o anfitrião). */
   project: (code: string) => req<{ link: string }>('POST', `${room(code)}/project`),
+  /** Sons de meme do MyInstants (o agente busca, com cache curto). */
+  sounds: (code: string, q: string) => req<{ sounds: { title: string; url: string }[] }>('GET', `${room(code)}/sounds?q=${encodeURIComponent(q)}`),
+
 }
 
 /** "/sala/kxpt" -> "KXPT"; outras páginas -> null. */

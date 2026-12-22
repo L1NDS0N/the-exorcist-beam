@@ -1,6 +1,7 @@
 package api
 
 import (
+	"errors"
 	"net"
 	"net/http"
 	"path/filepath"
@@ -9,6 +10,8 @@ import (
 
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/games"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/hub"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/sounds"
+
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/tlsx"
 	"rsc.io/qr"
 )
@@ -43,6 +46,32 @@ func (s *Server) gamesRoutes(m *http.ServeMux) {
 	m.HandleFunc("POST "+guestPrefix+"{code}/join", s.withRoom(s.roomJoin))
 	m.HandleFunc("GET "+guestPrefix+"{code}/ws", s.withRoom(s.roomWS))
 	m.HandleFunc("POST "+guestPrefix+"{code}/project", s.withRoom(s.roomProject))
+	// sons de meme (#68): logado pela rota normal; convidado so de dentro da sala
+	if s.Sounds == nil {
+		s.Sounds = sounds.New()
+	}
+	m.HandleFunc("GET /api/sounds/search", s.soundSearch)
+	m.HandleFunc("GET "+guestPrefix+"{code}/sounds", s.withRoom(func(w http.ResponseWriter, r *http.Request, room *games.Room) {
+		if s.roomUser(r) == "" && s.roomGuest(r, room) == nil {
+			http.Error(w, "entre na sala primeiro", http.StatusUnauthorized)
+			return
+		}
+		s.soundSearch(w, r)
+	}))
+}
+
+// soundSearch busca sons no MyInstants (cache curto e limite no pacote sounds).
+func (s *Server) soundSearch(w http.ResponseWriter, r *http.Request) {
+	hits, err := s.Sounds.Search(r.Context(), r.URL.Query().Get("q"))
+	if errors.Is(err, sounds.ErrBusy) {
+		http.Error(w, err.Error(), http.StatusTooManyRequests)
+		return
+	}
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadGateway)
+		return
+	}
+	writeJSON(w, map[string]any{"sounds": hits})
 }
 
 // withRoom acha a sala. Codigos errados contam por IP, para ninguem sair adivinhando.

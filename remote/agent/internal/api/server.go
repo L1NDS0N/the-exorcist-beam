@@ -21,6 +21,8 @@ import (
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/auth"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/device"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/games"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/sounds"
+
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/hub"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/input"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/logbuf"
@@ -66,6 +68,7 @@ type Server struct {
 	Hub      *hub.Hub   // quem esta online e chat; nil = criado no Handler
 	WSTiming hub.Timing // sinal de vida do WebSocket; zero = padrao
 	Games    *games.Manager // salas de jogos; nil = criado no Handler
+	Sounds   *sounds.Finder // sons de meme do MyInstants (#68); nil = criado no Handler
 	roomLim  limiter        // codigos de sala errados, por IP
 	// TLS: servido por HTTPS (cookie Secure, link do QR em https)
 	TLS bool

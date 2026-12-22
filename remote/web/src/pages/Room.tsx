@@ -11,6 +11,7 @@ import { CardHead } from '../components/CardHead'
 import { Icon } from '../components/Icon'
 import { Logo } from '../components/Logo'
 import { RoomQR, Scoreboard, Timer } from '../components/games/Parts'
+import { AIPanel, RoomSocial, useAIPlayer } from '../components/games/Social'
 
 /**
  * /sala/CODIGO: o celular do jogador. Logado, fica dentro do painel (aba Jogos, shell = true);
@@ -79,6 +80,7 @@ function Table(p: { code: string; shell?: boolean }) {
   })
   const s = () => link.state()
   const look = () => lookOf(s()?.game?.id)
+  useAIPlayer(link)
   return (
     <div class={p.shell ? 'g-room' : 'g-phone g-room'}>
       <header class={p.shell ? 'card g-roombar' : 'top g-roombar'}>
@@ -110,6 +112,7 @@ function Table(p: { code: string; shell?: boolean }) {
             </Switch>
           )}</Show>
         </Show>
+        <Show when={!link.closed() && s()}><RoomSocial link={link} /></Show>
       </div>
     </div>
   )
@@ -164,7 +167,11 @@ function Lobby(p: { link: RoomLink }) {
             <li class={x.online ? '' : 'away'}>
               <Avatar name={x.name} />
               <span>{x.name}{x.id === s().you ? ' (você)' : ''}</span>
-              <span class="hint">{x.id === s().host ? '👑 anfitrião' : x.guest ? 'convidado' : ''}</span>
+              <span class="hint">{x.id === s().host ? '👑 anfitrião' : x.ai ? '🤖 IA' : x.guest ? 'convidado' : ''}{x.muted ? ' · 🔇' : ''}</span>
+              <Show when={s().control && x.id !== s().you && !x.ai}>
+                <button data-tip={x.muted ? `Deixar ${x.name} falar` : `Silenciar ${x.name}`} class="g-kick" aria-label={x.muted ? `Deixar ${x.name} falar` : `Silenciar ${x.name}`}
+                  onClick={() => p.link.send({ type: 'mute', id: x.id })}><Icon name={x.muted ? 'volUp' : 'mute'} /></button>
+              </Show>
               <Show when={s().control && x.id !== s().you}>
                 <button data-tip={`Remover ${x.name}`} class="g-kick" aria-label={`Remover ${x.name}`} onClick={() => p.link.send({ type: 'kick', id: x.id })}><Icon name="close" /></button>
               </Show>
@@ -174,7 +181,9 @@ function Lobby(p: { link: RoomLink }) {
       </section>
       <Show when={s().control} fallback={<section class="card g-card"><p class="muted" style={{ margin: 0 }}>⏳ Esperando o anfitrião escolher o jogo…</p></section>}>
         <GamePicker link={p.link} />
+        <AIPanel link={p.link} />
       </Show>
+
       <section class="card g-card g-invite">
         <CardHead title="Chamar mais gente" icon="qrcode" info="Aponte a câmera para o QR ou mande o link. Convidado entra só com um apelido, sem conta." />
         <RoomQR code={s().code} />
