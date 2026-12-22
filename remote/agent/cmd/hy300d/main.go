@@ -11,6 +11,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"net/netip"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -312,7 +313,9 @@ func main() {
 		}()
 	}
 	log.Printf("hy300d %s escutando em %s (simulado=%v, https=%v)", version, *addr, *fake, srv.TLS)
-	log.Fatal(http.Serve(ln, srv.Handler()))
+	// prazo so para o cabecalho e para conexao parada: envio de video e WebSocket duram o que precisarem
+	hs := &http.Server{Handler: srv.Handler(), ReadHeaderTimeout: 15 * time.Second, IdleTimeout: 2 * time.Minute}
+	log.Fatal(hs.Serve(ln))
 }
 
 // listen abre a porta escolhida no app do projetor. Se ela nao abrir, volta para a da flag:
@@ -762,9 +765,8 @@ func apkOnly(r device.Runner, localAddr string) func(*http.Request) bool {
 	var apkUID atomic.Int64
 	apkUID.Store(-1)
 	return func(req *http.Request) bool {
-		_, cp, err := net.SplitHostPort(req.RemoteAddr)
-		clientPort, err2 := strconv.Atoi(cp)
-		if err != nil || err2 != nil {
+		client, err := netip.ParseAddrPort(req.RemoteAddr)
+		if err != nil {
 			return false
 		}
 		var table []byte
@@ -772,7 +774,7 @@ func apkOnly(r device.Runner, localAddr string) func(*http.Request) bool {
 			b, _ := os.ReadFile(f)
 			table = append(table, b...)
 		}
-		uid, ok := api.PeerUID(string(table), clientPort, serverPort)
+		uid, ok := api.PeerUID(string(table), client, serverPort)
 		if !ok {
 			return false
 		}

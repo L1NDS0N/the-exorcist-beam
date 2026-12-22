@@ -224,6 +224,10 @@ func (s *Server) roomProject(w http.ResponseWriter, r *http.Request, room *games
 		http.Error(w, readOnlyMsg, http.StatusForbidden)
 		return
 	}
+	if s.guestBlocks(r, u) {
+		http.Error(w, guestMsg, http.StatusForbidden)
+		return
+	}
 	if s.Runner == nil {
 		http.Error(w, "projetor indisponível", http.StatusServiceUnavailable)
 		return

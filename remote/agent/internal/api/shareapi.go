@@ -63,7 +63,7 @@ func (s *Server) shareSender(w http.ResponseWriter, r *http.Request) {
 		s.Runner.Run(ctx, "am", "start", "-n", ShareActivity)
 		cancel()
 	}
-	hub.Run(sock, p, s.WSTiming, nil, func(b []byte) {
+	hub.Run(sock, p, s.WSTiming, s.stillAllowed(r), func(b []byte) {
 		if o := x.other(p); o != nil {
 			o.Send(b)
 		}
