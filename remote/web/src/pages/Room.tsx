@@ -34,7 +34,7 @@ export function Room(p: { code: string }) {
               <h1 class="brand-title">Sala {code}</h1>
               <form class="opts" onSubmit={join}>
                 <input ref={nick} placeholder="Seu apelido" aria-label="Seu apelido" maxlength={16} autocomplete="nickname" autofocus required />
-                <button data-tip="Entrar na sala com este nome" class="primary" type="submit">Entrar no jogo</button>
+                <button class="primary" type="submit">Entrar no jogo</button>
               </form>
             </Match>
             <Match when={step() === 'code'}>
@@ -42,7 +42,7 @@ export function Room(p: { code: string }) {
               <form class="opts" onSubmit={(e) => { e.preventDefault(); location.href = `/sala/${box.value}` }}>
                 <input ref={box} class="code" placeholder="ABCD" aria-label="Código da sala" minlength={4} maxlength={4} autocomplete="off" autocapitalize="characters" autofocus required
                   onInput={(e) => { e.currentTarget.value = cleanCode(e.currentTarget.value) }} />
-                <button data-tip="Entrar" class="primary" type="submit">Entrar</button>
+                <button class="primary" type="submit">Entrar</button>
               </form>
             </Match>
           </Switch>
@@ -66,13 +66,13 @@ function Table(p: { code: string }) {
       <header class="top">
         <h1>Sala {p.code}</h1>
         <Timer deadline={link.state()?.deadline} skew={link.skew()} />
-        <Show when={!link.closed()}><button data-tip="Sair" class="g-leave" onClick={leave}>Sair</button></Show>
+        <Show when={!link.closed()}><button class="g-leave" onClick={leave}>Sair</button></Show>
       </header>
       <Show when={!link.online() && !link.closed()}><div class="offline" role="status">Conectando…</div></Show>
       <main class="main">
         <Show when={!link.closed()} fallback={
           <section class="card"><h2>{link.closed()}</h2>
-            <Show when={me()}><button data-tip="Voltar ao painel" class="primary" onClick={back}>Voltar ao painel</button></Show>
+            <Show when={me()}><button class="primary" onClick={back}>Voltar ao painel</button></Show>
           </section>
         }>
           <Show when={link.state()}>{(s) => (
@@ -117,7 +117,7 @@ function Lobby(p: { link: RoomLink }) {
         <RoomQR code={s().code} />
         <Show when={me()}><a class="g-link" href={`/tv?sala=${s().code}`} target="_blank">Abrir o telão neste navegador</a></Show>
       </details>
-      <Show when={s().control}><button data-tip="Encerrar a sala" class="danger" style={{ padding: '10px' }} onClick={() => confirm('Encerrar a sala para todos?') && p.link.send({ type: 'end' })}>Encerrar a sala</button></Show>
+      <Show when={s().control}><button class="danger" style={{ padding: '10px' }} onClick={() => confirm('Encerrar a sala para todos?') && p.link.send({ type: 'end' })}>Encerrar a sala</button></Show>
     </>
   )
 }
@@ -133,7 +133,7 @@ function GamePicker(p: { link: RoomLink }) {
       <h2>Escolha o jogo</h2>
       <For each={s().games} fallback={<p class="hint" style={{ margin: 0 }}>Nenhum jogo disponível ainda.</p>}>{(g) => (
         <>
-          <button data-tip={g.about ?? g.name} class={`opt ${open() === g.id ? 'on' : ''}`} disabled={s().players.length < g.min} data-testid="game-item" onClick={() => pick(g)}>
+          <button data-tip={g.about} class={`opt ${open() === g.id ? 'on' : ''}`} disabled={s().players.length < g.min} data-testid="game-item" onClick={() => pick(g)}>
             <span><b>{g.name}</b><br /><span class="g-about">{s().players.length < g.min ? `Precisa de ${g.min} jogadores` : g.about}</span></span>
           </button>
           <Show when={open() === g.id && gameUIs[g.id].Options} keyed>{(Options) => <Chunk><Options start={(o) => start(g, o)} /></Chunk>}</Show>

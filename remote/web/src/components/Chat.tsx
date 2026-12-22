@@ -66,7 +66,7 @@ export function ChatSheet(p: { onClose: () => void }) {
       <form onSubmit={submit} style={{ display: 'flex', gap: '8px' }}>
         <input ref={box} placeholder="Mensagem" aria-label="Mensagem" maxlength={500} autocomplete="off" enterkeyhint="send" style={{ flex: 1, 'min-width': 0 }}
           onKeyDown={(e) => { if (e.key === 'Escape') p.onClose() }} />
-        <button data-tip="Enviar" type="submit" class="primary" style={{ padding: '0 16px' }}>Enviar</button>
+        <button type="submit" class="primary" style={{ padding: '0 16px' }}>Enviar</button>
       </form>
     </Sheet>
   )

@@ -12,7 +12,7 @@ export function DPad() {
       <button data-tip="Baixo" class="d" aria-label="Baixo" onClick={() => press('down')}><Icon name="down" /></button>
       <button data-tip="Esquerda" class="l" aria-label="Esquerda" onClick={() => press('left')}><Icon name="left" /></button>
       <button data-tip="Direita" class="r" aria-label="Direita" onClick={() => press('right')}><Icon name="right" /></button>
-      <button data-tip="OK" class="ok" aria-label="OK" onClick={() => press('ok')}>OK</button>
+      <button class="ok" aria-label="OK" onClick={() => press('ok')}>OK</button>
     </div>
   )
 }
@@ -50,7 +50,7 @@ export function MoreKeys(p: { on: Handlers }) {
     <Show when={shortcuts().length > 0}>
       <div class="more" role="group" aria-label="Atalhos">
         <For each={shortcuts()}>{(id) => (
-          <button aria-label={catalog[id].label} data-tip={catalog[id].label} onClick={() => run(id)}>
+          <button aria-label={catalog[id].label} onClick={() => run(id)}>
             <Icon name={catalog[id].icon} /><span>{catalog[id].label}</span>
           </button>
         )}</For>
@@ -76,7 +76,7 @@ export function AppsRow(p: { max?: number }) {
     <Show when={(apps() ?? []).length > 0}>
       <div class="apps-row" role="group" aria-label="Apps">
         <For each={(apps() ?? []).slice(0, p.max ?? 8)}>{(a) => (
-          <button class="app" onClick={() => open(a)} data-tip={a.label} data-testid="app">
+          <button class="app" onClick={() => open(a)} data-testid="app">
             <img src={`/api/apps/${a.package}/icon`} alt="" loading="lazy" width="40" height="40" />
             <span>{a.label}</span>
           </button>

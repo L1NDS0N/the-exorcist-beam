@@ -28,8 +28,8 @@ export function AssistantSettings() {
       <label>Modelo <input value={model()} onInput={(e) => setModel(e.currentTarget.value)} aria-label="Modelo" /></label>
       <label>Chave de API <input type="password" autocomplete="off" value={key()} onInput={(e) => setKey(e.currentTarget.value)} aria-label="Chave de API" /></label>
       <div style={{ display: 'flex', gap: '8px' }}>
-        <button data-tip="Salvar a chave neste navegador" class="primary" onClick={save}>Salvar</button>
-        <button data-tip="Apagar a chave de IA deste navegador" onClick={clear}>Apagar chave</button>
+        <button class="primary" onClick={save}>Salvar</button>
+        <button onClick={clear}>Apagar chave</button>
       </div>
     </section>
   )

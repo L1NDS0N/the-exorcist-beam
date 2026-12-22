@@ -58,7 +58,7 @@ export function GoogleLogin(p: { onBack: () => void }) {
       </Switch>
       <div style={{ display: 'flex', gap: '8px', 'justify-content': 'center' }}>
         <Show when={done() && st().status !== 'ok' && st().status !== 'blocked'}><button data-tip="Pedir um novo código ao Google" onClick={start}>Tentar de novo</button></Show>
-        <button data-tip="Voltar" onClick={p.onBack} style={{ padding: '10px' }}>Voltar</button>
+        <button onClick={p.onBack} style={{ padding: '10px' }}>Voltar</button>
       </div>
     </div>
   )

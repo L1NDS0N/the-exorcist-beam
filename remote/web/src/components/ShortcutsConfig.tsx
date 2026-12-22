@@ -20,7 +20,7 @@ export function ShortcutsConfig() {
           </div>
         )}</For>
       </div>
-      <button data-tip="Voltar aos atalhos de fábrica" onClick={() => setShortcuts([...defaultShortcuts])}>Restaurar padrão</button>
+      <button onClick={() => setShortcuts([...defaultShortcuts])}>Restaurar padrão</button>
     </section>
   )
 }

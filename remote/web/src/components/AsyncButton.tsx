@@ -7,11 +7,11 @@ export function Spinner() {
 
 /**
  * Botao de acao assincrona (regra do painel): fica desabilitado e com spinner ate terminar.
- * `tip` vira tooltip e nome acessivel quando o botao so tem icone.
+ * `tip`: tooltip, so quando diz algo que o texto do botao nao diz (regra #33).
  */
 export function AsyncButton(p: {
   run: () => Promise<unknown> | unknown
-  tip: string
+  tip?: string
   class?: string
   disabled?: boolean
   testid?: string
@@ -24,7 +24,7 @@ export function AsyncButton(p: {
     try { await p.run() } finally { setBusy(false) }
   }
   return (
-    <button class={`${p.class ?? ''} with-icon`.trim()} data-tip={p.tip || undefined} aria-busy={busy() ? 'true' : undefined}
+    <button class={`${p.class ?? ''} with-icon`.trim()} data-tip={p.tip} aria-busy={busy() ? 'true' : undefined}
       disabled={busy() || p.disabled} onClick={click} data-testid={p.testid}>
       {busy() ? <Spinner /> : null}{p.children}
     </button>

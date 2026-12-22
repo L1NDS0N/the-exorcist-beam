@@ -41,8 +41,8 @@ export function SecureAddress(p: { cfg: Settings; admin: boolean; save: (v: Sett
           <div style={{ display: 'flex', gap: '8px' }}>
             <button data-tip="Salvar o domínio e emitir o certificado HTTPS" class="primary" type="submit">Salvar e emitir</button>
             <Show when={p.cfg.duckdns.domain}>
-              <button data-tip="Pedir um novo código ao Google" type="button" onClick={() => api.renewCert().then(() => { notify('Tentando de novo…'); setTimeout(load, 4000) }).catch(() => notify('Não deu'))}>Tentar de novo</button>
-              <button data-tip="Desligar o endereço seguro" type="button" onClick={() => p.save({ ...p.cfg, duckdns: { domain: '', token: '', hasToken: false } })}>Desligar</button>
+              <button type="button" onClick={() => api.renewCert().then(() => { notify('Tentando de novo…'); setTimeout(load, 4000) }).catch(() => notify('Não deu'))}>Tentar de novo</button>
+              <button type="button" onClick={() => p.save({ ...p.cfg, duckdns: { domain: '', token: '', hasToken: false } })}>Desligar</button>
             </Show>
           </div>
         </form>
