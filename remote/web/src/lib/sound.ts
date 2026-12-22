@@ -117,6 +117,8 @@ const themes: Record<string, Theme> = {
   quemsou: { scale: [0, 2, 4, 6, 7, 9, 12], bpm: 120, wave: 'square', bass: [-12, -10, -8, -5] },
   bomba: { scale: [0, 1, 4, 5, 7, 8, 11, 12], bpm: 150, wave: 'sawtooth', bass: [-12, -11, -12, -7] },
   quiz: { scale: [0, 2, 4, 7, 9, 12, 14], bpm: 140, wave: 'square', bass: [-12, -5, -3, -7] },
+  memes: { scale: [0, 3, 5, 7, 10, 12], bpm: 110, wave: 'triangle', bass: [-12, -9, -7, -5] },
+  oito: { scale: [0, 2, 3, 5, 7, 8, 10, 12], bpm: 125, wave: 'square', bass: [-12, -7, -9, -5] },
 }
 export const musicThemes = Object.keys(themes)
 

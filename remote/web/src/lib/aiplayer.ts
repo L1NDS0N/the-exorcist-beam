@@ -21,6 +21,8 @@ export const moveHints: Record<string, string> = {
   megasenha: 'Se você é o dealer, kind "hint" com uma palavra de dica; senão, kind "guess" com um palpite (uma palavra).',
   quemsou: 'Se outra pessoa está adivinhando, responda a pergunta dela com kind "answer" e data "sim", "nao" ou "talvez".',
   bomba: 'Na sua vez, kind "word" com uma palavra que contenha a sílaba pedida.',
+  memes: 'Na fase "write", kind "caption" com data = {"top": texto de cima, "bottom": texto de baixo} para o meme do modelo sorteado. Na fase "vote", kind "vote" com data = o índice (de 0) da legenda escolhida em entries (não vale a sua, mine).',
+  oito: 'Na sua vez, kind "play" com data = {"card": uma carta de playable} (se for um 8, inclua "suit": "♠", "♥", "♦" ou "♣"). Sem carta jogável, kind "draw" (data nulo) e depois "play" ou "pass".',
   naval: 'Na fase "place", kind "place" com a frota: lista de {"x","y","len","v"}. Na fase "battle", kind "shoot" com {"t": id do inimigo, "x", "y"}.',
 }
 
