@@ -4,6 +4,7 @@ import (
 	"math"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/input"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/mirror"
@@ -28,10 +29,21 @@ func (s *Server) mirrorStream(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.WriteHeader(http.StatusOK)
 	fl.Flush()
+	allowed := s.stillAllowed(r)
+	every := s.WSTiming.Ping
+	if every == 0 {
+		every = 10 * time.Second
+	}
+	tick := time.NewTicker(every)
+	defer tick.Stop()
 	for {
 		select {
 		case <-r.Context().Done():
 			return
+		case <-tick.C:
+			if !allowed() {
+				return
+			}
 		case b, ok := <-ch:
 			if !ok {
 				return

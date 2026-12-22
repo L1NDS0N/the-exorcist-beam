@@ -83,14 +83,20 @@ func (s *Server) appDo(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// appUpload: o corpo e o APK (streaming para o disco, sem segurar na RAM).
+// appUpload: o corpo e o APK ou o pacote dividido (streaming para o disco, sem segurar na RAM).
+// Um por vez: o arquivo temporario e um so e instalar pesa no aparelho.
 func (s *Server) appUpload(w http.ResponseWriter, r *http.Request) {
 	if !s.admin(w, r) {
 		return
 	}
+	if !s.uploading.TryLock() {
+		http.Error(w, "já há uma instalação em andamento; espere terminar", http.StatusConflict)
+		return
+	}
+	defer s.uploading.Unlock()
 	p, err := appmgr.Save(s.TmpDir, "upload.apk", r.Body)
 	if err == nil {
-		err = appmgr.InstallFile(r.Context(), s.arun(), p)
+		err = appmgr.Install(r.Context(), s.arun(), p)
 	}
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)

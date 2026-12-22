@@ -14,6 +14,7 @@ import (
 
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/auth"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/guard"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/tlsx"
 	"rsc.io/qr"
 )
 
@@ -133,16 +134,17 @@ func (s *Server) signupStart(w http.ResponseWriter, r *http.Request) {
 	}
 	g.mu.Unlock()
 
-	if s.lim.blocked(ip, now) {
+	// so o aparelho novo confere senha: e so ai que a tentativa conta antes da resposta
+	if b.Device && !s.lim.attempt(ip, now) || s.lim.blocked(ip, now) && !b.Device {
 		http.Error(w, "muitas tentativas; aguarde alguns minutos", http.StatusTooManyRequests)
 		return
 	}
 	if b.Device {
 		if err := s.Auth.Authenticate(b.Name, b.Password); err != nil {
-			s.lim.fail(ip, now)
 			http.Error(w, err.Error(), http.StatusUnauthorized)
 			return
 		}
+		s.lim.ok(ip, now)
 	} else if err := s.Auth.CheckNew(b.Name, b.Password); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
@@ -166,7 +168,7 @@ func (s *Server) signupStart(w http.ResponseWriter, r *http.Request) {
 		scheme = "https://"
 	}
 	var png []byte
-	if c, err := qr.Encode(scheme+r.Host+"/#signup="+p.secret, qr.M); err == nil {
+	if c, err := qr.Encode(scheme+s.qrHost(r.Host, tlsx.LocalIPs())+"/#signup="+p.secret, qr.M); err == nil {
 		c.Scale = 8
 		png = c.PNG()
 	}

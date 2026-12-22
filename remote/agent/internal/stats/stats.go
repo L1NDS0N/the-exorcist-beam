@@ -7,6 +7,8 @@ import (
 	"sort"
 	"sync"
 	"time"
+
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/disk"
 )
 
 // Day guarda os segundos acumulados num dia.
@@ -100,5 +102,5 @@ func (t *Tracker) Save() error {
 		return nil
 	}
 	b, _ := json.Marshal(t.Days(t.keep))
-	return os.WriteFile(t.path, b, 0o600)
+	return disk.Write(t.path, b)
 }
