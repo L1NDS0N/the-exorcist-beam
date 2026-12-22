@@ -26,6 +26,8 @@ export const moveHints: Record<string, string> = {
   royale: 'Na fase "place", kind "ready" (data nulo). Na fase "battle", kind "shoot" com {"x","y"} numa casa "." do grid que não seja do seu barco (mine).',
   fantasma: 'Veja seu papel em role. Líder na fase "team": kind "team" com a lista de ids. Fase "vote": kind "vote" com true/false. Na equipe, fase "mission": kind "card" com false (limpar) ou true (assombrar, só fantasma). Fase "lamp" (líder): kind "lamp" com um id da equipe anterior. Fase "hunt" (fantasma): kind "hunt" com o id de quem acha que é o Médium. Nunca revele seu papel no chat.',
   mestre: 'Neste jogo a IA é a mestra e não faz jogadas: no máximo comente no chat.',
+  detetive: 'Veja seu papel em role (nunca o revele no chat). Fase "night": se assassino, kind "kill" com o id de um vivo de alive (não comparsa, mates); se detetive, kind "inspect" com o id de outro vivo (seen guarda o que já descobriu). Fase "day": kind "vote" com o id de quem expulsar ("" = ninguém). Morto (isDead) não joga.',
+  fuga: 'Grade n x n, x e y de 0 a n-1, walls são prédios. Veja role e me (sua posição). Ladrão, fase "thief": kind "move" com {"x","y"} a 1 casa (ou a própria, para ficar), longe dos cops. Polícia, fase "police": kind "move" com {"x","y"} até 2 casas, indo para perto da última posição em seen.',
   naval: 'Na fase "place", kind "place" com a frota: lista de {"x","y","len","v"}. Na fase "battle", kind "shoot" com {"t": id do inimigo, "x", "y"}.',
 }
 

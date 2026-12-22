@@ -953,4 +953,25 @@ button.oc-card:disabled { opacity: .45; }
 .ai-settings label.ai-on { flex-direction: row; align-items: center; gap: 6px; }
 .ai-key-btns { display: flex; gap: 4px; align-items: center; }
 .ai-picker { display: flex; flex-direction: column; gap: 4px; font-size: 13px; margin: 6px 0; }
+/* Noite na Vila */
+.dt-tv.dark { filter: saturate(.7) brightness(.85); }
+.dt-narra { font-size: 1.3em; font-weight: 700; margin: .3em 0; }
+.dt-dead { opacity: .45; text-decoration: line-through; }
+.fm-role.dt-assassino { border-color: #e86a6a; }
+.fm-role.dt-detetive { border-color: #6fb6ff; }
+.dt-log { font-size: .9em; }
+/* Fuga pelo Bairro */
+.fg-board { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 4px; width: 100%; max-width: 420px; align-self: center; }
+.fg-board.tv { max-width: min(64vh, 90vw); gap: 6px; }
+.fg-cell { aspect-ratio: 1; padding: 0; min-width: 0; border-radius: 8px; background: var(--surface-3); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px; font-size: 1.1em; position: relative; }
+.fg-board.tv .fg-cell { font-size: 1.8em; border: 3px solid #111; }
+.fg-cell:disabled { opacity: 1; cursor: default; }
+.fg-cell.wall { background: #3a3a48; }
+.fg-cell.can { outline: 2px dashed var(--accent, #6fb6ff); cursor: pointer; }
+.fg-cell.chosen { outline: 3px solid #ffd23f; }
+.fg-cell small { display: block; font-size: .45em; line-height: 1; font-weight: 700; }
+.fg-seen { opacity: .85; }
+.fg-seen.caught { opacity: 1; }
+.fm-role.fg-ladrao { border-color: #ff8f5f; }
+.fm-role.fg-policia { border-color: #6fb6ff; }
 .proc-end { display: inline-flex; align-items: center; gap: 6px; }
