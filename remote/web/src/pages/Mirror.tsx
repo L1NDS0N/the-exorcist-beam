@@ -150,7 +150,7 @@ export function Mirror() {
     }>
       <Show when={live()} fallback={
         <>
-          <button class="frozen" onClick={goLive} data-testid="mirror-start" aria-label="Ver a tela ao vivo">
+          <button data-tip="Ver a tela ao vivo" class="frozen" onClick={goLive} data-testid="mirror-start" aria-label="Ver a tela ao vivo">
             <Show when={shotUrl()} fallback={<div class="shot" />}><img src={shotUrl()!} alt="" /></Show>
             <span class="play"><Icon name="cast" /> Toque para ver ao vivo</span>
           </button>
@@ -164,9 +164,9 @@ export function Mirror() {
       </section>
       <div class="mirror-bar">
         <div class="seg" style={{ 'grid-template-columns': 'repeat(3, 1fr)', flex: 1 }} role="group" aria-label="Qualidade">
-          <button aria-pressed={String(q() === 'baixa') as 'true' | 'false'} onClick={() => changeQ('baixa')}>Leve</button>
-          <button aria-pressed={String(q() === 'media') as 'true' | 'false'} onClick={() => changeQ('media')}>Normal</button>
-          <button aria-pressed={String(q() === 'alta') as 'true' | 'false'} onClick={() => changeQ('alta')}>Nítida</button>
+          <button data-tip="Mais rápido, menos detalhe" aria-pressed={String(q() === 'baixa') as 'true' | 'false'} onClick={() => changeQ('baixa')}>Leve</button>
+          <button data-tip="Equilíbrio entre rapidez e detalhe" aria-pressed={String(q() === 'media') as 'true' | 'false'} onClick={() => changeQ('media')}>Normal</button>
+          <button data-tip="Mais detalhe, pode atrasar" aria-pressed={String(q() === 'alta') as 'true' | 'false'} onClick={() => changeQ('alta')}>Nítida</button>
         </div>
         <div class="seg" style={{ 'grid-template-columns': 'repeat(3, 1fr)', flex: '0 0 150px' }} role="group" aria-label="Teto de FPS">
           {[15, 30, 60].map((n) => (
@@ -178,10 +178,10 @@ export function Mirror() {
         <span class="muted" data-testid="mirror-stats" style={{ 'font-size': '12px', 'white-space': 'nowrap' }}>{fps()} fps · {kbps()} kbps</span>
       </div>
       <div class="keys" style={{ 'grid-template-columns': 'repeat(4, minmax(0, 1fr))' }}>
-        <button aria-label="Voltar" onClick={() => press('back')}><Icon name="back" /></button>
-        <button aria-label="Home" onClick={() => press('home')}><Icon name="home" /></button>
-        <button aria-label="Menu" onClick={() => press('menu')}><Icon name="menu" /></button>
-        <button aria-label="Pausar" onClick={() => press('playpause')}><Icon name="pause" /></button>
+        <button data-tip="Voltar" aria-label="Voltar" onClick={() => press('back')}><Icon name="back" /></button>
+        <button data-tip="Home" aria-label="Home" onClick={() => press('home')}><Icon name="home" /></button>
+        <button data-tip="Menu" aria-label="Menu" onClick={() => press('menu')}><Icon name="menu" /></button>
+        <button data-tip="Pausar" aria-label="Pausar" onClick={() => press('playpause')}><Icon name="pause" /></button>
       </div>
       </Show>
     </Show>

@@ -1,8 +1,8 @@
 import { For, Show, createSignal, onSettled } from 'solid-js'
+import { CardHead } from '../components/CardHead'
 import { api, type Threat } from '../lib/api'
 import { me } from '../lib/auth'
 import { notify } from '../lib/store'
-import { Icon } from '../components/Icon'
 
 const kinds: { id: Threat['kind']; title: string; hint: string }[] = [
   { id: 'malware', title: 'Malware e adware', hint: 'Coletam dados, mostram propaganda ou instalam apps sem pedir.' },
@@ -40,14 +40,13 @@ export function Exorcism() {
   return (
     <>
       <section class="card exo-head">
-        <h2><Icon name="ghost" /> Exorcismo</h2>
+        <CardHead title='Exorcismo' icon="ghost" info='Desativa (não apaga) apps documentados como malware no HY300. Tudo é reversível e não precisa de IA nem root.' />
         <Show when={list()} fallback={<p class="muted">Examinando o projetor…</p>}>
           <p data-testid="exo-summary" style={{ margin: 0 }}>
             {active().filter((t) => t.kind === 'malware').length
               ? <>⚠️ <b>{active().filter((t) => t.kind === 'malware').length}</b> fantasma(s) ativo(s) neste projetor.</>
               : <>✅ Nenhum malware conhecido ativo.</>}
           </p>
-          <p class="hint" style={{ margin: 0 }}>Desativa (não apaga) apps documentados como malware no HY300. Tudo é reversível e não precisa de IA nem root.</p>
         </Show>
       </section>
       <For each={kinds}>{(k) => (
@@ -57,7 +56,7 @@ export function Exorcism() {
             <span class="hint">{k.hint}</span>
             <For each={(list() ?? []).filter((t) => t.kind === k.id && t.installed)}>{(t) => (
               <div class="exo-item" data-testid="exo-item">
-                <Show when={t.active} fallback={<span class="exo-off" title="Desativado">✔</span>}>
+                <Show when={t.active} fallback={<span class="exo-off" data-tip="Desativado">✔</span>}>
                   <input type="checkbox" checked={pick().has(t.package)} disabled={!admin()} onChange={() => toggle(t.package)} aria-label={t.name} />
                 </Show>
                 <div style={{ flex: 1 }}>
@@ -65,7 +64,7 @@ export function Exorcism() {
                   <div class="hint">{t.why}</div>
                 </div>
                 <Show when={!t.active && admin()}>
-                  <button disabled={busy()} onClick={() => apply([t.package], false)}>Reativar</button>
+                  <button data-tip="Reativar este app" disabled={busy()} onClick={() => apply([t.package], false)}>Reativar</button>
                 </Show>
               </div>
             )}</For>
@@ -73,7 +72,7 @@ export function Exorcism() {
         </Show>
       )}</For>
       <Show when={admin()} fallback={<p class="muted">Só administradores podem exorcizar.</p>}>
-        <button class="primary exo-go" disabled={busy() || pick().size === 0} onClick={() => apply([...pick()], true)} data-testid="exo-go">
+        <button class="primary exo-go" data-tip="Desativar os apps marcados (dá para reativar)" disabled={busy() || pick().size === 0} onClick={() => apply([...pick()], true)} data-testid="exo-go">
           👻 Exorcizar {pick().size ? `(${pick().size})` : ''}
         </button>
       </Show>

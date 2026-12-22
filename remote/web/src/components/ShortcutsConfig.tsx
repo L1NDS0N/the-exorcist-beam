@@ -15,12 +15,12 @@ export function ShortcutsConfig() {
           <div class="sc-item">
             <label><input type="checkbox" checked={shortcuts().includes(id)} onChange={() => setShortcuts(toggle(shortcuts(), id))} aria-label={catalog[id].label} />
               <Icon name={catalog[id].icon} /> {catalog[id].label}</label>
-            <button aria-label={`Subir ${catalog[id].label}`} disabled={!shortcuts().includes(id)} onClick={() => setShortcuts(move(shortcuts(), id, -1))}><Icon name="up" /></button>
-            <button aria-label={`Descer ${catalog[id].label}`} disabled={!shortcuts().includes(id)} onClick={() => setShortcuts(move(shortcuts(), id, 1))}><Icon name="down" /></button>
+            <button data-tip={`Subir ${catalog[id].label}`} aria-label={`Subir ${catalog[id].label}`} disabled={!shortcuts().includes(id)} onClick={() => setShortcuts(move(shortcuts(), id, -1))}><Icon name="up" /></button>
+            <button data-tip={`Descer ${catalog[id].label}`} aria-label={`Descer ${catalog[id].label}`} disabled={!shortcuts().includes(id)} onClick={() => setShortcuts(move(shortcuts(), id, 1))}><Icon name="down" /></button>
           </div>
         )}</For>
       </div>
-      <button onClick={() => setShortcuts([...defaultShortcuts])}>Restaurar padrão</button>
+      <button data-tip="Voltar aos atalhos de fábrica" onClick={() => setShortcuts([...defaultShortcuts])}>Restaurar padrão</button>
     </section>
   )
 }

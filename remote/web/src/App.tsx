@@ -87,7 +87,7 @@ export default function App() {
             <Show when={scheduleRemaining() !== null}>
               <span class="pill lilac" data-testid="schedule-pill">
                 <Icon name="clock" /> {countdown(scheduleRemaining() ?? 0)}
-                <button aria-label="Cancelar programação" onClick={cancelSchedule}><Icon name="close" /></button>
+                <button data-tip="Cancelar programação" aria-label="Cancelar programação" onClick={cancelSchedule}><Icon name="close" /></button>
               </span>
             </Show>
             <Show when={state() && !state()!.awake}>
@@ -100,12 +100,12 @@ export default function App() {
         <nav class="side" aria-label="Seções">
           <For each={pages}>
             {(p) => (
-              <button aria-current={page() === p.id ? 'page' : undefined} onClick={() => setPage(p.id)}>
+              <button data-tip={`Abrir ${p.label}`} aria-current={page() === p.id ? 'page' : undefined} onClick={() => setPage(p.id)}>
                 <Icon name={p.icon} /> {p.label}
               </button>
             )}
           </For>
-          <button onClick={() => setSheet('schedule')}><Icon name="clock" /> Programar</button>
+          <button data-tip="Programar uma ação (apagar a luz, pausar, desligar)" onClick={() => setSheet('schedule')}><Icon name="clock" /> Programar</button>
         </nav>
 
         <main class="main">{view()}</main>
@@ -123,7 +123,7 @@ export default function App() {
         <nav class="nav" aria-label="Seções">
           <For each={pages}>
             {(p) => (
-              <button aria-current={page() === p.id ? 'page' : undefined} onClick={() => setPage(p.id)}>
+              <button data-tip={`Abrir ${p.label}`} aria-current={page() === p.id ? 'page' : undefined} onClick={() => setPage(p.id)}>
                 <Icon name={p.icon} /><span>{p.label}</span>
               </button>
             )}
@@ -131,7 +131,7 @@ export default function App() {
         </nav>
       </div>
 
-      <button class="fab" aria-label="Abrir controle" onClick={() => setSheet('control')}><Icon name="gamepad" /></button>
+      <button data-tip="Abrir controle" class="fab" aria-label="Abrir controle" onClick={() => setSheet('control')}><Icon name="gamepad" /></button>
 
       <Show when={sheet() === 'control' || sheet() === 'pad'}>
         <ControlSheet onClose={() => setSheet(null)} on={on} pad={sheet() === 'pad'} />

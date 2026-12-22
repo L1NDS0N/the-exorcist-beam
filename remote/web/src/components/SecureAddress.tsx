@@ -1,4 +1,5 @@
 import { Show, createSignal, onSettled } from 'solid-js'
+import { CardHead } from './CardHead'
 import { api, type CertStatus, type Settings } from '../lib/api'
 import { notify } from '../lib/store'
 
@@ -18,8 +19,7 @@ export function SecureAddress(p: { cfg: Settings; admin: boolean; save: (v: Sett
   const url = () => `https://${st()?.domain}:${location.port || '8300'}`
   return (
     <section class="card">
-      <h2>Endereço seguro <span class="muted" style={{ 'font-size': '13px' }}>(opcional)</span></h2>
-      <p class="hint" style={{ margin: 0 }}>Libera instalar como app, notificações e microfone. Sem isso, tudo continua funcionando pelo IP.</p>
+      <CardHead title='Endereço seguro (opcional)' info='Libera instalar como app, notificações e microfone. Sem isso, tudo continua funcionando pelo IP.' />
       <Show when={st()?.active}>
         <p data-testid="cert-active">✅ Certificado válido até {new Date(st()!.notAfter!).toLocaleDateString()} · <a href={url()}>{url()}</a></p>
       </Show>
@@ -39,10 +39,10 @@ export function SecureAddress(p: { cfg: Settings; admin: boolean; save: (v: Sett
             <input ref={tok} type="password" autocomplete="off" placeholder="xxxxxxxx-xxxx-…" data-testid="duck-token" />
           </label>
           <div style={{ display: 'flex', gap: '8px' }}>
-            <button class="primary" type="submit">Salvar e emitir</button>
+            <button data-tip="Salvar o domínio e emitir o certificado HTTPS" class="primary" type="submit">Salvar e emitir</button>
             <Show when={p.cfg.duckdns.domain}>
-              <button type="button" onClick={() => api.renewCert().then(() => { notify('Tentando de novo…'); setTimeout(load, 4000) }).catch(() => notify('Não deu'))}>Tentar de novo</button>
-              <button type="button" onClick={() => p.save({ ...p.cfg, duckdns: { domain: '', token: '', hasToken: false } })}>Desligar</button>
+              <button data-tip="Pedir um novo código ao Google" type="button" onClick={() => api.renewCert().then(() => { notify('Tentando de novo…'); setTimeout(load, 4000) }).catch(() => notify('Não deu'))}>Tentar de novo</button>
+              <button data-tip="Desligar o endereço seguro" type="button" onClick={() => p.save({ ...p.cfg, duckdns: { domain: '', token: '', hasToken: false } })}>Desligar</button>
             </Show>
           </div>
         </form>

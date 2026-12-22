@@ -12,7 +12,7 @@ import { Sheet } from './Sheet'
 export function OnlineButton(p: { onClick: () => void }) {
   const list = () => people(onlineUsers())
   return (
-    <button class="online" data-testid="online" onClick={() => p.onClick()}
+    <button data-tip="Ver quem está online e abrir o chat" class="online" data-testid="online" onClick={() => p.onClick()}
       aria-label={`${summary(onlineUsers())}. Abrir chat${unread() ? `, ${unread()} não lidas` : ''}`}>
       <span class="avatars"><For each={list().slice(0, 3)}>{(u) => <Avatar name={u.name} picture={u.picture} />}</For></span>
       <Show when={list().length > 3}><span class="muted">+{list().length - 3}</span></Show>
@@ -61,12 +61,12 @@ export function ChatSheet(p: { onClose: () => void }) {
         )}</For>
       </div>
       <div class="chat-react" role="group" aria-label="Reações rápidas">
-        <For each={reactions}>{(r) => <button aria-label={r.label} title={r.label} onClick={() => send('reaction', r.text)}>{r.text}</button>}</For>
+        <For each={reactions}>{(r) => <button aria-label={r.label} data-tip={r.label} onClick={() => send('reaction', r.text)}>{r.text}</button>}</For>
       </div>
       <form onSubmit={submit} style={{ display: 'flex', gap: '8px' }}>
         <input ref={box} placeholder="Mensagem" aria-label="Mensagem" maxlength={500} autocomplete="off" enterkeyhint="send" style={{ flex: 1, 'min-width': 0 }}
           onKeyDown={(e) => { if (e.key === 'Escape') p.onClose() }} />
-        <button type="submit" class="primary" style={{ padding: '0 16px' }}>Enviar</button>
+        <button data-tip="Enviar" type="submit" class="primary" style={{ padding: '0 16px' }}>Enviar</button>
       </form>
     </Sheet>
   )

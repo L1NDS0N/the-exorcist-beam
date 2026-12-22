@@ -30,14 +30,14 @@ export function PwaConfig() {
         <p class="hint" style={{ margin: 0 }}>Para instalar como app e receber notificações, abra o painel pelo <b>endereço seguro</b> (configure abaixo, em Endereço seguro). Pelo IP, o navegador não permite.</p>
       }>
         <Show when={installEvt()} fallback={<p class="hint" style={{ margin: 0 }}>No iPhone: Compartilhar → Adicionar à Tela de Início. Se já instalou, está tudo certo.</p>}>
-          <button class="primary" onClick={install}>📲 Instalar o The Exorcist Beam</button>
+          <button data-tip="📲 Instalar o The Exorcist Beam" class="primary" onClick={install}>📲 Instalar o The Exorcist Beam</button>
         </Show>
         <Show when={push() !== 'unsupported'} fallback={<p class="hint">Este navegador não suporta notificações push.</p>}>
           <label class="switch">Avisos no celular (superaquecimento, luz apagando)
             <input type="checkbox" checked={push() === 'on'} disabled={push() === 'denied'} onChange={toggle} data-testid="push-toggle" />
           </label>
           <Show when={push() === 'denied'}><p class="hint">Notificações bloqueadas no navegador: libere nas configurações do site.</p></Show>
-          <Show when={push() === 'on'}><button onClick={test}>Enviar notificação de teste</button></Show>
+          <Show when={push() === 'on'}><button data-tip="Mandar uma notificação de teste para este aparelho" onClick={test}>Enviar notificação de teste</button></Show>
         </Show>
       </Show>
     </section>

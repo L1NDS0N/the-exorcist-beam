@@ -1,4 +1,5 @@
 import { For, Show, createSignal } from 'solid-js'
+import { CardHead } from '../components/CardHead'
 import { api } from '../lib/api'
 import { me } from '../lib/auth'
 import { loadConfig, references, runTurn, type Msg, type ToolDef } from '../lib/assistant'
@@ -58,10 +59,9 @@ export function Assistant() {
 
   return (
     <Show when={admin()} fallback={<section class="card"><h2>Assistente de IA</h2><p class="muted">Só administradores podem usar o assistente.</p></section>}>
-      <Show when={cfg()} fallback={<><section class="card"><h2><Icon name="sparkles" /> Assistente de IA</h2><p>Para começar, escolha o provedor e cole sua chave de API (Gemini tem plano gratuito).</p></section><AssistantSettings /><button class="primary" onClick={() => setCfg(loadConfig())}>Continuar</button></>}>
+      <Show when={cfg()} fallback={<><section class="card"><h2><Icon name="sparkles" /> Assistente de IA</h2><p>Para começar, escolha o provedor e cole sua chave de API (Gemini tem plano gratuito).</p></section><AssistantSettings /><button data-tip="Continuar" class="primary" onClick={() => setCfg(loadConfig())}>Continuar</button></>}>
         <section class="card ai-chat">
-          <h2><Icon name="sparkles" /> Assistente de IA</h2>
-          <p class="hint" style={{ margin: 0 }}>Diagnostica o projetor e propõe ações. Nada muda sem você apertar <b>Permitir</b> na tela do projetor. Modelo: {cfg()!.model}</p>
+          <CardHead title='Assistente de IA' icon="sparkles" info='Diagnostica o projetor e propõe ações. Nada muda sem você apertar Permitir na tela do projetor. Modelo: {cfg()!.model}' />
           <div class="ai-log" data-testid="ai-log" aria-live="polite">
             <For each={lines()}>{(l) => <div class={`ai-line ai-${l.kind}`}>{l.text}</div>}</For>
             <Show when={waiting()}><div class="ai-line ai-tool" data-testid="ai-waiting">⏳ Aguardando confirmação no projetor…</div></Show>
@@ -69,14 +69,14 @@ export function Assistant() {
           </div>
           <Show when={!lines().length}>
             <div class="ai-suggest">
-              <button onClick={() => send('Faça um diagnóstico completo: malware, memória e temperatura.')}>Diagnóstico completo</button>
-              <button onClick={() => send('Procure malware e apps suspeitos e proponha o que desativar.')}>Caçar malware</button>
-              <button onClick={() => send('Como libero memória neste projetor?')}>Liberar memória</button>
+              <button data-tip="Pedir à IA um diagnóstico de malware, memória e temperatura" onClick={() => send('Faça um diagnóstico completo: malware, memória e temperatura.')}>Diagnóstico completo</button>
+              <button data-tip="Pedir à IA que procure apps suspeitos" onClick={() => send('Procure malware e apps suspeitos e proponha o que desativar.')}>Caçar malware</button>
+              <button data-tip="Pedir à IA dicas para liberar memória" onClick={() => send('Como libero memória neste projetor?')}>Liberar memória</button>
             </div>
           </Show>
           <form class="ai-form" onSubmit={(e) => { e.preventDefault(); send(input()) }}>
             <input value={input()} onInput={(e) => setInput(e.currentTarget.value)} placeholder="Pergunte ao assistente…" aria-label="Mensagem para o assistente" disabled={busy()} />
-            <button class="primary" type="submit" disabled={busy() || !input().trim()}>Enviar</button>
+            <button data-tip="Enviar" class="primary" type="submit" disabled={busy() || !input().trim()}>Enviar</button>
           </form>
         </section>
         <section class="card">

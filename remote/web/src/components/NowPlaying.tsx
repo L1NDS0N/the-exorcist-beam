@@ -77,7 +77,7 @@ export function NowPlaying() {
           <div class="ttl" data-testid="now-title">{title()}</div>
           <div class="muted" style={{ 'font-size': '12px' }}>{sub()}</div>
         </div>
-        <button class="round" aria-label="Pausar ou continuar" onClick={() => press('playpause')}>
+        <button data-tip="Pausar ou continuar" class="round" aria-label="Pausar ou continuar" onClick={() => press('playpause')}>
           <Icon name="pause" />
         </button>
       </div>

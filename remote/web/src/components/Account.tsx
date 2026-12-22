@@ -1,4 +1,5 @@
 import { For, Show, createSignal, onSettled } from 'solid-js'
+import { CardHead } from './CardHead'
 import { authApi, me, refreshMe, setMe, type Role, type UserInfo } from '../lib/auth'
 import { notify } from '../lib/store'
 import { OnlineList } from './Chat'
@@ -23,9 +24,9 @@ export function Account() {
         <form class="opts" onSubmit={(e) => { e.preventDefault(); act(async () => { await authApi.changePassword(cur.value, nw.value); cur.value = nw.value = '' }, 'Senha alterada') }}>
           <input ref={cur} type="password" placeholder="Senha atual" aria-label="Senha atual" autocomplete="current-password" required />
           <input ref={nw} type="password" placeholder="Nova senha (mín. 6)" aria-label="Nova senha" autocomplete="new-password" required />
-          <button type="submit" style={{ padding: '10px' }}>Trocar senha</button>
+          <button data-tip="Salvar a nova senha" type="submit" style={{ padding: '10px' }}>Trocar senha</button>
         </form>
-        <button class="danger" style={{ padding: '10px' }} onClick={async () => { await authApi.logout().catch(() => {}); setMe(null); refreshMe() }}>Sair</button>
+        <button data-tip="Sair" class="danger" style={{ padding: '10px' }} onClick={async () => { await authApi.logout().catch(() => {}); setMe(null); refreshMe() }}>Sair</button>
       </section>
       <section class="card">
         <h2>Online agora</h2>
@@ -33,7 +34,7 @@ export function Account() {
       </section>
       <Show when={me()?.role === 'admin'}>
         <section class="card">
-          <h2>Usuários</h2>
+          <CardHead title='Usuários' info='Com "QR" marcado, a pessoa entra sem senha escaneando o QR na tela do projetor.' />
           <For each={users()}>
             {(u) => (
               <div class="kv" style={{ 'align-items': 'center' }}>
@@ -44,7 +45,7 @@ export function Account() {
                       onChange={(e) => act(() => authApi.updateUser(u.name, u.role, e.currentTarget.checked), 'Atualizado')} />
                   </label>
                   <Show when={u.name !== me()?.name}>
-                    <button class="danger" style={{ background: 'none', padding: '4px' }}
+                    <button data-tip="Remover" class="danger" style={{ background: 'none', padding: '4px' }}
                       onClick={() => confirm(`Remover ${u.name}?`) && act(() => authApi.deleteUser(u.name), 'Removido')}>Remover</button>
                   </Show>
                 </span>
@@ -58,9 +59,8 @@ export function Account() {
             <input ref={nName} placeholder="Nome" aria-label="Nome do novo usuário" required />
             <input ref={nPass} type="password" placeholder="Senha (mín. 6)" aria-label="Senha do novo usuário" autocomplete="new-password" required />
             <select ref={nRole} aria-label="Papel"><option value="user">Usuário</option><option value="admin">Administrador</option></select>
-            <button type="submit" style={{ padding: '10px' }}>Adicionar</button>
+            <button data-tip="Criar o usuário" type="submit" style={{ padding: '10px' }}>Adicionar</button>
           </form>
-          <p class="hint" style={{ margin: 0 }}>Com "QR" marcado, a pessoa entra sem senha escaneando o QR na tela do projetor.</p>
         </section>
       </Show>
     </>
