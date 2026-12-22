@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="io.hy300.painel" android:versionCode="18" android:versionName="1.8">
+    package="io.hy300.painel" android:versionCode="19" android:versionName="1.9">
     <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="30" />
     <!-- Android 11: para enxergar os apps abriveis -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -19,6 +19,8 @@
              por DUMP: o shell tem, apps de terceiros nao conseguem obter. Nao aparece no launcher. -->
         <activity android:name=".PairActivity" android:exported="true" android:permission="android.permission.DUMP" android:launchMode="singleTask"
             android:excludeFromRecents="true" android:theme="@android:style/Theme.NoTitleBar.Fullscreen" />
+        <!-- QR de login como sobreposicao (sem trocar de activity). PairActivity fica so de reserva. -->
+        <service android:name=".PairService" android:exported="true" android:permission="android.permission.DUMP" />
         <!-- Avisos do agente (timer de luz, superaquecimento). Mesma protecao por DUMP. -->
         <activity android:name=".AlertActivity" android:exported="true" android:permission="android.permission.DUMP"
             android:launchMode="singleTask" android:excludeFromRecents="true"

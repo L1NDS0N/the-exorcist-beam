@@ -3,6 +3,8 @@ import { GoogleLogin } from '../components/GoogleLogin'
 import { LoginApproval, pendingLogin, savePendingLogin } from '../components/LoginApproval'
 import { authApi, googleOn, needsSetup, refreshMe, signupApi, signupOn, takePairSecret, takeSignupSecret, type PairRef, type UserInfo } from '../lib/auth'
 import { Signup } from '../components/Signup'
+import { QrScanButton } from '../components/QrScanButton'
+import { pairRefFrom } from '../lib/qrscan'
 import { Icon } from '../components/Icon'
 import { Logo } from '../components/Logo'
 
@@ -86,10 +88,14 @@ export function Login() {
             <LoginApproval id={asked()!} onEnd={(m) => { setErr(m ?? ''); setStep('password') }} />
           </Match>
           <Match when={step() === 'waiting'}>
-            <p>Escaneie o QR que apareceu no projetor com a câmera do celular.</p>
-            <p class="muted" style={{ 'font-size': '13px' }}>No PC, digite o código mostrado abaixo do QR:</p>
+            <p>Leia o QR que apareceu no projetor ou digite o código mostrado abaixo dele.</p>
             <input class="code" inputmode="numeric" maxlength={6} autofocus placeholder="000000" aria-label="Código do projetor"
               onInput={(e) => { const v = e.currentTarget.value.replace(/\D/g, ''); e.currentTarget.value = v; if (v.length === 6) useRef({ code: v }) }} />
+            <QrScanButton disabled={busy()} onError={setErr} onText={(t) => {
+              const r = pairRefFrom(t)
+              if (r) useRef(r)
+              else setErr('Esse QR não é o de login do projetor.')
+            }} />
             <button onClick={showQR} disabled={busy()} style={{ padding: '10px' }}>Mostrar de novo</button>
           </Match>
           <Match when={step() === 'choose'}>
