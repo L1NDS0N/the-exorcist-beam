@@ -3,7 +3,7 @@ import { api, type CastState } from '../lib/api'
 import { notify } from '../lib/store'
 import { Icon } from '../components/Icon'
 import type { IconName } from '../lib/icons'
-import { canShare, shareMsg, shareState, startShare, stopShare } from '../lib/share'
+import { canCamera, canShare, facing, flipCamera, hasTorch, shareMsg, shareSource, shareState, startCamera, startShare, stopShare, toggleTorch, torchOn } from '../lib/share'
 
 const fmt = (ms: number) => {
   const s = Math.max(0, Math.floor(ms / 1000))
@@ -47,7 +47,7 @@ function ShareCard() {
         <p class="hint" style={{ margin: 0 }}>O navegador do celular não permite compartilhar a tela. Use num computador (Chrome, Edge ou Firefox) ou envie fotos e vídeos abaixo.</p>
       }>
         <Switch>
-          <Match when={shareState() === 'off' || shareState() === 'error'}>
+          <Match when={shareState() === 'off' || shareState() === 'error' || shareSource() !== 'screen'}>
             <button class="primary with-icon" onClick={startShare} data-tip="Escolher tela, janela ou aba para mostrar no projetor" data-testid="share-start">
               <Icon name="screenShare" /> Compartilhar tela, janela ou aba
             </button>
@@ -60,7 +60,44 @@ function ShareCard() {
             </div>
           </Match>
         </Switch>
-        <Show when={shareMsg()}><p class="error" style={{ margin: 0 }}>{shareMsg()}</p></Show>
+        <Show when={shareMsg() && shareSource() === 'screen'}><p class="error" style={{ margin: 0 }}>{shareMsg()}</p></Show>
+      </Show>
+    </section>
+  )
+}
+
+/** Camera do celular ao vivo no projetor (#8), pelo mesmo caminho WebRTC do compartilhar tela. */
+function CameraCard() {
+  const live = () => shareSource() === 'camera' && shareState() !== 'off' && shareState() !== 'error'
+  return (
+    <section class="card">
+      <div class="card-head">
+        <h2>Câmera ao vivo</h2>
+        <span class="info" tabindex="0" aria-label="Sobre a câmera ao vivo" data-tip="Mostra a câmera do celular na parede, pela rede local. Vai sem som, para não dar microfonia. Com o celular bloqueado ou em outro app, o navegador pausa a câmera.">i</span>
+      </div>
+      <Show when={canCamera} fallback={
+        <p class="hint" style={{ margin: 0 }}>A câmera só funciona pelo endereço seguro (Config › Endereço seguro).</p>
+      }>
+        <Show when={live()} fallback={
+          <button class="primary with-icon" onClick={startCamera} data-testid="camera-start"><Icon name="camera" /> Mostrar a câmera no projetor</button>
+        }>
+          <div class="share-live">
+            <span class={shareState() === 'live' ? 'dot on' : 'dot'} />
+            <span style={{ flex: 1 }}>{shareState() === 'live' ? 'Câmera ao vivo no projetor' : 'Abrindo no projetor…'}</span>
+            <button class="with-icon" onClick={() => stopShare()} data-testid="camera-stop"><Icon name="stop" /> Parar</button>
+          </div>
+          <div style={{ display: 'flex', gap: '8px', 'flex-wrap': 'wrap' }}>
+            <button class="with-icon" onClick={flipCamera} data-testid="camera-flip">
+              <Icon name="cameraRotate" /> {facing() === 'environment' ? 'Usar a frontal' : 'Usar a traseira'}
+            </button>
+            <Show when={hasTorch()}>
+              <button class="with-icon" aria-pressed={String(torchOn()) as 'true' | 'false'} onClick={toggleTorch}>
+                <Icon name="bulb" /> {torchOn() ? 'Apagar lanterna' : 'Lanterna'}
+              </button>
+            </Show>
+          </div>
+        </Show>
+        <Show when={shareMsg() && shareSource() === 'camera'}><p class="error" style={{ margin: 0 }}>{shareMsg()}</p></Show>
       </Show>
     </section>
   )
@@ -94,6 +131,7 @@ export function Media() {
   const s = () => st()?.status
   return (
     <>
+      <CameraCard />
       <ShareCard />
 
       <section class="card">
