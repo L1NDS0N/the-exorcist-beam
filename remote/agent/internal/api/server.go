@@ -99,6 +99,8 @@ type Server struct {
 
 	// MinPreviewEvery protege o aparelho: prints mais frequentes reaproveitam o ultimo.
 	MinPreviewEvery time.Duration
+	// KillWait: espera entre SIGTERM e SIGKILL; 0 = 2 s.
+	KillWait time.Duration
 	// PairEvery e o intervalo minimo entre QRs na tela (anti-spam). 0 = sem limite (simulado).
 	PairEvery time.Duration
 
@@ -134,6 +136,7 @@ func (s *Server) Handler() http.Handler {
 	})
 	m.HandleFunc("GET /api/state", s.state)
 	m.HandleFunc("GET /api/procs", s.procs)
+	m.HandleFunc("POST /api/admin/procs/{pid}/kill", s.killProc)
 	m.HandleFunc("GET /api/stats", s.stats)
 	if s.Logcat != nil {
 		m.HandleFunc("GET /api/admin/logs", s.logs)
@@ -254,7 +257,9 @@ func (s *Server) procs(w http.ResponseWriter, _ *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+	self, parent := s.selfPids()
 	for i := range p {
+		p[i].Protected = protectReason(p[i].PID, p[i].Name, self, parent)
 		p[i].Name = media.AppName(p[i].Name)
 	}
 	writeJSON(w, p)

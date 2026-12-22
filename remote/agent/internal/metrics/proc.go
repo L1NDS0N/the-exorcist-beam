@@ -98,6 +98,8 @@ type Proc struct {
 	PID   int    `json:"pid"`
 	Name  string `json:"name"`
 	RSSMB float64 `json:"rssMB"`
+	// Protected: motivo para nao poder encerrar ("" = pode).
+	Protected string `json:"protected,omitempty"`
 }
 
 // TopProcs lista os n processos de app (nome com ".") que mais usam RAM.

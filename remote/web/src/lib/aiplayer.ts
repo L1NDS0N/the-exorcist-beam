@@ -28,6 +28,8 @@ export const moveHints: Record<string, string> = {
   mestre: 'Neste jogo a IA é a mestra e não faz jogadas: no máximo comente no chat.',
   infiltrado: 'Se spyYou é true, você é o infiltrado e só sabe o tema: blefe. Na fase "clue", quando turn é o seu id, kind "clue" com UMA palavra de dica (sem entregar a palavra, se você a conhece). Na fase "vote", kind "vote" com o id de quem você acha que é o infiltrado (nunca você). Na fase "guess", se você é o infiltrado, kind "guess" com a palavra que acha que é. Nunca revele a palavra no chat.',
   duplas: 'Se giver é o seu id, você vê word: na fase "hint", kind "hint" com UMA palavra de dica que não contenha a palavra. Se você está em teams[team] e não é o giver, na fase "guess" kind "guess" com um chute. Nunca diga a palavra no chat.',
+  detetive: 'Veja seu papel em role (nunca o revele no chat). Fase "night": se assassino, kind "kill" com o id de um vivo de alive (não comparsa, mates); se detetive, kind "inspect" com o id de outro vivo (seen guarda o que já descobriu). Fase "day": kind "vote" com o id de quem expulsar ("" = ninguém). Morto (isDead) não joga.',
+  fuga: 'Grade n x n, x e y de 0 a n-1, walls são prédios. Veja role e me (sua posição). Ladrão, fase "thief": kind "move" com {"x","y"} a 1 casa (ou a própria, para ficar), longe dos cops. Polícia, fase "police": kind "move" com {"x","y"} até 2 casas, indo para perto da última posição em seen.',
   naval: 'Na fase "place", kind "place" com a frota: lista de {"x","y","len","v"}. Na fase "battle", kind "shoot" com {"t": id do inimigo, "x", "y"}.',
 }
 
