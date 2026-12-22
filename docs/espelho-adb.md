@@ -1,58 +1,54 @@
 # Espelho do celular por ADB sem fio (issue #7)
 
-Objetivo: o projetor pareia com o celular (Android 11+, Depuração sem fio),
-sobe o scrcpy-server com `--new-display` (tela virtual que segue com o celular
-bloqueado), recebe H.264 + áudio e decodifica no APK.
+O projetor pareia com a Depuração por Wi-Fi do Android 11+ (QR na tela), conecta como
+cliente ADB, sobe o scrcpy-server oficial numa **tela virtual** (`new_display`, que segue
+funcionando com o celular bloqueado) e repassa H.264 + AAC ao receptor que já existe no
+APK (`MirrorService`). Nada é instalado no celular: o jar vai para `/data/local/tmp` e o
+servidor é encerrado (`cleanup=true`) quando o espelho para.
 
-## Estado deste PR
+## Peças
 
-Pacote `remote/agent/internal/adbwifi` (Go puro, sem dependências novas):
-
-| Parte | Estado | Verificação |
+| Peça | Onde | Verificação |
 |---|---|---|
-| Chave RSA 2048 no formato do adb (`adbkey`/`adbkey.pub`) | pronto | teste compara com o `adbkey.pub` gerado pelo adb oficial: idêntico |
-| Texto do QR `WIFI:T:ADB;S:<nome>;P:<senha>;;` + sorteio de nome/senha | pronto | teste unitário |
-| Protocolo ADB: CNXN, AUTH (assinatura e chave pública), OPEN/WRTE/OKAY/CLSE, `Shell()` | pronto | adbd falso + adbd real do HY300 (192.168.1.35, `getprop` → `HY300`, 70 ms) |
-| STLS: troca para TLS 1.3 com certificado da chave pareada | implementado | **falta testar no celular** (só existe com o celular pareado) |
-| Pareamento SPAKE2 + TLS (`_adb-tls-pairing._tcp`) | **não feito** | ver abaixo |
-| Descoberta mDNS de `_adb-tls-pairing` / `_adb-tls-connect` | não feito | o pacote `mdns` atual só anuncia; falta o lado de consulta |
-| scrcpy-server, decodificação no APK, botão no painel | não feito | plano abaixo |
+| Chave RSA 2048 no formato do adb | `adbwifi/key.go` | igual ao `adbkey.pub` do adb oficial |
+| QR `WIFI:T:ADB;S:<nome>;P:<senha>;;` | `adbwifi/qr.go` | teste |
+| SPAKE2 portado do BoringSSL (`spake25519.cc`), com o *password scalar hack* | `adbwifi/spake2.go` | testes portados de `spake25519_test.cc` (SPAKE2, OldAlice, OldBob, senha errada, nomes errados, cada bit corrompido); M e N conferidos contra o `genpoint()` do BoringSSL |
+| Pareamento: TLS 1.3 → SPAKE2(senha + exporter `adb-label\0`, 64 B) → HKDF-SHA256 → AES-128-GCM → troca de `PeerInfo` (8 KB) | `adbwifi/pair.go` | adbd falso que segue `pairing_connection.cpp` (senha certa e errada) |
+| Protocolo ADB: CNXN, STLS (TLS 1.3), AUTH, streams, `Shell` | `adbwifi/conn.go` | adbd real do HY300 (`getprop` → `HY300`) |
+| `sync:` SEND/DATA/DONE | `adbwifi/sync.go` | só com aparelho real (falta testar) |
+| scrcpy-server 5.2 (Apache 2.0, 735 KB), baixado na 1ª vez e conferido pelo SHA-256 da release (`24c077cb…7e56`) | `adbwifi/scrcpy.go` | hash conferido com `SHA256SUMS.txt`; leitor do protocolo 5.x testado |
+| Descoberta mDNS `_adb-tls-pairing._tcp` / `_adb-tls-connect._tcp` (consulta legada, sem disputar a 5353) | `mdns/browse.go` | achou o `_adb._tcp` real do projetor |
+| Orquestrador + ponte BEAM1 → `MirrorService` (sinal de vida a cada 5 s) | `adbwifi/manager.go` | receptor falso |
+| API `GET/POST /api/adbmirror[/pair|/start|/stop]`, `DELETE /api/adbmirror/phone` | `api/adbmirrorapi.go` | build/vet |
+| Card "Celular bloqueado no projetor" (Mídia) | `web/src/pages/AdbMirrorCard.tsx` | tsc/build |
+| QR na `PairActivity` com texto próprio (extra `caption`) | APK | build |
 
-## Cliente ADB: Go ou binário?
+## Por que Go e não um binário `adb`
 
-- **Bibliotecas Go:** as conhecidas (`zach-klippenstein/goadb`, `electricbubble/gadb`,
-  `prife/goadb`) falam com o *servidor* adb do PC ou fazem só a conexão TCP/AUTH;
-  nenhuma madura implementa o pareamento SPAKE2 do Android 11. Por isso a parte de
-  conexão foi escrita aqui (≈300 linhas, cobertas por teste).
-- **Binário `adb` ARM:** o adb do Termux (`android-tools`) é dinâmico e depende de
-  libs do Termux; um estático para arm/arm64 precisa ser compilado (BoringSSL +
-  libusb desligado), ≈6–8 MB. Funciona, mas pesa no disco e roda um servidor adb
-  residente (contra o princípio "nada em segundo plano").
-- **Decisão proposta:** terminar o pareamento em Go. É só uma troca curta:
-  1. TLS 1.3 com o celular (certificado autoassinado dos dois lados);
-  2. SPAKE2 sobre Ed25519 com os pontos M/N e o derivamento de senha do BoringSSL
-     (`crypto/curve25519/spake25519.c`), senha = bytes do QR + *exported keying material*
-     do TLS (`adb-label\0`, 64 bytes);
-  3. HKDF-SHA256 → AES-128-GCM, envia `PeerInfo` (tipo 0 = chave RSA no formato
-     `adbkey.pub`, 8 KB) cifrado e recebe o do celular.
-  O risco é o SPAKE2 do BoringSSL não ser o padrão RFC 9382 (escalar "masked" e
-  pontos próprios); exige porte cuidadoso e teste contra um celular real, que neste
-  momento não estava visível no `adb mdns services`.
+Nenhuma biblioteca Go madura implementa o pareamento SPAKE2 (goadb/gadb falam com o servidor
+adb do PC ou só fazem TCP+AUTH). Um `adb` estático para ARM teria 6–8 MB e deixaria um servidor
+residente. O porte em Go ficou em ~1.000 linhas e uma dependência nova (`filippo.io/edwards25519`, BSD-3).
 
-## Espelho (próximo passo)
+## scrcpy 5.2: protocolo usado
 
-1. `Conn.Open("shell:CLASSPATH=/data/local/tmp/scrcpy-server.jar app_process / com.genymobile.scrcpy.Server 3.x tunnel_forward=true new_display=1280x720/160 video_codec=h264 audio=true audio_codec=raw|opus control=false max_size=1280 video_bit_rate=4000000")`
-   após enviar o jar com o serviço `sync:` (falta implementar SEND, ≈60 linhas).
-   scrcpy-server é Apache 2.0, ≈90 KB; fica no disco do projetor e é empurrado a cada sessão.
-2. `Conn.Open("localabstract:scrcpy_<scid>")` três vezes: vídeo, áudio, controle.
-3. Vídeo: cabeçalho de 12 bytes por pacote (pts+flags, tamanho) → NAL Annex B para o
-   `MirrorService` do APK (o decoder Rockchip recusa `KEY_LOW_LATENCY`; o fallback já existe).
-   Áudio: `raw` (PCM 48 kHz) evita decoder Opus no projetor; ≈1,5 Mbit/s no Wi-Fi.
-4. Painel: botão "Espelhar com o celular bloqueado" → mostra QR no projetor (overlay) →
-   aguarda pareamento → guarda a chave/celular → próximas vezes só conecta.
+Argumentos: `tunnel_forward=true video_codec=h264 new_display=1280x720/160 audio_codec=aac
+control=false send_device_meta=false send_dummy_byte=false cleanup=true`.
+Cada socket (`localabstract:scrcpy_<scid>`, vídeo e depois áudio) começa com o id do codec
+(u32; 0 = desativado, 1 = erro). Depois: metas de sessão de 12 bytes (bit 63) e pacotes
+`[pts|flags u64][tam u32][dados]`, com bit 62 = configuração (SPS/PPS ou AudioSpecificConfig)
+e bit 61 = quadro-chave. Viram os tipos 1/2 (vídeo) e 3/4 (áudio) do `MirrorService`.
 
 ## Restrições do projetor
 
-- 1 GB de RAM: o agente Go faz só o transporte (cópia de bytes), sem decodificar.
-- Disco: nada novo além do jar do scrcpy (≈90 KB) e da chave (`adbkey`, 2 KB).
-- Android 14 (moto g24): `--new-display` exige scrcpy ≥ 3.0 e Android ≥ 10 — ok.
+- RAM: o agente só copia bytes. Decodificação por hardware no APK, como no app emissor.
+- Disco: jar (735 KB, baixado só quando usado), chave (2 KB), `adbwifi-phone.json`.
+- Nada roda sem pareamento ou espelho em andamento.
+
+## Falta testar com o celular (moto g24, Android 14)
+
+1. Parear: Mídia › Parear celular → ler o QR no celular.
+2. Espelhar: ligar a Depuração por Wi-Fi → Espelhar com o celular bloqueado → bloquear o celular.
+3. Conferir: som, latência e se o decoder Rockchip aceita o H.264 do celular.
+
+Escolher um app específico (o `start_app` do scrcpy 3) não existe mais como opção do servidor
+no 5.2. Falta enviar a mensagem de controle correspondente: fica como próximo passo.
