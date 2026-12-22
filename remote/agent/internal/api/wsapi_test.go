@@ -43,7 +43,7 @@ func TestWSExigeSessaoECaiNoLogout(t *testing.T) {
 	if code != 101 {
 		t.Fatalf("com sessao: %d", code)
 	}
-	b := make([]byte, 80)
+	b := make([]byte, 140) // historico + presenca
 	if _, err := io.ReadFull(r, b); err != nil || !strings.Contains(string(b), `"name":"ana"`) {
 		t.Fatalf("presenca: %q %v", b, err)
 	}

@@ -15,8 +15,18 @@ func newHub() (*Hub, *clock) {
 	return New(func() time.Time { return c.t }), c
 }
 
-// drain devolve o que chegou na fila de p.
+// drain devolve o que chegou na fila de p (sem o historico enviado ao entrar).
 func drain(p *Peer) []event {
+	var out []event
+	for _, e := range drainAll(p) {
+		if e.Type != "history" {
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
+func drainAll(p *Peer) []event {
 	var out []event
 	for _, b := range p.Drain() {
 		var e event
@@ -52,7 +62,7 @@ func TestPresencaEntraESai(t *testing.T) {
 	}
 }
 
-func TestRepasseParaTodosSemGuardar(t *testing.T) {
+func TestRepasseParaTodosComHistoricoCurto(t *testing.T) {
 	h, _ := newHub()
 	a, b := NewPeer(), NewPeer()
 	h.Join(a, Online{Name: "ana"})
@@ -69,10 +79,9 @@ func TestRepasseParaTodosSemGuardar(t *testing.T) {
 	}
 	n := NewPeer()
 	h.Join(n, Online{Name: "caio"})
-	for _, e := range drain(n) {
-		if e.Type != "presence" {
-			t.Fatalf("quem chega nao deveria ver mensagens antigas: %+v", e)
-		}
+	ev := drainAll(n)
+	if ev[0].Type != "history" || len(ev[0].Msgs) != 1 || ev[0].Msgs[0].Text != "oi gente" {
+		t.Fatalf("quem chega ve o historico do global (sem reacoes): %+v", ev[0])
 	}
 }
 

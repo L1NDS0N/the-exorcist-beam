@@ -61,6 +61,8 @@ type account struct {
 	Email   string    `json:"email,omitempty"`
 	Picture string    `json:"picture,omitempty"` // foto do Google (so o endereco)
 	Blocked bool      `json:"blocked,omitempty"`
+	Display string    `json:"display,omitempty"` // nome de exibicao escolhido no perfil
+	Photo   string    `json:"photo,omitempty"`   // foto escolhida no perfil (so a URL)
 }
 
 // Session e o que o cookie representa.
@@ -77,6 +79,11 @@ type UserInfo struct {
 	Role  Role   `json:"role"`
 	QR    bool   `json:"qr"`
 	Email string `json:"email,omitempty"` // conta Google
+	// Perfil (preenchidos por info()).
+	Display  string `json:"display,omitempty"`
+	Picture  string `json:"picture,omitempty"`
+	Google   bool   `json:"google,omitempty"`   // conta Google ligada
+	Password bool   `json:"password,omitempty"` // tem senha (pode desligar o Google)
 }
 
 // Pairing e um QR/codigo ativo na tela.
@@ -271,7 +278,7 @@ func (s *Store) Users() []UserInfo {
 	defer s.mu.Unlock()
 	out := make([]UserInfo, 0, len(s.acc))
 	for _, a := range s.acc {
-		out = append(out, UserInfo{Name: a.Name, Role: a.Role, QR: a.QR, Email: a.Email})
+		out = append(out, a.info())
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	return out
@@ -349,7 +356,7 @@ func (s *Store) Check(tok string) (UserInfo, bool) {
 		v.LastSeen = now
 		_ = s.saveLocked()
 	}
-	return UserInfo{Name: a.Name, Role: a.Role, QR: a.QR, Email: a.Email}, true
+	return a.info(), true
 }
 
 // Logout encerra a sessao.

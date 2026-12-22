@@ -93,7 +93,7 @@ func (s *Store) AdminUsers() []AdminUser {
 	r := s.rootLocked()
 	out := make([]AdminUser, 0, len(s.acc))
 	for _, a := range s.acc {
-		out = append(out, AdminUser{UserInfo: UserInfo{Name: a.Name, Role: a.Role, QR: a.QR, Email: a.Email},
+		out = append(out, AdminUser{UserInfo: a.info(),
 			Blocked: a.Blocked, Root: a == r, Sessions: n[a.Name], Created: a.Created})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })

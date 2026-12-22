@@ -11,7 +11,7 @@ import { Logo } from './components/Logo'
 import { Tiles } from './components/Tiles'
 import { RemoteBlock, type Handlers } from './components/Remote'
 import { ControlSheet, HelpSheet, ScheduleSheet, TextSheet } from './components/Sheets'
-import { ChatSheet, OnlineButton } from './components/Chat'
+import { ChatButton, UserMenu } from './components/Chat'
 import { startLive } from './lib/live'
 import { listen } from './lib/voice'
 import { startTelemetry } from './lib/telemetrydb'
@@ -25,6 +25,8 @@ const Monitor = lazy(() => import('./pages/Monitor'), { export: 'Monitor' })
 const Apps = lazy(() => import('./pages/Apps'), { export: 'Apps' })
 const Games = lazy(() => import('./pages/Games'), { export: 'Games' })
 const Config = lazy(() => import('./pages/Config'), { export: 'Config' })
+const Chats = lazy(() => import('./pages/Chats'), { export: 'Chats' })
+const Profile = lazy(() => import('./pages/Profile'), { export: 'Profile' })
 const Users = lazy(() => import('./pages/Users'), { export: 'Users' })
 /** Depois que o controle abriu, baixa as páginas principais em segundo plano (ficam no cache do SW para uso offline). */
 const preloadPages = () => {
@@ -33,8 +35,8 @@ const preloadPages = () => {
   else setTimeout(go, 1500)
 }
 
-type Page = 'home' | 'mirror' | 'monitor' | 'apps' | 'games' | 'config' | 'users'
-type SheetName = 'control' | 'pad' | 'text' | 'schedule' | 'help' | 'chat' | null
+type Page = 'home' | 'mirror' | 'monitor' | 'apps' | 'games' | 'config' | 'users' | 'chats' | 'profile'
+type SheetName = 'control' | 'pad' | 'text' | 'schedule' | 'help' | null
 const pages: { id: Page; label: string; icon: IconName; admin?: boolean }[] = [
   { id: 'home', label: 'Início', icon: 'home' },
   { id: 'mirror', label: 'Espelho', icon: 'cast' },
@@ -89,6 +91,8 @@ export default function App() {
       case 'apps': return <Apps />
       case 'games': return <Games />
       case 'config': return <Config />
+      case 'chats': return <Chats />
+      case 'profile': return <Profile />
       case 'users': return <Users />
       default: return <Home on={on} />
     }
@@ -113,7 +117,8 @@ export default function App() {
             <Show when={state() && !state()!.awake}>
               <span class="pill off"><Icon name="bulbOff" /> luz apagada</span>
             </Show>
-            <OnlineButton onClick={() => setSheet('chat')} />
+            <ChatButton active={page() === 'chats'} onClick={() => setPage('chats')} />
+            <UserMenu onProfile={() => setPage('profile')} />
           </div>
         </header>
 
@@ -158,7 +163,6 @@ export default function App() {
       </Show>
       <Show when={sheet() === 'text'}><TextSheet onClose={() => setSheet(null)} /></Show>
       <Show when={sheet() === 'schedule'}><ScheduleSheet onClose={() => setSheet(null)} /></Show>
-      <Show when={sheet() === 'chat'}><ChatSheet onClose={() => setSheet(null)} /></Show>
       <Show when={sheet() === 'help'}><HelpSheet onClose={() => setSheet(null)} /></Show>
       <Show when={toast()}><div class="toast" role="status">{toast()}</div></Show>
     </>

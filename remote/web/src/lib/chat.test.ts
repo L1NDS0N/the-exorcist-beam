@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { activeFor, append, backoff, hue, people, summary, type Msg, type Online } from './chat'
+import { activeFor, append, backoff, conversations, convOf, hue, mergeHistory, people, summary, totalUnread, type Msg, type Online } from './chat'
 
 const at = '2026-12-21T22:00:00Z'
 const u = (name: string, device: Online['device'] = 'pc'): Online => ({ name, device, since: at })
 
 describe('chat', () => {
-  it('guarda só as últimas 100 mensagens, com ids únicos', () => {
+  it('guarda só as últimas 300 mensagens, com ids únicos', () => {
     let l: Msg[] = []
-    for (let i = 0; i < 130; i++) l = append(l, { type: 'chat', from: 'ana', text: String(i), at })
-    expect(l).toHaveLength(100)
+    for (let i = 0; i < 330; i++) l = append(l, { type: 'chat', from: 'ana', text: String(i), at })
+    expect(l).toHaveLength(300)
     expect(l[0].text).toBe('30')
-    expect(new Set(l.map((m) => m.id)).size).toBe(100)
+    expect(new Set(l.map((m) => m.id)).size).toBe(300)
   })
   it('junta celular e PC da mesma pessoa', () => {
     const l = [u('ana'), u('ana', 'celular'), u('bia')]
@@ -27,5 +27,24 @@ describe('chat', () => {
   it('cor estável e reconexão com espera crescente', () => {
     expect(hue('ana')).toBe(hue('ana'))
     expect([0, 1, 2, 10].map(backoff)).toEqual([1000, 2000, 4000, 15000])
+  })
+})
+
+describe('conversas privadas', () => {
+  it('separa global e DMs, sem duplicar o histórico', () => {
+    let l: Msg[] = []
+    l = append(l, { type: 'chat', id: 1, from: 'ana', text: 'oi todos', at })
+    l = append(l, { type: 'chat', id: 2, from: 'bia', to: 'ana', text: 'psiu', at: '2026-12-21T22:01:00Z' })
+    l = append(l, { type: 'chat', id: 2, from: 'bia', to: 'ana', text: 'psiu', at })
+    expect(l).toHaveLength(2)
+    l = mergeHistory(l, [{ id: 1, from: 'ana', text: 'oi todos', at }, { id: 0 + 3, from: 'ana', to: 'caio', text: 'velha', at: '2026-12-21T21:00:00Z' }])
+    expect(l.map((m) => m.text)).toEqual(['velha', 'oi todos', 'psiu'])
+    expect(convOf(l[0], 'ana')).toBe('caio')
+    expect(convOf(l[2], 'ana')).toBe('bia')
+    expect(convOf(l[1], 'ana')).toBe('')
+    const c = conversations(l, 'ana', { bia: 2 }, ['davi', 'ana'])
+    expect(c.map((x) => x.id)).toEqual(['', 'bia', 'caio', 'davi'])
+    expect(c[1].unread).toBe(2)
+    expect(totalUnread({ '': 1, bia: 2 })).toBe(3)
   })
 })
