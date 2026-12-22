@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { loadConfig, runTurn, saveConfig, wrapUntrusted, type AIConfig, type ToolDef } from './assistant'
+import { loadConfig, runTurn, wrapUntrusted, type AIConfig, type ToolDef } from './assistant'
+import { saveStore, STORE_KEY } from './aikeys'
 
 const cfg: AIConfig = { provider: 'custom', baseUrl: 'https://ia.test/v1/', model: 'm', key: 'k' }
 const tools: ToolDef[] = [{ name: 'temperatura', description: 'd', parameters: { type: 'object', properties: {} }, mutating: false }]
@@ -10,13 +11,14 @@ function mem() {
 }
 
 describe('assistente', () => {
-  it('guarda a config so no navegador', () => {
+  it('so considera pronta uma chave ligada e com modelo', () => {
     const s = mem()
     expect(loadConfig(s)).toBeNull()
-    saveConfig(cfg, s)
-    expect(loadConfig(s)).toEqual(cfg)
-    saveConfig(null, s)
+    saveStore({ keys: [{ id: 'a', provider: 'groq', label: 'G', key: 'k', model: '', enabled: true }], strategy: 'ordem', selected: 'auto', rr: 0 }, s)
     expect(loadConfig(s)).toBeNull()
+    saveStore({ keys: [{ id: 'a', provider: 'groq', label: 'G', key: 'k', model: 'm', enabled: true }], strategy: 'ordem', selected: 'auto', rr: 0 }, s)
+    expect(loadConfig(s)?.keys[0].model).toBe('m')
+    expect(s.getItem(STORE_KEY)).toContain('groq')
   })
 
   it('marca saida como dado nao confiavel e neutraliza marcador forjado', () => {

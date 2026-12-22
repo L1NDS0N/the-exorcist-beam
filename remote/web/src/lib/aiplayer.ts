@@ -70,8 +70,8 @@ export const aiKey = (s: RoomState) => JSON.stringify([s.phase, s.game?.id, s.ai
 export type AISend = (inner: { type: 'chat'; text: string } | { type: 'act'; kind: string; data?: unknown }) => void
 
 /** Um passo da IA: no máximo 2 idas ao modelo, uma jogada e uma fala. */
-export async function aiStep(s: RoomState, send: AISend, cfg: AIConfig | null = loadConfig(), fetchFn?: typeof fetch): Promise<void> {
-  if (!cfg || !s.aiMood) return
+export async function aiStep(s: RoomState, send: AISend, cfg?: AIConfig, fetchFn?: typeof fetch): Promise<void> {
+  if ((!cfg && !loadConfig()) || !s.aiMood) return
   const nameOf = (id: string) => s.players.find((p) => p.id === id)?.name ?? '?'
   let spoke = false, played = false
   const history: Msg[] = [{ role: 'user', content: turnPrompt(s, nameOf) }]

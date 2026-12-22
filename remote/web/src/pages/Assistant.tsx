@@ -2,8 +2,9 @@ import { For, Show, createSignal } from 'solid-js'
 import { CardHead } from '../components/CardHead'
 import { api } from '../lib/api'
 import { me } from '../lib/auth'
+import { describe } from '../lib/aikeys'
 import { loadConfig, references, runTurn, type Msg, type ToolDef } from '../lib/assistant'
-import { AssistantSettings } from '../components/AssistantSettings'
+import { AIPicker, AssistantSettings } from '../components/AssistantSettings'
 import { Icon } from '../components/Icon'
 
 type Line = { kind: 'user' | 'ai' | 'tool' | 'error'; text: string }
@@ -36,7 +37,7 @@ export function Assistant() {
     try {
       tools ??= await api.assistantTools()
       history = await runTurn({
-        cfg: c, tools, history: [...history, { role: 'user', content: text }],
+        tools, history: [...history, { role: 'user', content: text }],
         callTool: async (name, args) => {
           const mut = tools!.find((t) => t.name === name)?.mutating
           if (mut) setWaiting(true)
@@ -61,7 +62,8 @@ export function Assistant() {
     <Show when={admin()} fallback={<section class="card"><h2>Assistente de IA</h2><p class="muted">Só administradores podem usar o assistente.</p></section>}>
       <Show when={cfg()} fallback={<><section class="card"><h2><Icon name="sparkles" /> Assistente de IA</h2><p>Para começar, escolha o provedor e cole sua chave de API (Gemini tem plano gratuito).</p></section><AssistantSettings /><button class="primary" onClick={() => setCfg(loadConfig())}>Continuar</button></>}>
         <section class="card ai-chat">
-          <CardHead title='Assistente de IA' icon="sparkles" info='Diagnostica o projetor e propõe ações. Nada muda sem você apertar Permitir na tela do projetor. Modelo: {cfg()!.model}' />
+          <CardHead title='Assistente de IA' icon="sparkles" info={`Diagnostica o projetor e propõe ações. Nada muda sem você apertar Permitir na tela do projetor. IA: ${describe(cfg()!)}`} />
+          <AIPicker onChange={() => setCfg(loadConfig())} />
           <div class="ai-log" data-testid="ai-log" aria-live="polite">
             <For each={lines()}>{(l) => <div class={`ai-line ai-${l.kind}`}>{l.text}</div>}</For>
             <Show when={waiting()}><div class="ai-line ai-tool" data-testid="ai-waiting">⏳ Aguardando confirmação no projetor…</div></Show>
