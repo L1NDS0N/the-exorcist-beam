@@ -4,6 +4,8 @@ import type { RoomLink } from '../lib/room'
 import { sfx } from '../lib/sound'
 import type { GameUI } from '.'
 import { Spot, useAnswered } from '../components/games/Telao'
+import { AsyncButton } from '../components/AsyncButton'
+import { drawCards } from '../lib/decks'
 
 type Hit = { who: string; points: number }
 type View = {
@@ -28,7 +30,11 @@ function Options(p: { start: (o: unknown) => void }) {
   let saved = defaults
   try { saved = { ...defaults, ...JSON.parse(localStorage.getItem(SAVED) ?? '{}') } } catch { /* usa o padrão */ }
   const [o, setO] = createSignal(saved)
-  const go = () => { localStorage.setItem(SAVED, JSON.stringify(o())); p.start(o()) }
+  const go = async () => {
+    localStorage.setItem(SAVED, JSON.stringify(o()))
+    // Enigmas do repertório estático (300+); sem rede, o agente usa os embutidos.
+    p.start({ ...o(), cards: await drawCards('quiz', ['quiz'], '', { max: 200 }) })
+  }
   return (
     <div class="g-options">
       <div class="g-two">
@@ -44,7 +50,7 @@ function Options(p: { start: (o: unknown) => void }) {
         </label>
       </div>
       <p class="hint" style={{ margin: 0 }}>O telão mostra um enigma de emojis. Todos digitam ao mesmo tempo: quem acerta mais rápido leva mais pontos.</p>
-      <button class="primary" onClick={go}>Começar</button>
+      <AsyncButton class="primary" run={go}>Começar</AsyncButton>
     </div>
   )
 }

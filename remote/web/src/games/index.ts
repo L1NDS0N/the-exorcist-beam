@@ -28,6 +28,8 @@ export const gameUIs: Record<string, GameUI> = {
   quemsou: game(() => import('./QuemSou').then((m) => m.quemsou)),
   bomba: game(() => import('./Bomba').then((m) => m.bomba)),
   quiz: game(() => import('./Quiz').then((m) => m.quiz)),
+  bandeiras: game(() => import('./Bandeiras').then((m) => m.bandeiras)),
+  escada: game(() => import('./Escada').then((m) => m.escada)),
   memes: game(() => import('./Memes').then((m) => m.memes)),
   oito: game(() => import('./Oito').then((m) => m.oito)),
   royale: game(() => import('./Royale').then((m) => m.royale)),

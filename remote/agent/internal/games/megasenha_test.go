@@ -47,7 +47,7 @@ func (x *phone) refused(t *testing.T, kind string, data any) {
 func TestMegasenhaPartida(t *testing.T) {
 	c, g, ph, tv := msGame(t, `{"laps":1,"seconds":30,"hints":5}`, "bia", "caio")
 	ana, bia, caio := ph[0], ph[1], ph[2]
-	g.card = card{"Pão de Açúcar", "Lugares"}
+	g.card = card{Word: "Pão de Açúcar", Theme: "Lugares"}
 
 	// so o dealer ve a palavra
 	bia.refused(t, "guess", "praia") // ainda nao tem dica

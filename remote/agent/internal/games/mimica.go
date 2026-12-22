@@ -29,7 +29,7 @@ type mmOptions struct {
 	Rapid   bool     `json:"rapid"`   // proxima palavra logo apos o acerto
 	Laps    int      `json:"laps"`
 	Skips   int      `json:"skips"` // pulos por vez
-	Cards   []msCard `json:"cards,omitempty"`
+	Cards   []webCard `json:"cards,omitempty"`
 }
 
 type mmWord struct {
@@ -69,7 +69,7 @@ func mimicaDef() Def {
 			}
 			o.Laps, o.Skips = min(max(o.Laps, 1), 4), min(max(o.Skips, 0), 5)
 			g := &mimica{opt: o}
-			if g.pool = webCards(o.Cards); len(g.pool) < 5 {
+			if g.pool = webPool(o.Cards, maxWebCards); len(g.pool) < 5 {
 				g.pool = cards(o.Theme, o.Level)
 			}
 			g.opt.Cards = nil

@@ -16,6 +16,8 @@ export const moods: { id: AIMood; label: string; about: string }[] = [
 /** Como jogar cada jogo (o "kind" e o formato de "data" que o agente aceita). */
 export const moveHints: Record<string, string> = {
   quiz: 'Na fase "ask", responda com kind "guess" e data = a resposta em texto.',
+  bandeiras: 'Na fase "ask": se opt.mode é "escolha", kind "pick" com data = índice (de 0) da opção em q.opts (uma tentativa); se é "digitar", kind "guess" com o nome em texto. Nunca use kind "feed".',
+  escada: 'Na fase "ask", se playing é true: kind "pick" com data = índice (de 0) da opção em q.opts (não escolha as de cut); ajudas: kind "life" com "pular", "eliminar" ou "sala" (uma vez cada); kind "stop" para parar com o prêmio atual. Se playing é false, kind "vote" com um índice de palpite. Nunca use kind "feed".',
   velha: 'Na sua vez, kind "play" e data = {"b": tabuleiro (0 no fácil), "c": casa de 0 a 8}.',
   adedanha: 'Na fase "write", kind "answers" com data = lista de respostas, uma por categoria, começando com a letra sorteada; use kind "stop" com a lista completa para gritar STOP. Na fase "vote", kind "ready" (data nulo).',
   megasenha: 'Se você é o dealer, kind "hint" com uma palavra de dica; senão, kind "guess" com um palpite (uma palavra).',

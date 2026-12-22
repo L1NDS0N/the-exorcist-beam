@@ -185,27 +185,73 @@ func (r *Room) StopTimer() {
 	}
 }
 
-// Draw sorteia uma carta sem repetir nenhuma da noite (vale entre partidas da mesma
-// sala). Quando todas ja sairam, recomeca.
-func (r *Room) Draw(pool []card) card {
-	left := slices.DeleteFunc(slices.Clone(pool), func(c card) bool { return r.drawn[c.Word] })
-	// Prefere o que a familia nao viu ha tempos (Seen); repete so quando esgota.
-	if fresh := slices.DeleteFunc(slices.Clone(left), func(c card) bool { return r.seen().Has(c.Word) }); len(fresh) > 0 {
-		left = fresh
-	}
-	if len(left) == 0 {
-		for _, c := range pool {
-			delete(r.drawn, c.Word)
+// cardKeys: a palavra e suas variantes, normalizadas (sem acento, caixa ou hifen).
+// Duas cartas que dividem uma chave sao a mesma resposta.
+func cardKeys(c card) []string {
+	keys := []string{fold(c.Word)}
+	for _, a := range c.Alt {
+		if k := fold(a); k != "" && !slices.Contains(keys, k) {
+			keys = append(keys, k)
 		}
-		left = pool
 	}
-	c := left[pick(len(left))]
+	return keys
+}
+
+// Draw sorteia uma carta "do saco": sem reposicao dentro da sala (nem variante de
+// uma que ja saiu); quando o saco esvazia, ele e reabastecido. Entre partidas e
+// reinicios, a familia nao ve de novo nada dos ~80% mais recentes do baralho
+// (categoria) da carta. maxLevel > 0 limita a dificuldade (rampa do "misto"), se der.
+func (r *Room) Draw(pool []card) card { return r.DrawUpTo(pool, 0) }
+
+// DrawUpTo e o Draw com teto de dificuldade (1 a 3; 0 = sem teto).
+func (r *Room) DrawUpTo(pool []card, maxLevel int) card {
 	if r.drawn == nil {
 		r.drawn = map[string]bool{}
 	}
-	r.drawn[c.Word] = true
-	r.seen().Add(c.Word)
+	used := func(c card) bool { return slices.ContainsFunc(cardKeys(c), func(k string) bool { return r.drawn[k] }) }
+	left := slices.DeleteFunc(slices.Clone(pool), used)
+	if len(left) == 0 { // saco vazio: reabastece
+		for _, c := range pool {
+			for _, k := range cardKeys(c) {
+				delete(r.drawn, k)
+			}
+		}
+		left = slices.Clone(pool)
+	}
+	if maxLevel > 0 {
+		if easy := slices.DeleteFunc(slices.Clone(left), func(c card) bool { return c.Level > maxLevel }); len(easy) > 0 {
+			left = easy
+		}
+	}
+	size := map[string]int{}
+	for _, c := range pool {
+		size[c.Theme]++
+	}
+	if fresh := slices.DeleteFunc(slices.Clone(left), func(c card) bool {
+		return r.seen().Recent(c.Theme, c.Word, seenWin(size[c.Theme]))
+	}); len(fresh) > 0 {
+		left = fresh
+	}
+	c := left[pick(len(left))]
+	// Marca a carta e as do monte que dividem resposta com ela (variantes).
+	ck := cardKeys(c)
+	for _, x := range pool {
+		if xk := cardKeys(x); slices.ContainsFunc(xk, func(k string) bool { return slices.Contains(ck, k) }) {
+			for _, k := range xk {
+				r.drawn[k] = true
+			}
+		}
+	}
+	r.seen().Add(c.Theme, c.Word)
 	return c
+}
+
+// rampLevel: no "misto", a dificuldade sobe ao longo da partida (fácil, médio, difícil).
+func rampLevel(level string, done, total int) int {
+	if level != "" || total <= 0 {
+		return 0
+	}
+	return min(3, 1+3*done/total)
 }
 
 // Finish encerra a partida: maior pontuacao vence (empate = todos) e vai para o placar.

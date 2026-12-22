@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "versao": "51a35e8befed",
+  "paises": {
+    "arquivo": "paises.json",
+    "total": 197
+  },
+  "perguntas": [
+    {
+      "id": "geografia",
+      "nome": "Geografia",
+      "arquivo": "perguntas/geografia.json",
+      "total": 63
+    },
+    {
+      "id": "historia-brasil",
+      "nome": "História do Brasil",
+      "arquivo": "perguntas/historia-brasil.json",
+      "total": 58
+    },
+    {
+      "id": "ciencia",
+      "nome": "Ciência",
+      "arquivo": "perguntas/ciencia.json",
+      "total": 60
+    },
+    {
+      "id": "esportes",
+      "nome": "Esportes",
+      "arquivo": "perguntas/esportes.json",
+      "total": 58
+    },
+    {
+      "id": "cultura-pop",
+      "nome": "Cultura pop",
+      "arquivo": "perguntas/cultura-pop.json",
+      "total": 58
+    },
+    {
+      "id": "musica",
+      "nome": "Música",
+      "arquivo": "perguntas/musica.json",
+      "total": 58
+    },
+    {
+      "id": "natureza",
+      "nome": "Natureza",
+      "arquivo": "perguntas/natureza.json",
+      "total": 56
+    },
+    {
+      "id": "comida",
+      "nome": "Comida",
+      "arquivo": "perguntas/comida.json",
+      "total": 47
+    },
+    {
+      "id": "historia-geral",
+      "nome": "História geral",
+      "arquivo": "perguntas/historia-geral.json",
+      "total": 50
+    },
+    {
+      "id": "lingua-portuguesa",
+      "nome": "Língua e literatura",
+      "arquivo": "perguntas/lingua-portuguesa.json",
+      "total": 49
+    },
+    {
+      "id": "tecnologia",
+      "nome": "Tecnologia",
+      "arquivo": "perguntas/tecnologia.json",
+      "total": 51
+    }
+  ]
+}

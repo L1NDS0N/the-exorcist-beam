@@ -30,7 +30,7 @@ type gdOptions struct {
 	Clue     int      `json:"clue"`     // segundos para a pista; 0 = sem tempo
 	Vote     int      `json:"vote"`     // segundos por votacao; 0 = sem tempo
 	AIMaster bool     `json:"aiMaster"` // a IA pode ser mestre
-	Cards    []msCard `json:"cards,omitempty"`
+	Cards    []webCard `json:"cards,omitempty"`
 }
 
 type gdCell struct {
@@ -78,7 +78,7 @@ func gradeDef() Def {
 				o.Vote = min(max(o.Vote, 20), 180)
 			}
 			g := &grade{opt: o, winner: -1}
-			if g.pool = webCards(o.Cards); len(g.pool) < gdCells {
+			if g.pool = webPool(o.Cards, maxWebCards); len(g.pool) < gdCells {
 				g.pool = cards(o.Theme, o.Level)
 			}
 			g.opt.Cards = nil

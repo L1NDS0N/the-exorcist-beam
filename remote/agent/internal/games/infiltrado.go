@@ -24,6 +24,8 @@ type ifOptions struct {
 	Level   string `json:"level"`
 	Rounds  int    `json:"rounds"`
 	Seconds int    `json:"seconds"` // por dica
+	// Cards: sorteio do repertorio estatico feito pelo navegador do anfitriao (#90).
+	Cards []webCard `json:"cards,omitempty"`
 }
 
 type ifClue struct {
@@ -59,6 +61,9 @@ func infiltradoDef() Def {
 			}
 			o.Rounds, o.Seconds = min(max(o.Rounds, 1), 8), min(max(o.Seconds, 15), 120)
 			g := &infiltrado{opt: o, pool: cards(o.Theme, o.Level)}
+			if p := webPool(o.Cards, 30); p != nil {
+				g.pool = p
+			}
 			if len(g.pool) == 0 {
 				return nil, errors.New("tema desconhecido")
 			}
@@ -81,7 +86,7 @@ func (g *infiltrado) newRound(r *Room) {
 	}
 	g.round++
 	shuffle(ids)
-	g.order, g.spy, g.card = ids, ids[pick(len(ids))], r.Draw(g.pool)
+	g.order, g.spy, g.card = ids, ids[pick(len(ids))], r.DrawUpTo(g.pool, rampLevel(g.opt.Level, g.round-1, g.opt.Rounds))
 	g.phase, g.turn, g.clues, g.votes = "clue", 0, nil, map[string]string{}
 	g.caught, g.guess, g.spyWon, g.why, g.gained = false, "", false, "", nil
 	g.skipGone(r)

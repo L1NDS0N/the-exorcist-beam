@@ -4,6 +4,8 @@ import type { RoomLink } from '../lib/room'
 import type { GameUI } from '.'
 import { Spot, Tarja } from '../components/games/Telao'
 import { levels, themes } from './Infiltrado'
+import { AsyncButton } from '../components/AsyncButton'
+import { withDeck } from '../lib/decks'
 
 type View = {
   phase: 'hint' | 'guess' | 'reveal'
@@ -44,7 +46,7 @@ function Options(p: { start: (o: unknown) => void }) {
       </select>
     </label>
   )
-  const go = () => { localStorage.setItem(SAVED, JSON.stringify(o())); p.start(o()) }
+  const go = async () => { localStorage.setItem(SAVED, JSON.stringify(o())); p.start(await withDeck('duplas', o())) }
   return (
     <div class="g-options">
       <div class="g-two">
@@ -55,7 +57,7 @@ function Options(p: { start: (o: unknown) => void }) {
         {pick('Tempo por dica e chute', 'seconds', [[0, 'Sem tempo'], [20, '20 s'], [40, '40 s'], [60, '60 s']])}
       </div>
       <p class="hint" style={{ margin: 0 }}>As duplas são sorteadas; com número ímpar, uma vira trio. Em cada volta, todos dão dicas uma vez.</p>
-      <button class="primary" onClick={go}>Começar</button>
+      <AsyncButton class="primary" run={go}>Começar</AsyncButton>
     </div>
   )
 }

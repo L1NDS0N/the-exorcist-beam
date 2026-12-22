@@ -1,6 +1,9 @@
 package games
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
 // Baralho embutido da Megasenha: palavras comuns do pt-BR, por tema e
 // dificuldade (facil | medio | dificil).
@@ -44,7 +47,54 @@ var deck = []theme{
 		"nostalgia,destino,paciência,superstição,pesadelo,arrependimento,gratidão,déjà-vu,simpatia,ironia"}},
 }
 
-type card struct{ Word, Theme string }
+// card: a palavra (ou linha do quiz), o baralho de onde veio, variantes que valem
+// como a mesma resposta e a dificuldade (1 a 3; 0 = sem nivel).
+type card struct {
+	Word, Theme string
+	Alt         []string
+	Level       int
+}
+
+// webCard: carta que o navegador do anfitriao sorteou do repertorio estatico
+// (data/decks, #90) e mandou nas opcoes do jogo. O segredo so vai ao agente.
+type webCard struct {
+	Word  string   `json:"word"`
+	Theme string   `json:"theme"`
+	Alt   []string `json:"alt,omitempty"`
+	Level int      `json:"d,omitempty"`
+	Hint  string   `json:"hint,omitempty"`
+	Emoji string   `json:"emoji,omitempty"`
+}
+
+// maxWebCards limita o que o navegador pode mandar.
+const maxWebCards = 800
+
+// webPool limpa as cartas vindas do navegador: corta tamanhos, tira repetidas e
+// variantes de outra carta. Menos de 5 = usar o baralho embutido.
+func webPool(in []webCard, limit int) []card {
+	var out []card
+	seen := map[string]bool{}
+	for _, c := range in[:min(len(in), maxWebCards)] {
+		x := card{Word: tidy(c.Word, limit), Theme: tidy(c.Theme, 30), Level: min(max(c.Level, 0), 3)}
+		for _, a := range c.Alt[:min(len(c.Alt), 8)] {
+			if a = tidy(a, limit); a != "" {
+				x.Alt = append(x.Alt, a)
+			}
+		}
+		keys := cardKeys(x)
+		if len(keys[0]) < 2 || slices.ContainsFunc(keys, func(k string) bool { return seen[k] }) {
+			continue
+		}
+		for _, k := range keys {
+			seen[k] = true
+		}
+		out = append(out, x)
+	}
+	if len(out) < 5 {
+		return nil
+	}
+	return out
+}
 
 var levels = map[string]int{"facil": 0, "medio": 1, "dificil": 2}
 
@@ -60,7 +110,7 @@ func cards(themeID, level string) []card {
 				continue
 			}
 			for w := range strings.SplitSeq(list, ",") {
-				out = append(out, card{w, t.Name})
+				out = append(out, card{Word: w, Theme: t.Name, Level: i + 1})
 			}
 		}
 	}
