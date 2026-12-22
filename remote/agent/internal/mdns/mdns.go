@@ -165,7 +165,8 @@ func (s *Info) logf(f string, a ...any) {
 
 // Run escuta na porta 5353 (todas as interfaces com multicast) ate ctx acabar.
 func (s *Info) Run(ctx context.Context) error {
-	c, err := net.ListenPacket("udp4", "0.0.0.0:5353")
+	lc := net.ListenConfig{Control: reuse}
+	c, err := lc.ListenPacket(ctx, "udp4", "0.0.0.0:5353")
 	if err != nil {
 		return err
 	}
