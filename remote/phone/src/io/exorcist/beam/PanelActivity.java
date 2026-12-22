@@ -182,6 +182,37 @@ public class PanelActivity extends Activity {
         @JavascriptInterface public void irPower() {
             runOnUiThread(() -> { if (ours(web.getUrl())) MainActivity.irPower(PanelActivity.this, notice); });
         }
+        /** Folha de compartilhamento do Android com texto + PNG (QR da sala); o WebView nao tem navigator.share. */
+        @JavascriptInterface public void share(final String text, final String pngBase64) {
+            runOnUiThread(() -> { if (ours(web.getUrl())) shareSheet(text, pngBase64); });
+        }
+    }
+
+    private void shareSheet(String text, String pngBase64) {
+        Intent send = new Intent(Intent.ACTION_SEND);
+        send.putExtra(Intent.EXTRA_TEXT, text == null ? "" : text);
+        send.setType("text/plain");
+        if (pngBase64 != null && !pngBase64.isEmpty() && pngBase64.length() < 4_000_000) {
+            try {
+                byte[] png = android.util.Base64.decode(pngBase64, android.util.Base64.DEFAULT);
+                java.io.File d = ShareProvider.dir(this);
+                d.mkdirs();
+                java.io.File[] old = d.listFiles();
+                if (old != null) for (java.io.File f : old) f.delete(); // so o ultimo fica no cache
+                String name = "qr-" + System.currentTimeMillis() + ".png";
+                try (java.io.FileOutputStream o = new java.io.FileOutputStream(new java.io.File(d, name))) { o.write(png); }
+                Uri u = ShareProvider.uri(name);
+                send.setType("image/png");
+                send.putExtra(Intent.EXTRA_STREAM, u);
+                send.setClipData(android.content.ClipData.newRawUri("", u));
+                send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            } catch (Exception e) { /* manda so o texto */ }
+        }
+        try {
+            startActivity(Intent.createChooser(send, "Compartilhar"));
+        } catch (ActivityNotFoundException e) {
+            notice.error("Nenhum app para compartilhar");
+        }
     }
 
     /** window.BeamApp no painel: abre o leitor de QR e devolve o texto em window.onBeamQr(texto). */
