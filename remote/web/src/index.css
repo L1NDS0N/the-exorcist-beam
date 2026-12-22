@@ -343,6 +343,8 @@ button.danger { background: #4a2228; color: #ffc9cf; }
 .g-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .g-chips button { padding: 9px 12px; border-radius: 999px; font-size: 13px; background: var(--surface-3); }
 .g-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.g-cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 12px; border: 1px solid var(--line, #8884); border-radius: 8px; padding: 8px 10px; }
+.g-cats label { display: flex; gap: 6px; align-items: center; }
 .g-big { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; min-height: 50dvh; }
 .g-big p { margin: 0; }
 .g-letter { font-size: 120px; line-height: 1; font-weight: 700; color: #F6D58E; }

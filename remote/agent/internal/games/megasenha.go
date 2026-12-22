@@ -26,7 +26,18 @@ type msOptions struct {
 	Seconds int    `json:"seconds"` // por dica; 0 = sem tempo
 	Hints   int    `json:"hints"`   // dicas por palavra
 	Words   string `json:"words"`   // baralho proprio, separado por linha ou virgula
+	// Cards: palavras que o navegador de quem cria buscou nas APIs publicas (#90).
+	// Ficam so no agente: nao voltam para os outros celulares.
+	Cards []msCard `json:"cards,omitempty"`
 }
+
+type msCard struct {
+	Word  string `json:"word"`
+	Theme string `json:"theme"`
+}
+
+// msMaxCards limita o que o navegador pode mandar.
+const msMaxCards = 800
 
 type msGuess struct {
 	Player string `json:"player"`
@@ -72,14 +83,28 @@ func megasenhaDef() Def {
 				if len(g.pool) < 5 {
 					return nil, errors.New("escreva pelo menos 5 palavras diferentes")
 				}
-			} else {
-				g.pool = cards(o.Theme, o.Level)
+			} else if g.pool = webCards(o.Cards); len(g.pool) < 5 {
+				g.pool = cards(o.Theme, o.Level) // sem rede: baralho embutido
 			}
 			if len(g.pool) == 0 {
 				return nil, errors.New("tema desconhecido")
 			}
 			return g, nil
 		}}
+}
+
+// webCards limpa as palavras vindas do navegador (sem repetidas).
+func webCards(in []msCard) []card {
+	var out []card
+	seen := map[string]bool{}
+	for _, c := range in[:min(len(in), msMaxCards)] {
+		w, t := tidy(c.Word, 30), tidy(c.Theme, 30)
+		if k := fold(w); len(k) >= 2 && !seen[k] {
+			seen[k] = true
+			out = append(out, card{w, t})
+		}
+	}
+	return out
 }
 
 func (g *megasenha) Start(r *Room) { g.nextDealer(r) }
