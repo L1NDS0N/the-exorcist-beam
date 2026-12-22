@@ -62,3 +62,12 @@ describe('forca e bingo', () => {
     expect(moveHints.bingo).toContain('ready')
   })
 })
+
+describe('termômetro, sequência e uma letra', () => {
+  it('têm cara própria e dicas para a IA', async () => {
+    for (const id of ['termometro', 'sequencia', 'letra']) expect(gameLook[id].emoji).toBeTruthy()
+    const { moveHints } = await import('./aiplayer')
+    expect(moveHints.termometro).toContain('"clue"')
+    expect(moveHints.letra).toContain('"letter"')
+  })
+})
