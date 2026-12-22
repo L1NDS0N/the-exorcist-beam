@@ -3,39 +3,39 @@ package main
 
 import (
 	"context"
-	"encoding/json"
-	"fmt"
-	"strconv"
 	"crypto/tls"
+	"encoding/json"
 	"flag"
+	"fmt"
 	"io"
-	"net"
-	"os/exec"
 	"log"
+	"net"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
-	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/api"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/acmex"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/api"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/appmgr"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/apps"
-	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/cast"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/auth"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/cast"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/device"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/gauth"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/guard"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/input"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/media"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/metrics"
-	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/input"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/mirror"
-	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/tlsx"
-	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/webpush"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/schedule"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/settings"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/stats"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/tlsx"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/webpush"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/webui"
 )
 
@@ -165,6 +165,13 @@ func main() {
 	if !*fake {
 		keepAwake()
 		go ensureBootTrigger(runner)
+		go func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+			defer cancel()
+			if !overlayAllowed(ctx, runner.Run) {
+				log.Printf("sem permissao de sobreposicao: avisos vao abrir em tela propria")
+			}
+		}()
 	}
 	go protect(srv, runner)
 	srv.TLS = *useTLS == "on" || (*useTLS == "auto" && !*fake)
@@ -300,7 +307,9 @@ const alertDir = "/sdcard/Android/data/io.hy300.painel/files"
 // protect roda o timer de luz e o alerta termico (issue #13), so se algum estiver ligado.
 // A cada 15 s: uma leitura de sysfs e um dumpsys power. Com aviso na tela: confere a resposta a cada 2 s.
 func protect(srv *api.Server, runner device.Runner) {
-	run := func(ctx context.Context, name string, args ...string) ([]byte, error) { return runner.Run(ctx, name, args...) }
+	run := func(ctx context.Context, name string, args ...string) ([]byte, error) {
+		return runner.Run(ctx, name, args...)
+	}
 	g := guard.New(guard.Deps{
 		Now:      time.Now,
 		Settings: srv.Config.Get,
@@ -332,7 +341,11 @@ func protect(srv *api.Server, runner device.Runner) {
 		},
 		Playing: func(ctx context.Context) bool {
 			out, _ := run(ctx, "dumpsys", "media_session")
-			return media.Parse("", string(out)).Playing
+			if media.Active(string(out)) {
+				return true
+			}
+			out, _ = run(ctx, "dumpsys", "audio")
+			return media.AudioPlaying(string(out))
 		},
 		Panel: srv.PanelSeen,
 		Show: func(ctx context.Context, a guard.Alert) error {
@@ -341,7 +354,7 @@ func protect(srv *api.Server, runner device.Runner) {
 				Actions: []webpush.Action{{Action: "sleep", Title: "Apagar luz"}}})
 			return showAlert(ctx, srv, run, a, "")
 		},
-		Poll: func(ctx context.Context, id string) (guard.Result, bool) { return pollAlert(ctx, run, id) },
+		Poll:  func(ctx context.Context, id string) (guard.Result, bool) { return pollAlert(ctx, run, id) },
 		Sleep: func(ctx context.Context) error { return blackScreen(ctx, run) },
 		Log:   log.Printf,
 	})
@@ -361,21 +374,45 @@ func protect(srv *api.Server, runner device.Runner) {
 
 // showAlert abre a tela de aviso do APK (img = caminho de uma foto, opcional).
 func showAlert(ctx context.Context, srv *api.Server, run func(context.Context, string, ...string) ([]byte, error), a guard.Alert, img string) error {
-	args := []string{"start", "-n", "io.hy300.painel/.AlertActivity",
-		"--es", "id", a.ID, "--es", "title", a.Title, "--es", "msg", a.Message,
+	// Sobreposicao (AlertService) sem trocar de activity: o patch do fabricante ("xzj") mata o app
+	// em primeiro plano quando outra activity assume a tela. AlertActivity so se faltar o overlay.
+	extras := []string{"--es", "id", a.ID, "--es", "title", a.Title, "--es", "msg", a.Message,
 		"--es", "buttons", strings.Join(a.Buttons, "|"), "--ei", "ttl", strconv.Itoa(a.TTL)}
 	if a.Check != "" {
-		args = append(args, "--es", "check", a.Check)
+		extras = append(extras, "--es", "check", a.Check)
 	}
 	if img != "" {
-		args = append(args, "--es", "img", img)
+		extras = append(extras, "--es", "img", img)
 	}
 	_ = srv.Input.Key(ctx, "wakeup")
-	out, err := run(ctx, "am", args...)
-	if err == nil && strings.Contains(string(out), "Error") {
-		err = fmt.Errorf("%s", strings.TrimSpace(string(out)))
+	try := func(verb, comp string) error {
+		out, err := run(ctx, "am", append([]string{verb, "-n", comp}, extras...)...)
+		if err == nil && strings.Contains(string(out), "Error") {
+			err = fmt.Errorf("%s", strings.TrimSpace(string(out)))
+		}
+		return err
 	}
-	return err
+	if overlayAllowed(ctx, run) {
+		err := try("start-foreground-service", "io.hy300.painel/.AlertService")
+		if err == nil {
+			return nil
+		}
+		log.Printf("aviso sobreposto falhou (%v); usando a tela de aviso", err)
+	}
+	return try("start", "io.hy300.painel/.AlertActivity")
+}
+
+// overlayAllowed garante (como root) e confere a permissao de sobreposicao do APK.
+func overlayAllowed(ctx context.Context, run func(context.Context, string, ...string) ([]byte, error)) bool {
+	get := func() bool {
+		out, _ := run(ctx, "appops", "get", "io.hy300.painel", "SYSTEM_ALERT_WINDOW")
+		return strings.Contains(string(out), "allow")
+	}
+	if get() {
+		return true
+	}
+	_, _ = run(ctx, "appops", "set", "io.hy300.painel", "SYSTEM_ALERT_WINDOW", "allow")
+	return get()
 }
 
 func pollAlert(ctx context.Context, run func(context.Context, string, ...string) ([]byte, error), id string) (guard.Result, bool) {
@@ -391,7 +428,9 @@ func pollAlert(ctx context.Context, run func(context.Context, string, ...string)
 
 // asker: mostra o aviso e espera a resposta (ou o prazo do ctx: botao -1).
 func asker(srv *api.Server, runner device.Runner) api.Asker {
-	run := func(ctx context.Context, name string, args ...string) ([]byte, error) { return runner.Run(ctx, name, args...) }
+	run := func(ctx context.Context, name string, args ...string) ([]byte, error) {
+		return runner.Run(ctx, name, args...)
+	}
 	return func(ctx context.Context, a guard.Alert, pic []byte) (guard.Result, error) {
 		img := ""
 		if len(pic) > 0 {
