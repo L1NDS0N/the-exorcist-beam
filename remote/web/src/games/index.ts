@@ -45,4 +45,6 @@ export const gameUIs: Record<string, GameUI> = {
   bingo: game(() => import('./Bingo').then((m) => m.bingo)),
   mimica: game(() => import('./Mimica').then((m) => m.mimica)),
   grade: game(() => import('./Grade').then((m) => m.grade)),
+  mentira: game(() => import('./Mentira').then((m) => m.mentira)),
+  quemfamilia: game(() => import('./QuemFamilia').then((m) => m.quemfamilia)),
 }
