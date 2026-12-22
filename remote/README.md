@@ -1,14 +1,14 @@
 # remote/: controle remoto web do HY300
 
-Arquitetura e roadmap: issue #1. Projetor = servidor Go leve; navegador = trabalho pesado.
+Como as peças se encaixam: [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md).
 
 | Pasta | Conteúdo |
 |---|---|
 | `agent/` | Agente Go (`hy300d`), roda no projetor como root |
-| `web/` | Painel (TypeScript + Preact), em breve |
-| `android/` | APK mínimo (liga/desliga, acesso, QR), em breve |
-| `e2e/` | Testes Playwright, em breve |
-| `docs/` | Arquitetura e ADRs |
+| `web/` | Painel (TypeScript + SolidJS 2), com os testes E2E em `web/e2e` |
+| `apk/` | App do projetor (Java, sem Gradle) |
+| `phone/` | App do celular (Java, sem Gradle) |
+| `brand/` | Logo, ícones e banner |
 
 ## Agente: dev rápido
 ```bash
