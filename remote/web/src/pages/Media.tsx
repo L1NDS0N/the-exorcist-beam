@@ -8,6 +8,7 @@ import type { IconName } from '../lib/icons'
 import { canCamera, canShare, facing, flipCamera, hasTorch, inApp, micOn, toggleMic, isAndroid, openPhoneMirror, phoneApkUrl, shareMsg, shareSource, shareState, startCamera, startShare, stopShare, toggleTorch, torchOn } from '../lib/share'
 import { AsyncButton } from '../components/AsyncButton'
 import { AdbMirrorCard } from './AdbMirrorCard'
+import { canTalk, talkDown, talkLevel, talkMsg, talkState, talkUp } from '../lib/talk'
 
 const kindIcon = (k: string): IconName => (k === 'audio' ? 'volUp' : k === 'image' ? 'camera' : k === 'web' ? 'link' : 'play')
 
@@ -59,6 +60,34 @@ function ShareCard() {
   )
 }
 
+/** Falar no projetor ao vivo (#12): segure para falar, como interfone. */
+function TalkCard() {
+  const down = (e: PointerEvent) => {
+    if (e.button !== 0) return
+    e.preventDefault()
+    ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+    talkDown()
+  }
+  const label = () => ({ off: 'Segure para falar', error: 'Segure para falar', opening: 'Abrindo o microfone…', ready: 'Segure para falar', talking: 'Falando no projetor…', busy: 'Aguarde a vez' })[talkState()]
+  return (
+    <section class="card">
+      <div class="card-head">
+        <h2>Falar no projetor</h2>
+        <span class="info" tabindex="0" aria-label="Sobre falar no projetor" data-tip="Segure o botão (ou a tecla F no computador) e a sua voz sai ao vivo no alto-falante do projetor, com a mídia abaixada. Um por vez. O microfone fecha sozinho 30 s depois de soltar. Perto do projetor pode dar microfonia.">i</span>
+      </div>
+      <Show when={canTalk} fallback={<p class="hint" style={{ margin: 0 }}>O microfone só funciona pelo endereço seguro (Config › Endereço seguro).</p>}>
+        <div class="talk-row">
+          <button class={`talk-btn${talkState() === 'talking' ? ' on' : ''}`} data-testid="talk-hold" aria-pressed={talkState() === 'talking' ? 'true' : 'false'}
+            onPointerDown={down} onPointerUp={talkUp} onPointerCancel={talkUp} onLostPointerCapture={talkUp} onContextMenu={(e) => e.preventDefault()}>
+            <Icon name="mic" /> {label()}
+          </button>
+          <div class="talk-meter" aria-hidden="true"><span style={{ width: `${Math.round(talkLevel() * 100)}%` }} /></div>
+        </div>
+        <Show when={talkMsg()}><p class={talkState() === 'error' ? 'error' : 'hint'} style={{ margin: 0 }} data-testid="talk-msg">{talkMsg()}</p></Show>
+      </Show>
+    </section>
+  )
+}
 /** Camera do celular ao vivo no projetor (#8), pelo mesmo caminho WebRTC do compartilhar tela. */
 function CameraCard() {
   const live = () => shareSource() === 'camera' && shareState() !== 'off' && shareState() !== 'error'
@@ -138,6 +167,7 @@ export function Media() {
   const s = () => st()?.status
   return (
     <>
+      <TalkCard />
       <CameraCard />
       <ShareCard />
       <AdbMirrorCard />

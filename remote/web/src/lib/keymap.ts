@@ -2,7 +2,7 @@ export type RemoteKey =
   | 'up' | 'down' | 'left' | 'right' | 'ok' | 'back' | 'home' | 'menu'
   | 'playpause' | 'volup' | 'voldown' | 'mute' | 'sleep' | 'wakeup' | 'enter' | 'del'
 
-export type Shortcut = { kind: 'key'; key: RemoteKey } | { kind: 'ui'; action: 'type' | 'help' | 'voice' }
+export type Shortcut = { kind: 'key'; key: RemoteKey } | { kind: 'ui'; action: 'type' | 'help' | 'voice' | 'talk' }
 
 /** Mapeia uma tecla do teclado do PC para uma acao do controle (null = ignorar). */
 export function shortcutFor(e: { key: string; ctrlKey?: boolean; metaKey?: boolean; altKey?: boolean }): Shortcut | null {
@@ -16,6 +16,7 @@ export function shortcutFor(e: { key: string; ctrlKey?: boolean; metaKey?: boole
   if (map[e.key]) return { kind: 'key', key: map[e.key] }
   if (e.key === 't' || e.key === 'T') return { kind: 'ui', action: 'type' }
   if (e.key === 'v' || e.key === 'V') return { kind: 'ui', action: 'voice' }
+  if (e.key === 'f' || e.key === 'F') return { kind: 'ui', action: 'talk' } // segurar = falar no projetor (#12)
   if (e.key === '?') return { kind: 'ui', action: 'help' }
   return null
 }

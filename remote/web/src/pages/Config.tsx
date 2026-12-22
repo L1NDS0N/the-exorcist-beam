@@ -16,7 +16,7 @@ import { ShotInterval } from '../components/ShotInterval'
 import { ambientOn, setAmbientOn } from '../lib/store'
 
 type Tab = 'remote' | 'projector' | 'panel' | 'network' | 'account' | 'ai'
-type ProjectorTab = 'light' | 'heat' | 'telemetry'
+type ProjectorTab = 'light' | 'heat' | 'telemetry' | 'talk'
 type AccountTab = 'me' | 'online' | 'users'
 type P = { cfg: Settings; admin: boolean; save: (v: Settings) => void }
 
@@ -53,7 +53,7 @@ export function Config() {
 }
 
 function Projector(p: P) {
-  const items: TabItem<ProjectorTab>[] = [['light', 'Luz'], ['heat', 'Temperatura'], ['telemetry', 'Telemetria']]
+  const items: TabItem<ProjectorTab>[] = [['light', 'Luz'], ['heat', 'Temperatura'], ['telemetry', 'Telemetria'], ['talk', 'Falar']]
   const [tab, go] = useTab<ProjectorTab>('hy300.configProjectorTab', () => items)
   return (
     <>
@@ -72,6 +72,16 @@ function Projector(p: P) {
         </Match>
         <Match when={tab() === 'heat'}><Overheat {...p} /></Match>
         <Match when={tab() === 'telemetry'}><TelemetryConfig {...p} /></Match>
+        <Match when={tab() === 'talk'}>
+          <section class="card">
+            <CardHead title='Falar no projetor' info='Quem pode segurar o botão Falar (Mídia) e sair ao vivo no alto-falante, sem confirmação. Administradores sempre podem.' />
+            <label class="switch">
+              Usuários comuns também podem falar
+              <input type="checkbox" data-testid="talk-users" checked={!!p.cfg.talk?.users} disabled={!p.admin}
+                onChange={(e) => p.save({ ...p.cfg, talk: { users: e.currentTarget.checked } })} />
+            </label>
+          </section>
+        </Match>
       </Switch>
       <Show when={!p.admin}><p class="hint" style={{ margin: 0 }}>Só administradores alteram.</p></Show>
     </>

@@ -14,6 +14,7 @@ import { ControlSheet, HelpSheet, ScheduleSheet, TextSheet } from './components/
 import { ChatButton, UserMenu } from './components/Chat'
 import { startLive } from './lib/live'
 import { listen } from './lib/voice'
+import { canTalk, talkDown, talkUp } from './lib/talk'
 import { startTelemetry } from './lib/telemetrydb'
 import { screenTab, setScreenTab } from './lib/screen'
 import { NowMini } from './components/NowPlaying'
@@ -85,17 +86,21 @@ export default function App(p: { room?: string } = {}) {
     if (s.kind === 'key') press(s.key)
     else if (s.action === 'type') setSheet('text')
     else if (s.action === 'help') setSheet('help')
+    else if (s.action === 'talk') { if (!e.repeat && canTalk) talkDown() }
     else listen()
   }
+  const onKeyUp = (e: KeyboardEvent) => { if (e.key === 'f' || e.key === 'F') talkUp() }
   onSettled(() => {
     window.addEventListener('keydown', onKey)
+    window.addEventListener('keyup', onKeyUp)
+    window.addEventListener('blur', talkUp)
     wideQuery.addEventListener('change', onWide)
     preloadPages()
   })
   const stop = startPolling()
   const stopLive = startLive()
   const stopTelemetry = me()?.role === 'admin' ? startTelemetry() : () => {}
-  onCleanup(() => { stop(); stopLive(); stopTelemetry(); window.removeEventListener('keydown', onKey); wideQuery.removeEventListener('change', onWide) })
+  onCleanup(() => { stop(); stopLive(); stopTelemetry(); window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKeyUp); window.removeEventListener('blur', talkUp); wideQuery.removeEventListener('change', onWide) })
 
   const cancelSchedule = async () => {
     await api.cancelSchedule().catch(() => {})

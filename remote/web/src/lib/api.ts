@@ -27,6 +27,8 @@ export type Settings = {
   server?: { port: number; https: string; readOnly: boolean; approveLogins: boolean; selfSignup?: boolean }
   thermal: { enabled: boolean; limitC: number; noReplySeconds: number; reAlertDeltaC: number; reAlertMinutes: number; dnd: boolean }
   telemetry: { enabled: boolean; seconds: number; disk: boolean }
+  /** Falar no projetor (#12): admins sempre; users libera os demais. */
+  talk?: { users: boolean }
 }
 export type Proc = { pid: number; name: string; rssMB: number }
 

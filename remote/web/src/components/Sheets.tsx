@@ -143,7 +143,7 @@ export function ScheduleSheet(p: { onClose: () => void }) {
 export function HelpSheet(p: { onClose: () => void }) {
   const rows: [string, string][] = [
     ['← ↑ → ↓', 'Navegar'], ['Enter', 'OK'], ['Esc / Backspace', 'Voltar'], ['H', 'Home'], ['M', 'Menu'],
-    ['Espaço', 'Pausar / continuar'], ['+ / −', 'Volume'], ['0', 'Mudo'], ['T', 'Digitar no projetor'], ['V', 'Comando de voz'], ['?', 'Esta ajuda'],
+    ['Espaço', 'Pausar / continuar'], ['+ / −', 'Volume'], ['0', 'Mudo'], ['T', 'Digitar no projetor'], ['V', 'Comando de voz'], ['F (segurar)', 'Falar no projetor'], ['?', 'Esta ajuda'],
   ]
   return (
     <Sheet title="Atalhos de teclado" onClose={p.onClose}>
