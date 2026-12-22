@@ -105,6 +105,7 @@ func (s *Server) roomWS(w http.ResponseWriter, r *http.Request, room *games.Room
 				http.Error(w, err.Error(), http.StatusConflict)
 				return
 			}
+			room.SetPicture(p, s.Auth.Picture(u))
 		} else if p = s.roomGuest(r, room); p == nil {
 			http.Error(w, "entre na sala primeiro", http.StatusUnauthorized)
 			return

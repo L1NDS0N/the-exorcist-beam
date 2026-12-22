@@ -3,6 +3,7 @@ import type { RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import { Icon } from '../components/Icon'
 import type { GameUI } from '.'
+import { Spot } from '../components/games/Telao'
 
 type Answer = 'sim' | 'nao' | 'talvez'
 type View = {
@@ -119,6 +120,8 @@ function Phone(p: P) {
 function Tv(p: P) {
   const v = () => view(p)
   return (
+    <>
+    <Spot room={p.room} id={v().guesser} caption={v().phase === 'reveal' ? `acertou ${v().hits}` : 'está adivinhando'} stamp={v().phase === 'reveal' && v().hits ? `+${v().hits}` : undefined} tone="green" />
     <Switch>
       <Match when={v().phase === 'ready'}>
         <div class="tv-center">
@@ -141,6 +144,7 @@ function Tv(p: P) {
         </div>
       </Match>
     </Switch>
+    </>
   )
 }
 

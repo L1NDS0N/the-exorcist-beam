@@ -17,7 +17,7 @@ export function Timer(p: { deadline?: number; skew: number }) {
 }
 
 /** QR da sala, desenhado em SVG a partir das linhas do projetor. */
-export function RoomQR(p: { code: string }) {
+export function RoomQR(p: { code: string; /** Só o desenho (faixa do telão). */ bare?: boolean }) {
   const [qr, setQr] = createSignal<{ link: string; rows: string[] } | null>(null)
   createEffect(() => p.code, (code) => { gamesApi.qr(code).then(setQr).catch(() => {}) })
   const path = (rows: string[]) => rows.map((r, y) => [...r].map((c, x) => (c === '1' ? `M${x} ${y}h1v1h-1z` : '')).join('')).join('')
@@ -27,8 +27,10 @@ export function RoomQR(p: { code: string }) {
         <svg viewBox={`-2 -2 ${q().rows.length + 4} ${q().rows.length + 4}`} role="img" aria-label="QR para entrar na sala" shape-rendering="crispEdges">
           <path d={path(q().rows)} fill="#000" />
         </svg>
-        <figcaption>{q().link}</figcaption>
-        <ShareButtons url={q().link} title={`Sala ${p.code}`} text={`Entre na sala ${p.code} para jogar comigo:`} />
+        <Show when={!p.bare}>
+          <figcaption>{q().link}</figcaption>
+          <ShareButtons url={q().link} title={`Sala ${p.code}`} text={`Entre na sala ${p.code} para jogar comigo:`} />
+        </Show>
       </figure>
     )}</Show>
   )

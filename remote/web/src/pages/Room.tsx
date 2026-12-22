@@ -212,6 +212,7 @@ function GamePicker(p: { link: RoomLink }) {
 function Over(p: { link: RoomLink }) {
   const s = () => p.link.state()!
   const won = () => s().players.filter((x) => s().winners?.includes(x.id))
+  const mine = () => s().players.find((x) => x.id === s().you)
   return (
     <>
       <section class="card g-card g-over">
@@ -219,6 +220,8 @@ function Over(p: { link: RoomLink }) {
         <h2 data-testid="result">{won().some((x) => x.id === s().you) ? 'Você venceu! 🏆' : won().length ? `Vitória de ${names(won().map((x) => x.name))} 🏆` : 'Ninguém pontuou desta vez'}</h2>
         <Scoreboard players={s().players} you={s().you} />
       </section>
+      <button class={mine()?.again ? 'g-again on' : 'g-again'} data-testid="again" aria-pressed={mine()?.again ? 'true' : 'false'}
+        onClick={() => p.link.send({ type: 'again' })}>🔁 {mine()?.again ? 'Quero jogar de novo!' : 'Jogar de novo'}</button>
       <Show when={s().control} fallback={<p class="muted">Esperando o anfitrião…</p>}>
         <button class="primary" onClick={() => p.link.send({ type: 'lobby' })}>Jogar outra</button>
       </Show>

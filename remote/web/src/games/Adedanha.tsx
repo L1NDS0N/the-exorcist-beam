@@ -3,6 +3,7 @@ import { names, type RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import { notify } from '../lib/store'
 import type { GameUI } from '.'
+import { Spot, useAnswered } from '../components/games/Telao'
 
 type Group = { key: string; text: string; players: string[]; no: number; rejected: boolean; mine?: boolean; voted?: boolean }
 type View = {
@@ -152,6 +153,8 @@ function Letter(p: { letter: string; spin?: boolean }) {
 
 function Tv(p: P) {
   const v = () => view(p)
+  const stopperId = () => p.room.players.find((x) => x.name === v().stopper)?.id
+  useAnswered(() => v().phase === 'vote' ? v().ready : p.room.players.filter((x) => (v().filled?.[x.id] ?? 0) >= v().categories.length).map((x) => x.id))
   return (
     <Switch>
       <Match when={v().phase === 'draw'}>
@@ -161,7 +164,7 @@ function Tv(p: P) {
         <div class="tv-ad">
           <Letter letter={v().letter} />
           <Show when={v().phase === 'write'} fallback={
-            <div class="tv-shout"><strong>{v().stopper ? 'STOP!' : 'Acabou o tempo!'}</strong><Show when={v().stopper}><p>{v().stopper} terminou primeiro</p></Show></div>
+            <div class="tv-shout"><Show when={stopperId()} fallback={<strong>Acabou o tempo!</strong>}><Spot room={p.room} id={stopperId()} stamp="STOP!" caption="terminou primeiro" /></Show></div>
           }>
             <ul class="tv-cats"><For each={v().categories}>{(c) => <li>{c}</li>}</For></ul>
           </Show>

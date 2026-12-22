@@ -1,6 +1,7 @@
 package games
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"regexp"
@@ -30,6 +31,10 @@ type Player struct {
 	Guest bool
 	Score int    // pontos da partida atual
 	Nick  string // como quer ser chamado nos jogos ("" = Name); o ranking segue pelo Name
+	// Picture e a foto (Google ou perfil) mostrada no telao; "" = emoji.
+	Picture string
+	// Again: no fim da partida, pediu "jogar de novo".
+	Again bool
 
 	peers []*hub.Peer // uma por aba aberta
 	msgs  []time.Time
@@ -93,6 +98,34 @@ type Room struct {
 	timerGen int
 	stopIdle func() // relogio da sala vazia
 	drawn    map[string]bool
+	// streak: vitorias seguidas de cada jogador nesta sala (atravessa jogos).
+	streak map[string]int
+	// night: placar da noite por jogo (id do jogo -> id do jogador).
+	night map[string]map[string]*NightRank
+}
+
+// NightRank e a linha de alguem no ranking de um jogo nesta sala.
+type NightRank struct {
+	ID     string `json:"id"`
+	Wins   int    `json:"wins"`
+	Points int    `json:"points"`
+}
+
+// SetPicture troca a foto que aparece no telao.
+func (r *Room) SetPicture(p *Player, pic string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if p.Picture != pic {
+		p.Picture = pic
+		r.pushLocked()
+	}
+}
+
+// Streak devolve as vitorias seguidas de p nesta sala.
+func (r *Room) Streak(p *Player) int {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.streak[p.ID]
 }
 
 // ---- usado pelas regras dos jogos (com a trava segurada) ----
@@ -154,10 +187,32 @@ func (r *Room) Finish() {
 		best = max(best, p.Score)
 	}
 	var res []Result
+	if r.streak == nil {
+		r.streak = map[string]int{}
+	}
+	if r.night == nil {
+		r.night = map[string]map[string]*NightRank{}
+	}
+	night := r.night[r.def.ID]
+	if night == nil {
+		night = map[string]*NightRank{}
+		r.night[r.def.ID] = night
+	}
 	for _, p := range r.players {
+		p.Again = false
 		won := p.Score == best
+		n := night[p.ID]
+		if n == nil {
+			n = &NightRank{ID: p.ID}
+			night[p.ID] = n
+		}
+		n.Points += p.Score
 		if won {
 			r.winners = append(r.winners, p.ID)
+			r.streak[p.ID]++
+			n.Wins++
+		} else {
+			r.streak[p.ID] = 0
 		}
 		res = append(res, Result{Name: p.Name, Guest: p.Guest, Points: p.Score, Won: won})
 	}
@@ -374,7 +429,7 @@ func (r *Room) Handle(p *Player, c *hub.Peer, raw []byte) {
 	p.msgs = append(p.msgs, now)
 	end := false
 	err := func() error {
-		if m.Type != "act" && m.Type != "leave" && m.Type != "nick" && !r.controls(p) {
+		if m.Type != "act" && m.Type != "leave" && m.Type != "nick" && m.Type != "again" && !r.controls(p) {
 			return errHostOnly
 		}
 		switch m.Type {
@@ -396,6 +451,10 @@ func (r *Room) Handle(p *Player, c *hub.Peer, raw []byte) {
 			r.removeLocked(r.players[i])
 		case "nick":
 			return r.setNickLocked(p, m.Data)
+		case "again":
+			if r.phase == over {
+				p.Again = !p.Again
+			}
 		case "act":
 			if r.phase != playing {
 				return nil // jogada atrasada: a partida ja acabou
@@ -438,7 +497,7 @@ func (r *Room) startLocked(id string, options json.RawMessage) error {
 		}
 	}
 	for _, p := range r.players {
-		p.Score = 0
+		p.Score, p.Again = 0, false
 	}
 	r.def, r.game, r.phase, r.winners = d, g, playing, nil
 	g.Start(r)
@@ -453,6 +512,10 @@ type playerView struct {
 	Guest  bool   `json:"guest"`
 	Online bool   `json:"online"`
 	Score  int    `json:"score"`
+	// Picture: foto para o telao ("" = emoji). Streak: vitorias seguidas na sala.
+	Picture string `json:"picture,omitempty"`
+	Streak  int    `json:"streak,omitempty"`
+	Again   bool   `json:"again,omitempty"`
 }
 
 type snapshot struct {
@@ -470,6 +533,8 @@ type snapshot struct {
 	View     any          `json:"view,omitempty"`     // estado do jogo, sob medida para quem ve
 	Games    []Def        `json:"games,omitempty"`    // fora da partida
 	Ranking  []Rank       `json:"ranking,omitempty"`  // fora da partida
+	// Night: ranking do jogo atual nesta sala (so no fim da partida).
+	Night []NightRank `json:"night,omitempty"`
 }
 
 func (r *Room) snapshotLocked(p *Player) snapshot {
@@ -481,7 +546,7 @@ func (r *Room) snapshotLocked(p *Player) snapshot {
 		s.You, s.Control = p.ID, r.controls(p)
 	}
 	for _, x := range r.players {
-		s.Players = append(s.Players, playerView{x.ID, x.Shown(), x.Guest, x.online(), x.Score})
+		s.Players = append(s.Players, playerView{x.ID, x.Shown(), x.Guest, x.online(), x.Score, x.Picture, r.streak[x.ID], x.Again})
 	}
 	if !r.deadline.IsZero() {
 		s.Deadline = r.deadline.UnixMilli()
@@ -491,6 +556,16 @@ func (r *Room) snapshotLocked(p *Player) snapshot {
 	}
 	if r.phase != playing {
 		s.Games, s.Ranking = r.m.defs, r.m.Scores.Top(8)
+	}
+	if r.phase == over && r.def != nil {
+		for _, n := range r.night[r.def.ID] {
+			if r.byID(n.ID) != nil {
+				s.Night = append(s.Night, *n)
+			}
+		}
+		slices.SortFunc(s.Night, func(a, b NightRank) int {
+			return cmp.Or(cmp.Compare(b.Wins, a.Wins), cmp.Compare(b.Points, a.Points), strings.Compare(a.ID, b.ID))
+		})
 	}
 	return s
 }

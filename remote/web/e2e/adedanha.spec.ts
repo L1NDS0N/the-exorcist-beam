@@ -28,7 +28,8 @@ test('Adedanha: categorias editadas, STOP, voto derruba resposta, pontos e vence
   await page.getByLabel('Fruta').fill(`${letter}ÚVA`)
   await bia.getByLabel('Fruta').fill(`${letter.toLowerCase()}uva`) // igual, sem acento
   await page.getByRole('button', { name: 'STOP!' }).click()
-  await expect(tv.getByText('teste terminou primeiro')).toBeVisible()
+  await expect(tv.getByTestId('tv-spot')).toContainText('teste')
+  await expect(tv.getByTestId('tv-spot')).toContainText('STOP!')
   await expect(bia.getByLabel('Fruta')).toBeDisabled()
 
   await expect(bia.getByTestId('vote-cat')).toHaveText(`Nome com ${letter}`)

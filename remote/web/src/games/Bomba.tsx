@@ -3,6 +3,7 @@ import type { RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import { sfx } from '../lib/sound'
 import type { GameUI } from '.'
+import { Spot } from '../components/games/Telao'
 
 type Word = { who: string; word: string; ok: boolean }
 type View = {
@@ -98,6 +99,9 @@ function Tv(p: P) {
   createEffect(() => v().last?.length ?? 0, (n, prev) => { if (prev !== undefined && n !== prev) sfx('pop') })
   return (
     <div class="tv-center bb-tv">
+      <Show when={v().phase === 'boom'} fallback={<Spot room={p.room} id={v().turn} caption="está com a bomba!" />}>
+        <Spot room={p.room} id={v().boomed} stamp="KABUM!" burnt />
+      </Show>
       <div class={`bb-bomb ${v().phase}`} aria-hidden="true">{v().phase === 'boom' ? '💥' : '💣'}</div>
       <strong class="tv-word bb-syl" data-testid="tv-syllable">{v().syllable}</strong>
       <p>
