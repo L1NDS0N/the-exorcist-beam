@@ -656,3 +656,10 @@ input[type="search"]::-webkit-search-cancel-button { filter: invert(.7); }
 .pick { padding: 4px; aspect-ratio: 1; border-radius: 12px; background: var(--surface-2); }
 .pick[aria-selected="true"] { outline: 2px solid var(--lilac-fg); }
 .pick img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; }
+/* Copiar / Compartilhar link de sala */
+.share-btns { display: flex; gap: 8px; justify-content: center; margin-top: 8px; }
+.share-btns button { min-height: 40px; padding: 0 14px; }
+.share-btns.compact button { min-width: 40px; padding: 0 10px; }
+.room-row { display: flex; gap: 8px; align-items: stretch; }
+.room-row .opt { flex: 1; min-width: 0; }
+.room-row .share-btns { margin-top: 0; }
