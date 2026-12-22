@@ -23,7 +23,7 @@ public class AppsReceiver extends BroadcastReceiver {
     @Override public void onReceive(final Context ctx, Intent in) {
         final PendingResult pr = goAsync();
         new Thread(() -> {
-            try { dump(ctx); } catch (Exception ignored) { }
+            try { dump(ctx, new File(ctx.getExternalFilesDir(null), "apps")); } catch (Exception ignored) { }
             pr.finish();
         }).start();
     }
@@ -38,7 +38,25 @@ public class AppsReceiver extends BroadcastReceiver {
         return b.toString();
     }
 
-    private static void dump(Context ctx) throws Exception {
+    /**
+     * Caminho preferido: o agente (root) roda esta classe direto do APK, sem depender do processo
+     * do app (que o firmware pode marcar como "bad" e entao ignorar o broadcast):
+     *   CLASSPATH=<base.apk> app_process /system/bin io.hy300.painel.AppsReceiver <pasta>
+     */
+    public static void main(String[] args) throws Exception {
+        if (args.length < 1) { System.err.println("uso: AppsReceiver <pasta>"); System.exit(2); }
+        if (android.os.Looper.getMainLooper() == null) android.os.Looper.prepareMainLooper();
+        Class<?> at = Class.forName("android.app.ActivityThread");
+        // systemMain monta o contexto de sistema com os recursos do framework (o icone adaptativo precisa)
+        Object t = at.getDeclaredMethod("systemMain").invoke(null);
+        java.lang.reflect.Method m = at.getDeclaredMethod("getSystemContext");
+        m.setAccessible(true);
+        dump((Context) m.invoke(t), new File(args[0]));
+        System.out.println("ok");
+        System.exit(0);
+    }
+
+    static void dump(Context ctx, File dir) throws Exception {
         PackageManager pm = ctx.getPackageManager();
         Map<String, ResolveInfo> apps = new LinkedHashMap<>();
         for (String cat : new String[]{Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER}) {
@@ -54,7 +72,6 @@ public class AppsReceiver extends BroadcastReceiver {
         Map<String, android.content.pm.ApplicationInfo> rest = new LinkedHashMap<>();
         for (android.content.pm.ApplicationInfo ai : pm.getInstalledApplications(PackageManager.MATCH_DISABLED_COMPONENTS))
             if (!launch.contains(ai.packageName)) rest.put(ai.packageName, ai);
-        File dir = new File(ctx.getExternalFilesDir(null), "apps");
         File icons = new File(dir, "icons");
         icons.mkdirs();
         int size = 96;
@@ -74,7 +91,7 @@ public class AppsReceiver extends BroadcastReceiver {
                     FileOutputStream o = new FileOutputStream(png);
                     bm.compress(Bitmap.CompressFormat.PNG, 100, o);
                     o.close();
-                } catch (Exception ignored) { }
+                } catch (Exception ex) { System.err.println(pkg + ": " + ex); }
             }
             json.append(first ? "" : ",").append("{\"package\":\"").append(esc(pkg)).append("\",\"label\":\"").append(esc(label)).append("\"}");
             first = false;
@@ -93,7 +110,7 @@ public class AppsReceiver extends BroadcastReceiver {
                     FileOutputStream o = new FileOutputStream(png);
                     bm.compress(Bitmap.CompressFormat.PNG, 100, o);
                     o.close();
-                } catch (Exception ignored) { }
+                } catch (Exception ex) { System.err.println(pkg + ": " + ex); }
             }
             json.append(first ? "" : ",").append("{\"package\":\"").append(esc(pkg)).append("\",\"label\":\"").append(esc(String.valueOf(ai.loadLabel(pm)))).append("\",\"h\":1}");
             first = false;
