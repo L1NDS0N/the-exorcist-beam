@@ -104,3 +104,20 @@ func TestCatalogoPrefereAppProcess(t *testing.T) {
 		t.Fatal(broadcast, cats)
 	}
 }
+
+func TestCatalogoUsaListaAntigaSeAPKNaoResponde(t *testing.T) {
+	run := func(_ context.Context, name string, args ...string) ([]byte, error) {
+		if name == "cat" {
+			b, _ := json.Marshal(dump{Generated: 1, Apps: []App{{Package: "com.amazon.amazonvideo.livingroom", Label: "Prime Video"}}})
+			return b, nil
+		}
+		return nil, nil
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	c := NewCatalog(run, func() time.Time { return t0 })
+	l, err := c.List(ctx)
+	if err != nil || len(l) != 1 || l[0].Label != "Prime Video" {
+		t.Fatal(l, err)
+	}
+}

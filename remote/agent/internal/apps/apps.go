@@ -182,27 +182,38 @@ func (c *Catalog) List(ctx context.Context) ([]App, error) {
 	} else if _, err := c.run(ctx, "am", "broadcast", "-f", "0x20", "-n", "io.hy300.painel/.AppsReceiver"); err != nil {
 		return c.list, err
 	}
+	var stale dump
+	use := func(d dump, at time.Time) []App {
+		var keep, all []App
+		for _, a := range d.Apps {
+			if ValidPackage(a.Package) {
+				all = append(all, a)
+				if !a.Hidden {
+					keep = append(keep, a)
+				}
+			}
+		}
+		c.list, c.all, c.at, c.dir = keep, all, at, dir
+		return c.list
+	}
 	for i := 0; i < 75; i++ { // 1a vez desenha ~150 icones: pode levar alguns segundos
 		out, _ := c.run(ctx, "cat", dir+"/apps.json")
 		var d dump
-		if json.Unmarshal(out, &d) == nil && d.Generated >= start-2000 {
-			var keep, all []App
-			for _, a := range d.Apps {
-				if ValidPackage(a.Package) {
-					all = append(all, a)
-					if !a.Hidden {
-						keep = append(keep, a)
-					}
-				}
+		if json.Unmarshal(out, &d) == nil {
+			if d.Generated >= start-2000 {
+				return use(d, c.now()), nil
 			}
-			c.list, c.all, c.at, c.dir = keep, all, c.now(), dir
-			return c.list, nil
+			stale = d
 		}
 		select {
 		case <-ctx.Done():
 			return c.list, ctx.Err()
 		case <-time.After(200 * time.Millisecond):
 		}
+	}
+	// o APK nao gerou de novo: usa a ultima lista gravada (nomes nao somem) e tenta de novo em 1 min
+	if len(stale.Apps) > 0 {
+		return use(stale, c.now().Add(-9*time.Minute)), nil
 	}
 	return c.list, errors.New("o app The Exorcist Beam nao respondeu (versao 0.3+ instalada?)")
 }
