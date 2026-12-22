@@ -5,6 +5,7 @@ import type { GameUI } from '.'
 import { Spot, useAnswered } from '../components/games/Telao'
 import { AsyncButton } from '../components/AsyncButton'
 import { categories, fetchWords } from '../lib/wordsource'
+import { levelChoices, withDeck, wordThemes } from '../lib/decks'
 
 type View = {
   phase: 'clue' | 'reveal'
@@ -28,8 +29,7 @@ type P = { room: RoomState; link: RoomLink }
 const view = (p: P) => p.room.view as View
 const nameOf = (p: P, id?: string) => p.room.players.find((x) => x.id === id)?.name ?? ''
 
-const themes: [string, string][] = [['', 'Todos'], ['animais', 'Animais'], ['comida', 'Comida e bebida'], ['casa', 'Casa'], ['lugares', 'Lugares'], ['profissoes', 'Profissões'],
-  ['coisas', 'Coisas'], ['natureza', 'Natureza e corpo'], ['festa', 'Festa e sentimentos'], ['web', 'Da internet (escolher categorias)'], ['meu', 'Minhas palavras']]
+const themes: [string, string][] = [...wordThemes, ['web', 'Da internet (Wikidata/IBGE)'], ['meu', 'Minhas palavras']]
 
 const SAVED = 'hy300.megasenha'
 const defaults = { theme: '', level: '', laps: 2, seconds: 45, hints: 5, words: '', cats: ['animais', 'objetos', 'profissoes'] as string[] }
@@ -49,8 +49,10 @@ function Options(p: { start: (o: unknown) => void }) {
   const go = async () => {
     localStorage.setItem(SAVED, JSON.stringify(o()))
     const { cats, ...rest } = o()
-    if (rest.theme !== 'web') return p.start(rest)
-    // Palavras das APIs públicas (cache de dias); sem rede, o agente usa o baralho embutido.
+    if (rest.theme === 'meu') return p.start(rest)
+    // Padrão: repertório estático (data/decks), sorteado aqui; sem rede, o embutido do agente.
+    if (rest.theme !== 'web') return p.start(await withDeck('megasenha', rest))
+    // Extra opcional: palavras das APIs públicas (cache de dias); sem rede, o agente usa o baralho embutido.
     const cards = (await fetchWords(cats, rest.level)).map((w) => ({ word: w.word, theme: w.theme }))
     p.start({ ...rest, theme: '', cards })
   }
@@ -59,7 +61,7 @@ function Options(p: { start: (o: unknown) => void }) {
     <div class="g-options">
       <div class="g-two">
         {pick('Tema', 'theme', themes)}
-        <Show when={o().theme !== 'meu'}>{pick('Dificuldade', 'level', [['', 'Misturada'], ['facil', 'Fácil'], ['medio', 'Média'], ['dificil', 'Difícil']])}</Show>
+        <Show when={o().theme !== 'meu'}>{pick('Dificuldade', 'level', levelChoices)}</Show>
         {pick('Voltas', 'laps', [1, 2, 3, 4, 5].map((n) => [n, n === 1 ? '1 volta' : `${n} voltas`]))}
         {pick('Dicas por palavra', 'hints', [3, 5, 7].map((n) => [n, `${n} dicas`]))}
         {pick('Tempo por dica', 'seconds', [[0, 'Sem tempo'], [30, '30 s'], [45, '45 s'], [60, '60 s'], [90, '90 s']])}

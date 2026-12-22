@@ -16,6 +16,8 @@ export const moods: { id: AIMood; label: string; about: string }[] = [
 /** Como jogar cada jogo (o "kind" e o formato de "data" que o agente aceita). */
 export const moveHints: Record<string, string> = {
   quiz: 'Na fase "ask", responda com kind "guess" e data = a resposta em texto.',
+  bandeiras: 'Na fase "ask": se opt.mode é "escolha", kind "pick" com data = índice (de 0) da opção em q.opts (uma tentativa); se é "digitar", kind "guess" com o nome em texto. Nunca use kind "feed".',
+  escada: 'Na fase "ask", se playing é true: kind "pick" com data = índice (de 0) da opção em q.opts (não escolha as de cut); ajudas: kind "life" com "pular", "eliminar" ou "sala" (uma vez cada); kind "stop" para parar com o prêmio atual. Se playing é false, kind "vote" com um índice de palpite. Nunca use kind "feed".',
   velha: 'Na sua vez, kind "play" e data = {"b": tabuleiro (0 no fácil), "c": casa de 0 a 8}.',
   adedanha: 'Na fase "write", kind "answers" com data = lista de respostas, uma por categoria, começando com a letra sorteada; use kind "stop" com a lista completa para gritar STOP. Na fase "vote", kind "ready" (data nulo).',
   megasenha: 'Se você é o dealer, kind "hint" com uma palavra de dica; senão, kind "guess" com um palpite (uma palavra).',
@@ -33,7 +35,11 @@ export const moveHints: Record<string, string> = {
   detetive: 'Veja seu papel em role (nunca o revele no chat). Fase "night": se assassino, kind "kill" com o id de um vivo de alive (não comparsa, mates); se detetive, kind "inspect" com o id de outro vivo (seen guarda o que já descobriu). Fase "day": kind "vote" com o id de quem expulsar ("" = ninguém). Morto (isDead) não joga.',
   fuga: 'Grade n x n, x e y de 0 a n-1, walls são prédios. Veja role e me (sua posição). Ladrão, fase "thief": kind "move" com {"x","y"} a 1 casa (ou a própria, para ficar), longe dos cops. Polícia, fase "police": kind "move" com {"x","y"} até 2 casas, indo para perto da última posição em seen.',
   pistas: 'Se reps[seu time] é o seu id e turn é o seu time, na fase "guess" kind "guess" com data = um palpite curto que explique todas as pistas abertas em clues (frases ambíguas: pense em duplo sentido). Na fase "final", kind "final" com seu melhor palpite. Não chute o que já está em guesses.',
+  forca: 'Fase "play". kind "letter" com data = uma letra de A a Z que não esteja em used (no competitivo, só quando turn é o seu id; no cooperativo, é um voto). Se já souber a palavra pela máscara (mask: "_" = escondida) e pelo tema, kind "solve" com a palavra inteira. Prefira vogais e letras comuns (A, E, O, S, R).',
+  bingo: 'Fase "play". Se ready for true, kind "bingo" (data nulo). Se mark for "manual", kind "mark" com data = o índice (0 a 24) de uma casa de card com out true e marked falso. Nunca grite bingo sem ready (dá castigo).',
   naval: 'Na fase "place", kind "place" com a frota: lista de {"x","y","len","v"}. Na fase "battle", kind "shoot" com {"t": id do inimigo, "x", "y"}.',
+  mimica: 'Você não faz mímica (sua vez é pulada) e não vê o ator: não jogue nada; no máximo torça ou comente no chat, sem tentar adivinhar a palavra.',
+  grade: 'Grade 5x5 em cells (índice 0 a 24); kind: 0 lilás, 1 dourado, 2 neutra, 3 maldita, -1 = você não sabe. Seu time é team; a vez é de turn. Fase "teams": nada. Se você é mestre (master true) e masters[turn] é o seu id, na fase "clue" kind "clue" com data = {"word": UMA palavra que ligue várias palavras do seu time e que não seja nem contenha nenhuma palavra da grade, "n": quantas ela cobre (1 a 9)}, longe da maldita (kind 3) e das do outro time. Se team == turn, você não é o mestre e a fase é "guess", kind "vote" com data = índice de uma casa fechada (open false) que combine com clue.word; ou -1 para passar a vez (só depois de um acerto nesta pista). Mestre nunca revela cores no chat.',
 }
 
 export function systemFor(mood: AIMood): string {

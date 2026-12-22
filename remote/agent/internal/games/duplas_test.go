@@ -31,7 +31,7 @@ func TestDuplasPartida(t *testing.T) {
 		by[x.p.ID] = x
 	}
 	giver, mate, other := by[g.teams[0][0]], by[g.teams[0][1]], by[g.teams[1][0]]
-	g.card = card{"Guarda-chuva", "Coisas"}
+	g.card = card{Word: "Guarda-chuva", Theme: "Coisas"}
 	r.mu.Lock()
 	r.pushLocked()
 	r.mu.Unlock()

@@ -46,7 +46,7 @@ func ifSetup(t *testing.T) (*clock, *infiltrado, []*phone, *phone) {
 	c, r, ph, tv := openGame(t, infiltradoDef(), `{"rounds":1,"seconds":30}`, "bia", "caio", "duda")
 	g := r.game.(*infiltrado)
 	g.order = []string{ph[0].p.ID, ph[1].p.ID, ph[2].p.ID, ph[3].p.ID}
-	g.spy, g.card, g.turn = ph[1].p.ID, card{"Girafa", "Animais"}, 0
+	g.spy, g.card, g.turn = ph[1].p.ID, card{Word: "Girafa", Theme: "Animais"}, 0
 	r.mu.Lock()
 	r.pushLocked()
 	r.mu.Unlock()

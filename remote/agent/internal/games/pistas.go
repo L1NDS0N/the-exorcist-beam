@@ -108,9 +108,9 @@ func pistasDef() Def {
 					continue
 				}
 				g.trios[fold(t.W)] = t
-				all = append(all, card{t.W, t.Cat})
+				all = append(all, card{Word: t.W, Theme: t.Cat})
 				if lv == 0 || t.D == lv || t.D == 0 {
-					g.pool = append(g.pool, card{t.W, t.Cat})
+					g.pool = append(g.pool, card{Word: t.W, Theme: t.Cat})
 				}
 			}
 			if len(g.pool) < 3 {

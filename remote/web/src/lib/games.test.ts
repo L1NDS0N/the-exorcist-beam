@@ -50,3 +50,15 @@ describe('faixa do topo do telão', () => {
     expect([...faceOf('Bia')].length).toBe(1)
   })
 })
+
+describe('forca e bingo', () => {
+  it('têm cara própria e emoji único', async () => {
+    expect(gameLook.forca.emoji).toBeTruthy()
+    expect(gameLook.bingo.emoji).toBeTruthy()
+    const all = Object.values(gameLook).map((l) => l.emoji)
+    expect(new Set(all).size).toBe(all.length)
+    const { moveHints } = await import('./aiplayer')
+    expect(moveHints.forca).toContain('"letter"')
+    expect(moveHints.bingo).toContain('ready')
+  })
+})

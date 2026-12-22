@@ -1,0 +1,511 @@
+{
+ "schema": 1,
+ "generated": "2026-12-22",
+ "decks": [
+  {
+   "id": "animais",
+   "title": "Animais",
+   "games": [
+    "megasenha",
+    "duplas",
+    "infiltrado",
+    "rabisco",
+    "cadeia",
+    "quemsou"
+   ],
+   "path": "animais.json",
+   "count": 505,
+   "levels": [
+    82,
+    251,
+    172
+   ],
+   "hash": "42356d43dad541b3"
+  },
+  {
+   "id": "comida",
+   "title": "Comida e bebida",
+   "games": [
+    "megasenha",
+    "duplas",
+    "infiltrado",
+    "rabisco",
+    "cadeia",
+    "quemsou"
+   ],
+   "path": "comida.json",
+   "count": 504,
+   "levels": [
+    161,
+    198,
+    145
+   ],
+   "hash": "ebde6cad635247bf"
+  },
+  {
+   "id": "frutas",
+   "title": "Frutas, verduras e legumes",
+   "games": [
+    "megasenha",
+    "duplas",
+    "infiltrado",
+    "rabisco",
+    "cadeia",
+    "quemsou"
+   ],
+   "path": "frutas.json",
+   "count": 310,
+   "levels": [
+    110,
+    135,
+    65
+   ],
+   "hash": "f6c1a44568608f2e",
+   "note": "categoria pequena por natureza: frutas, verduras e temperos conhecidos"
+  },
+  {
+   "id": "casa",
+   "title": "Casa",
+   "games": [
+    "megasenha",
+    "duplas",
+    "infiltrado",
+    "rabisco",
+    "cadeia",
+    "quemsou"
+   ],
+   "path": "casa.json",
+   "count": 523,
+   "levels": [
+    199,
+    190,
+    134
+   ],
+   "hash": "ad00c84a7f89d6ef"
+  },
+  {
+   "id": "coisas",
+   "title": "Coisas e objetos",
+   "games": [
+    "megasenha",
+    "duplas",
+    "infiltrado",
+    "rabisco",
+    "cadeia",
+    "quemsou"
+   ],
+   "path": "coisas.json",
+   "count": 568,
+   "levels": [
+    255,
+    257,
+    56
+   ],
+   "hash": "0cece23913d5ebe0"
+  },
+  {
+   "id": "lugares",
+   "title": "Lugares",
+   "games": [
+    "megasenha",
+    "duplas",
+    "infiltrado",
+    "rabisco",
+    "cadeia",
+    "quemsou"
+   ],
+   "path": "lugares.json",
+   "count": 514,
+   "levels": [
+    159,
+    239,
+    116
+   ],
+   "hash": "47ff3a27c893c26b"
+  },
+  {
+   "id": "profissoes",
+   "title": "Profissões",
+   "games": [
+    "megasenha",
+    "duplas",
+    "infiltrado",
+    "rabisco",
+    "cadeia",
+    "quemsou"
+   ],
+   "path": "profissoes.json",
+   "count": 503,
+   "levels": [
+    129,
+    265,
+    109
+   ],
+   "hash": "baba0d7ad1e84b5e"
+  },
+  {
+   "id": "natureza",
+   "title": "Natureza",
+   "games": [
+    "megasenha",
+    "duplas",
+    "infiltrado",
+    "rabisco",
+    "cadeia",
+    "quemsou"
+   ],
+   "path": "natureza.json",
+   "count": 504,
+   "levels": [
+    138,
+    255,
+    111
+   ],
+   "hash": "42a0a4b8e0d87736"
+  },
+  {
+   "id": "corpo",
+   "title": "Corpo e saúde",
+   "games": [
+    "megasenha",
+    "duplas",
+    "infiltrado",
+    "rabisco",
+    "cadeia",
+    "quemsou"
+   ],
+   "path": "corpo.json",
+   "count": 509,
+   "levels": [
+    148,
+    248,
+    113
+   ],
+   "hash": "3d5793081c12d58f"
+  },
+  {
+   "id": "festa",
+   "title": "Festa e sentimentos",
+   "games": [
+    "megasenha",
+    "duplas",
+    "infiltrado",
+    "rabisco",
+    "cadeia",
+    "quemsou"
+   ],
+   "path": "festa.json",
+   "count": 511,
+   "levels": [
+    156,
+    206,
+    149
+   ],
+   "hash": "1ea6049cf6d76a9b"
+  },
+  {
+   "id": "acoes",
+   "title": "Ações",
+   "games": [
+    "megasenha",
+    "duplas",
+    "rabisco",
+    "cadeia"
+   ],
+   "path": "acoes.json",
+   "count": 550,
+   "levels": [
+    182,
+    293,
+    75
+   ],
+   "hash": "385aebe86bc20028"
+  },
+  {
+   "id": "esportes",
+   "title": "Esportes e lazer",
+   "games": [
+    "megasenha",
+    "duplas",
+    "infiltrado",
+    "rabisco",
+    "cadeia",
+    "quemsou"
+   ],
+   "path": "esportes.json",
+   "count": 505,
+   "levels": [
+    165,
+    234,
+    106
+   ],
+   "hash": "deb436dc035e3c66"
+  },
+  {
+   "id": "escola",
+   "title": "Escola e escritório",
+   "games": [
+    "megasenha",
+    "duplas",
+    "infiltrado",
+    "rabisco",
+    "cadeia",
+    "quemsou"
+   ],
+   "path": "escola.json",
+   "count": 512,
+   "levels": [
+    152,
+    181,
+    179
+   ],
+   "hash": "dea980d428133c63"
+  },
+  {
+   "id": "roupas",
+   "title": "Roupas e acessórios",
+   "games": [
+    "megasenha",
+    "duplas",
+    "infiltrado",
+    "rabisco",
+    "cadeia",
+    "quemsou"
+   ],
+   "path": "roupas.json",
+   "count": 342,
+   "levels": [
+    121,
+    146,
+    75
+   ],
+   "hash": "a11bb96e6e493c4d",
+   "note": "categoria pequena por natureza: peças e acessórios conhecidos"
+  },
+  {
+   "id": "transportes",
+   "title": "Transportes",
+   "games": [
+    "megasenha",
+    "duplas",
+    "infiltrado",
+    "rabisco",
+    "cadeia",
+    "quemsou"
+   ],
+   "path": "transportes.json",
+   "count": 335,
+   "levels": [
+    97,
+    159,
+    79
+   ],
+   "hash": "3a1f484006912250",
+   "note": "categoria pequena por natureza: veículos conhecidos"
+  },
+  {
+   "id": "musica",
+   "title": "Música e instrumentos",
+   "games": [
+    "megasenha",
+    "duplas",
+    "infiltrado",
+    "rabisco",
+    "cadeia",
+    "quemsou"
+   ],
+   "path": "musica.json",
+   "count": 447,
+   "levels": [
+    113,
+    198,
+    136
+   ],
+   "hash": "7ce27b2efe8d6001",
+   "note": "categoria pequena por natureza: instrumentos, gêneros e termos conhecidos"
+  },
+  {
+   "id": "tecnologia",
+   "title": "Tecnologia",
+   "games": [
+    "megasenha",
+    "duplas",
+    "infiltrado",
+    "rabisco",
+    "cadeia",
+    "quemsou"
+   ],
+   "path": "tecnologia.json",
+   "count": 537,
+   "levels": [
+    111,
+    197,
+    229
+   ],
+   "hash": "d82aafbd168579a4"
+  },
+  {
+   "id": "fantasia",
+   "title": "Fantasia e folclore",
+   "games": [
+    "megasenha",
+    "duplas",
+    "infiltrado",
+    "rabisco",
+    "cadeia",
+    "quemsou"
+   ],
+   "path": "fantasia.json",
+   "count": 504,
+   "levels": [
+    133,
+    178,
+    193
+   ],
+   "hash": "496d0b9b7d19dffa"
+  },
+  {
+   "id": "brasil",
+   "title": "Coisas do Brasil",
+   "games": [
+    "megasenha",
+    "duplas",
+    "infiltrado",
+    "rabisco",
+    "cadeia",
+    "quemsou"
+   ],
+   "path": "brasil.json",
+   "count": 505,
+   "levels": [
+    126,
+    222,
+    157
+   ],
+   "hash": "408f5850f73d3cc4"
+  },
+  {
+   "id": "paises",
+   "title": "Países",
+   "games": [
+    "megasenha",
+    "duplas",
+    "infiltrado",
+    "rabisco",
+    "cadeia",
+    "quemsou"
+   ],
+   "path": "paises.json",
+   "count": 212,
+   "levels": [
+    51,
+    107,
+    54
+   ],
+   "hash": "caa113f2297e428a",
+   "note": "categoria pequena por natureza: todos os países reconhecidos"
+  },
+  {
+   "id": "cidades",
+   "title": "Cidades do Brasil",
+   "games": [
+    "megasenha",
+    "duplas",
+    "infiltrado",
+    "adedanha"
+   ],
+   "path": "cidades.json",
+   "count": 898,
+   "levels": [
+    16,
+    297,
+    585
+   ],
+   "hash": "b4bbf5f09df5345f"
+  },
+  {
+   "id": "famosos",
+   "title": "Famosos",
+   "games": [
+    "quemsou",
+    "megasenha",
+    "duplas"
+   ],
+   "path": "famosos.json",
+   "count": 510,
+   "levels": [
+    120,
+    218,
+    172
+   ],
+   "hash": "798677b6f9130f1d"
+  },
+  {
+   "id": "personagens",
+   "title": "Personagens",
+   "games": [
+    "quemsou",
+    "megasenha",
+    "duplas",
+    "rabisco"
+   ],
+   "path": "personagens.json",
+   "count": 517,
+   "levels": [
+    106,
+    260,
+    151
+   ],
+   "hash": "44469f8103179eec"
+  },
+  {
+   "id": "filmes",
+   "title": "Filmes e séries",
+   "games": [
+    "quemsou",
+    "megasenha",
+    "duplas"
+   ],
+   "path": "filmes.json",
+   "count": 503,
+   "levels": [
+    94,
+    271,
+    138
+   ],
+   "hash": "07fee4463e73e3c6"
+  },
+  {
+   "id": "bomba",
+   "title": "Palavras válidas (Bomba)",
+   "games": [
+    "bomba"
+   ],
+   "path": "bomba.json",
+   "count": 5337,
+   "levels": [
+    1499,
+    2344,
+    1494
+   ],
+   "hash": "538056826aa2eacc"
+  },
+  {
+   "id": "quiz",
+   "title": "Enigmas de emoji",
+   "games": [
+    "quiz"
+   ],
+   "path": "quiz.json",
+   "count": 298,
+   "levels": [
+    0,
+    298,
+    0
+   ],
+   "hash": "ee783864ada52b17",
+   "note": "enigmas de emoji escritos à mão"
+  }
+ ],
+ "version": "5358aa945ddde681"
+}

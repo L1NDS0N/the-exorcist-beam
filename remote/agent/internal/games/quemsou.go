@@ -40,7 +40,7 @@ func qsCards(id string) []card {
 	for _, d := range qsDecks {
 		if id == "" || id == d.ID {
 			for w := range strings.SplitSeq(d.Words, ",") {
-				out = append(out, card{w, d.Name})
+				out = append(out, card{Word: w, Theme: d.Name})
 			}
 		}
 	}
@@ -51,6 +51,9 @@ type qsOptions struct {
 	Deck    string `json:"deck"`    // "" = todos
 	Seconds int    `json:"seconds"` // por vez
 	Laps    int    `json:"laps"`
+	Level   string `json:"level"` // so com Cards; "" = misto (sobe ao longo da partida)
+	// Cards: sorteio do repertorio estatico feito pelo navegador do anfitriao (#90).
+	Cards []webCard `json:"cards,omitempty"`
 }
 
 type qsCard struct {
@@ -81,6 +84,9 @@ func quemsouDef() Def {
 			}
 			o.Seconds, o.Laps = min(max(o.Seconds, 30), 180), min(max(o.Laps, 1), 5)
 			g := &quemsou{opt: o, pool: qsCards(o.Deck)}
+			if p := webPool(o.Cards, 40); p != nil {
+				g.pool = p
+			}
 			if len(g.pool) == 0 {
 				return nil, errors.New("baralho desconhecido")
 			}
@@ -115,7 +121,7 @@ func (g *quemsou) nextGuesser(r *Room) {
 }
 
 func (g *quemsou) draw(r *Room) {
-	g.card, g.answers = r.Draw(g.pool), map[string]string{}
+	g.card, g.answers = r.DrawUpTo(g.pool, rampLevel(g.opt.Level, g.lap-1, g.opt.Laps)), map[string]string{}
 }
 
 func (g *quemsou) Timeout(r *Room) {
