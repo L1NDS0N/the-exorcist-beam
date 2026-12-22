@@ -1,3 +1,4 @@
+import usersIc from '@tabler/icons/outline/users.svg?raw'
 import home from '@tabler/icons/outline/home.svg?raw'
 import cast from '@tabler/icons/outline/cast.svg?raw'
 import activity from '@tabler/icons/outline/activity.svg?raw'
@@ -64,7 +65,7 @@ import lock from '@tabler/icons/outline/lock.svg?raw'
 export const icons = {
   home, cast, activity, settings, back, mic, keyboard, volUp, volDown, mute, pause, clock: clockIc,
   up, down, left, right, power, bulbOff, close, gamepad, finger, menu, check, camera, backspace, enter, search, chat, dice, trophy, ghost, hdmi, wifi, bluetooth, apps: appsIc, sparkles,
-  play, prev, next, back10, fwd10, screenShare, upload, link, copy: copyIc, share: shareIc, stop, ship, shuffle, target, loader,
+  play, prev, next, back10, fwd10, screenShare, upload, link, copy: copyIc, share: shareIc, stop, ship, shuffle, target, loader, users: usersIc,
   user, logout, send, refresh, google, arrowLeft, plus, photo, lock,
 }
 export type IconName = keyof typeof icons
