@@ -49,6 +49,36 @@ type Values struct {
 	Server Server `json:"server"`
 	// Talk: falar no projetor ao vivo (#12). Administradores sempre podem; Users libera os demais.
 	Talk Talk `json:"talk"`
+	// Audio: perfil de som da saida do projetor; so pelo PUT /api/audio.
+	Audio Audio `json:"audio"`
+}
+
+// Audio: equalizacao global do alto-falante do projetor (efeitos na sessao 0, pelo app).
+type Audio struct {
+	Profile string    `json:"profile"` // off, voice, movie, music, night, loud, custom
+	Bands   []float64 `json:"bands"`   // Personalizado: ganho em dB por banda (AudioBands)
+	Pre     float64   `json:"pre"`     // Personalizado: pre-ganho em dB
+}
+
+// AudioBands sao as frequencias centrais (Hz) das bandas do Personalizado.
+var AudioBands = []int{60, 150, 400, 1000, 2400, 6000, 12000}
+
+// AudioProfiles sao os perfis aceitos.
+var AudioProfiles = map[string]bool{"off": true, "voice": true, "movie": true, "music": true, "night": true, "loud": true, "custom": true}
+
+// Validate corrige perfil e ganhos fora da faixa (bandas -12..12 dB, pre -6..9 dB).
+func (a *Audio) Validate() {
+	if !AudioProfiles[a.Profile] {
+		a.Profile = "off"
+	}
+	b := make([]float64, len(AudioBands))
+	for i := range b {
+		if i < len(a.Bands) {
+			b[i] = min(max(a.Bands[i], -12), 12)
+		}
+	}
+	a.Bands = b
+	a.Pre = min(max(a.Pre, -6), 9)
 }
 
 // Talk: quem pode falar no projetor pelo painel.
@@ -88,6 +118,7 @@ func Defaults() Values {
 		Thermal:   Thermal{Enabled: true, LimitC: 85, NoReplySeconds: 60, ReAlertDeltaC: 3},
 		Server:    Server{ApproveLogins: true, SelfSignup: true, Notify: Notify{Connect: true, Chat: "who", Updates: true}},
 		Telemetry: Telemetry{Seconds: 30},
+		Audio:     Audio{Profile: "off", Bands: make([]float64, len(AudioBands))},
 	}
 }
 
@@ -115,6 +146,7 @@ func (v *Values) Validate() {
 	if v.Server.HTTPS != "on" && v.Server.HTTPS != "off" {
 		v.Server.HTTPS = ""
 	}
+	v.Audio.Validate()
 }
 
 type Store struct {

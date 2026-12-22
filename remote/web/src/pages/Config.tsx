@@ -14,10 +14,11 @@ import { AssistantSettings } from '../components/AssistantSettings'
 import { PageSkeleton } from '../components/Lazy'
 import { Tabs, useTab, type TabItem } from '../components/Tabs'
 import { ShotInterval } from '../components/ShotInterval'
+import { SoundProfile } from '../components/SoundProfile'
 import { ambientOn, setAmbientOn } from '../lib/store'
 
 type Tab = 'remote' | 'projector' | 'panel' | 'network' | 'account' | 'ai'
-type ProjectorTab = 'light' | 'heat' | 'telemetry' | 'talk' | 'logs'
+type ProjectorTab = 'light' | 'heat' | 'telemetry' | 'talk' | 'sound' | 'logs'
 type AccountTab = 'me' | 'online' | 'users'
 type P = { cfg: Settings; admin: boolean; save: (v: Settings) => void }
 
@@ -54,7 +55,7 @@ export function Config() {
 }
 
 function Projector(p: P) {
-  const items = (): TabItem<ProjectorTab>[] => [['light', 'Luz'], ['heat', 'Temperatura'], ['telemetry', 'Telemetria'], ['talk', 'Falar'], ...(p.admin ? [['logs', 'Logs'] as TabItem<ProjectorTab>] : [])]
+  const items = (): TabItem<ProjectorTab>[] => [['light', 'Luz'], ['heat', 'Temperatura'], ['telemetry', 'Telemetria'], ['talk', 'Falar'], ['sound', 'Som'], ...(p.admin ? [['logs', 'Logs'] as TabItem<ProjectorTab>] : [])]
   const [tab, go] = useTab<ProjectorTab>('hy300.configProjectorTab', items)
   return (
     <>
@@ -73,6 +74,7 @@ function Projector(p: P) {
         </Match>
         <Match when={tab() === 'heat'}><Overheat {...p} /></Match>
         <Match when={tab() === 'telemetry'}><TelemetryConfig {...p} /></Match>
+        <Match when={tab() === 'sound'}><SoundProfile admin={p.admin} /></Match>
         <Match when={tab() === 'logs' && p.admin}><DevLogsCard /></Match>
         <Match when={tab() === 'talk'}>
           <section class="card">

@@ -127,6 +127,7 @@ func (s *Server) Handler() http.Handler {
 	s.wsRoutes(m)
 	s.profileRoutes(m)
 	s.screenRoutes(m)
+	s.audioRoutes(m)
 	s.gamesRoutes(m)
 	m.HandleFunc("GET /api/health", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, map[string]any{"status": "ok", "version": s.Version})
@@ -413,6 +414,7 @@ func (s *Server) putSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	old := s.Config.Get()
+	v.Audio = old.Audio   // perfil de som: so pelo PUT /api/audio (aplica no projetor)
 	v.Server = old.Server // porta, HTTPS, so-leitura e aprovacao: so pelo app do projetor
 	if v.DuckDNS.Domain != "" {
 		d, err := acmex.Normalize(v.DuckDNS.Domain)
