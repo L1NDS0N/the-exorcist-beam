@@ -6,8 +6,8 @@ SDK=${ANDROID_HOME:-$HOME/android-sdk}; BT=$SDK/build-tools/34.0.0; JAR=$SDK/pla
 x() { if [ -x "$BT/$1" ]; then echo "$BT/$1"; elif [ -f "$BT/$1.bat" ]; then echo "$BT/$1.bat"; else echo "$BT/$1.exe"; fi; }
 rm -rf build && mkdir -p build/classes build/dex
 "$(x aapt2)" compile --dir res -o build/res.zip
-"$(x aapt2)" link -o build/base.apk --manifest AndroidManifest.xml -I "$JAR" build/res.zip
-javac -encoding UTF-8 -source 8 -target 8 -Xlint:-options -cp "$JAR" -d build/classes $(find src -name '*.java')
+"$(x aapt2)" link -o build/base.apk --manifest AndroidManifest.xml -I "$JAR" --java build/gen build/res.zip
+javac -encoding UTF-8 -source 8 -target 8 -Xlint:-options -cp "$JAR" -d build/classes $(find src build/gen -name '*.java')
 "$(x d8)" --min-api 29 --output build/dex $(find build/classes -name '*.class') --lib "$JAR"
 cp build/base.apk build/unsigned.apk
 (cd build/dex && jar uMf ../unsigned.apk classes.dex)  # jar do JDK (sem depender de zip)
