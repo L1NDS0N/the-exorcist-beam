@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 	"hash/crc32"
-	"strings"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/apps"
@@ -98,7 +98,6 @@ func containsAny(s string, subs ...string) bool {
 	}
 	return false
 }
-
 
 // observedMinGap: app em tela visto pelo painel conta no maximo a cada 5 min.
 const observedMinGap = 5 * time.Minute

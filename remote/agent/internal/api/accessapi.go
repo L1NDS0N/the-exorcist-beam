@@ -5,17 +5,17 @@ import (
 	"net/http"
 	"strings"
 
-	"rsc.io/qr"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/tlsx"
+	"rsc.io/qr"
 )
 
 // Access: endereco do painel para a tela inicial do APK (issue #29). So no servidor local.
 type Access struct {
-	Link string `json:"link"`           // o que vai no QR
-	Host string `json:"host"`           // IP da rede (ou dominio)
-	Port string `json:"port"`           // porta do painel
-	Alt  string `json:"alt,omitempty"`  // endereco pelo IP quando o QR usa o dominio
-	QR   string `json:"qr"`             // linhas da matriz ("0101,1100,...")
+	Link string `json:"link"`          // o que vai no QR
+	Host string `json:"host"`          // IP da rede (ou dominio)
+	Port string `json:"port"`          // porta do painel
+	Alt  string `json:"alt,omitempty"` // endereco pelo IP quando o QR usa o dominio
+	QR   string `json:"qr"`            // linhas da matriz ("0101,1100,...")
 }
 
 func (s *Server) access(ips []net.IP) (Access, error) {
