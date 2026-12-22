@@ -31,6 +31,7 @@ import (
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/input"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/logbuf"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/mdns"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/adbwifi"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/media"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/metrics"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/mirror"
@@ -118,6 +119,19 @@ func main() {
 		_ = cfg.Update(func(v *settings.Values) { v.Server.ApproveLogins = false })
 	} else {
 		acmex.UseResolvers() // antes de qualquer acesso a internet, com HTTPS ligado ou nao
+	}
+	if !*fake && *dataDir != "" {
+		am := &adbwifi.Manager{KeyPath: file("adbwifi.key"), PhonePath: file("adbwifi-phone.json"), JarPath: file("scrcpy-server.jar"), Name: "exorcist@hy300",
+			Browse: func(ctx context.Context, svc string, d time.Duration) ([]adbwifi.Found, error) {
+				fs, err := mdns.Browse(ctx, svc, d)
+				out := make([]adbwifi.Found, len(fs))
+				for i, f := range fs {
+					out[i] = adbwifi.Found{Instance: f.Instance, Addr: f.Addr}
+				}
+				return out, err
+			}}
+		srv.AdbMirrorHooks(am) // espelho por ADB sem fio (#7)
+		srv.AdbMirror = am
 	}
 	srv.Usage = apps.NewUsage(file("apps-usage.json"))
 	if *fake {

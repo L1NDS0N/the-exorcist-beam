@@ -35,6 +35,7 @@ public class PairActivity extends Activity {
         view.rows = qr.split(",");
         view.code = i.getStringExtra("code");
         view.host = i.getStringExtra("host");
+        view.caption = i.getStringExtra("caption"); // texto proprio (QR do ADB sem fio, #7)
         view.invalidate();
         handler.removeCallbacks(closer);
         handler.postDelayed(closer, i.getIntExtra("ttl", 120) * 1000L);
@@ -44,7 +45,7 @@ public class PairActivity extends Activity {
 
     static class QrView extends View {
         String[] rows = new String[0];
-        String code = "", host = "";
+        String code = "", host = "", caption = null;
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
 
         QrView(Context c) { super(c); }
@@ -79,7 +80,7 @@ public class PairActivity extends Activity {
             p.setTypeface(Typeface.DEFAULT);
             p.setColor(Color.rgb(160, 160, 170));
             p.setTextSize(h * 0.035f);
-            c.drawText("Escaneie com o celular ou digite o código no painel  ·  " + host, w / 2f, top + side + h * 0.19f, p);
+            c.drawText(caption != null ? caption : "Escaneie com o celular ou digite o código no painel  ·  " + host, w / 2f, top + side + h * 0.19f, p);
         }
     }
 }

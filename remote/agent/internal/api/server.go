@@ -16,6 +16,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/adbwifi"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/acmex"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/apps"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/auth"
@@ -71,6 +72,7 @@ type Server struct {
 	share   shareRelay
 	talk    talkRelay
 	phone   phoneTickets
+	AdbMirror *adbwifi.Manager // espelho por ADB sem fio (#7); nil = desligado
 	Usage   *apps.Usage
 	Hub      *hub.Hub   // quem esta online e chat; nil = criado no Handler
 	WSTiming hub.Timing // sinal de vida do WebSocket; zero = padrao
@@ -161,6 +163,7 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("GET /api/share/ws", s.shareSender)
 	m.HandleFunc("GET /api/talk/ws", s.talkSender)
 	m.HandleFunc("POST /api/phone/ticket", s.phoneTicket)
+	s.adbMirrorRoutes(m)
 	m.HandleFunc("GET /api/exorcism", s.exorcismScan)
 	m.HandleFunc("POST /api/exorcism", s.exorcismApply)
 	m.HandleFunc("GET /api/assistant/tools", s.assistantTools)
