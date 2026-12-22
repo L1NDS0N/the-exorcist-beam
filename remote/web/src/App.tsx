@@ -3,6 +3,7 @@ import type { JSX } from '@solidjs/web'
 import { isTypingTarget, shortcutFor } from './lib/keymap'
 import { countdown } from './lib/format'
 import { api } from './lib/api'
+import { me } from './lib/auth'
 import { notify, online, press, scheduleRemaining, setState, startPolling, state, toast } from './lib/store'
 import { Ambient } from './components/Ambient'
 import { Icon } from './components/Icon'
@@ -22,6 +23,7 @@ const Monitor = lazy(() => import('./pages/Monitor'), { export: 'Monitor' })
 const Apps = lazy(() => import('./pages/Apps'), { export: 'Apps' })
 const Games = lazy(() => import('./pages/Games'), { export: 'Games' })
 const Config = lazy(() => import('./pages/Config'), { export: 'Config' })
+const Users = lazy(() => import('./pages/Users'), { export: 'Users' })
 /** Depois que o controle abriu, baixa as páginas principais em segundo plano (ficam no cache do SW para uso offline). */
 const preloadPages = () => {
   const go = () => [Screen, Monitor, Apps, Games, Config].forEach((c) => c.preload().catch(() => {}))
@@ -29,16 +31,20 @@ const preloadPages = () => {
   else setTimeout(go, 1500)
 }
 
-type Page = 'home' | 'mirror' | 'monitor' | 'apps' | 'games' | 'config'
+type Page = 'home' | 'mirror' | 'monitor' | 'apps' | 'games' | 'config' | 'users'
 type SheetName = 'control' | 'pad' | 'text' | 'schedule' | 'help' | 'chat' | null
-const pages: { id: Page; label: string; icon: IconName }[] = [
+const pages: { id: Page; label: string; icon: IconName; admin?: boolean }[] = [
   { id: 'home', label: 'Início', icon: 'home' },
   { id: 'mirror', label: 'Espelho', icon: 'cast' },
   { id: 'monitor', label: 'Monitor', icon: 'activity' },
   { id: 'apps', label: 'Apps', icon: 'apps' },
   { id: 'games', label: 'Jogos', icon: 'dice' },
   { id: 'config', label: 'Config', icon: 'settings' },
+  { id: 'users', label: 'Usuários', icon: 'users', admin: true },
 ]
+
+/** Menus visíveis: "Usuários" só para administradores. */
+const visiblePages = () => pages.filter((p) => !p.admin || me()?.role === 'admin')
 
 export default function App() {
   const [page, setPage] = createSignal<Page>('home')
@@ -80,6 +86,7 @@ export default function App() {
       case 'apps': return <Apps />
       case 'games': return <Games />
       case 'config': return <Config />
+      case 'users': return <Users />
       default: return <Home on={on} />
     }
   }
@@ -108,7 +115,7 @@ export default function App() {
         </header>
 
         <nav class="side" aria-label="Seções">
-          <For each={pages}>
+          <For each={visiblePages()}>
             {(p) => (
               <button data-tip={`Abrir ${p.label}`} aria-current={page() === p.id ? 'page' : undefined} onClick={() => setPage(p.id)}>
                 <Icon name={p.icon} /> {p.label}
@@ -131,7 +138,7 @@ export default function App() {
         </aside>
 
         <nav class="nav" aria-label="Seções">
-          <For each={pages}>
+          <For each={visiblePages()}>
             {(p) => (
               <button data-tip={`Abrir ${p.label}`} aria-current={page() === p.id ? 'page' : undefined} onClick={() => setPage(p.id)}>
                 <Icon name={p.icon} /><span>{p.label}</span>
