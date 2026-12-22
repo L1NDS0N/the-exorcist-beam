@@ -25,7 +25,7 @@ export function canScanQr(): boolean {
 export function scanWithApp(onText: (t: string) => void): boolean {
   const b = beamApp()
   if (!b?.scanQr) return false
-  ;(window as unknown as { onBeamQr?: (t: string) => void }).onBeamQr = onText
+  ;(globalThis as unknown as { onBeamQr?: (t: string) => void }).onBeamQr = onText
   b.scanQr()
   return true
 }
