@@ -33,6 +33,8 @@ export const gameUIs: Record<string, GameUI> = {
   royale: game(() => import('./Royale').then((m) => m.royale)),
   fantasma: game(() => import('./Fantasma').then((m) => m.fantasma)),
   mestre: game(() => import('./Mestre').then((m) => m.mestre)),
+  rabisco: game(() => import('./Rabisco').then((m) => m.rabisco)),
+  cadeia: game(() => import('./Cadeia').then((m) => m.cadeia)),
   infiltrado: game(() => import('./Infiltrado').then((m) => m.infiltrado)),
   duplas: game(() => import('./Duplas').then((m) => m.duplas)),
   detetive: game(() => import('./Detetive').then((m) => m.detetive)),

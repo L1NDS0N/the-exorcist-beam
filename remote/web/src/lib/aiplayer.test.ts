@@ -44,3 +44,11 @@ describe('IA na sala', () => {
     expect(aiKey(room())).not.toBe(aiKey(room({ aiView: { phase: 'next' } })))
   })
 })
+
+describe('dicas dos jogos de rabisco', async () => {
+  const { moveHints } = await import('./aiplayer')
+  it('a IA chuta e descreve, mas não desenha', () => {
+    expect(moveHints.rabisco).toContain('"guess"')
+    expect(moveHints.cadeia).toContain('não desenha')
+  })
+})

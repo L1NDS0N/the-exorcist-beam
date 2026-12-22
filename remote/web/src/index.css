@@ -953,6 +953,31 @@ button.oc-card:disabled { opacity: .45; }
 .ai-settings label.ai-on { flex-direction: row; align-items: center; gap: 6px; }
 .ai-key-btns { display: flex; gap: 4px; align-items: center; }
 .ai-picker { display: flex; flex-direction: column; gap: 4px; font-size: 13px; margin: 6px 0; }
+
+/* Rabisca e Chuta / Telefone Rabiscado: quadro de desenho e telão */
+.sk-board { display: flex; flex-direction: column; gap: 8px; }
+.sk-canvas { display: block; width: 100%; aspect-ratio: 1; border-radius: 12px; background: #fffdf6; box-shadow: 0 0 0 3px #000, 4px 4px 0 3px #000; }
+.sk-canvas.draw { touch-action: none; cursor: crosshair; max-width: min(100%, 70dvh); margin: 0 auto; }
+.sk-tools { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; }
+.sk-tools button { width: 40px; height: 40px; min-height: 40px; padding: 0; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; }
+.sk-color { border: 2px solid #0006; }
+.sk-color[aria-pressed="true"], .sk-width[aria-pressed="true"] { outline: 3px solid #ffd23f; outline-offset: 2px; }
+.sk-width span { display: block; border-radius: 999px; background: currentColor; }
+.sk-act { font-size: 20px; }
+.rb-mask { font-family: 'Press Start 2P', monospace; font-size: 18px; letter-spacing: .1em; text-align: center; color: #F6D58E; white-space: pre-wrap; overflow-wrap: anywhere; }
+.tv .rb-mask { font-size: 1.4em; }
+.rb-tv .rb-live { width: min(62vh, 56vw); }
+.rb-tv .rb-small { width: min(34vh, 40vw); }
+.cd-text { font-family: 'Luckiest Guy', 'Bangers', system-ui, sans-serif; font-size: 22px; line-height: 1.2; margin: 6px 0; text-align: center; overflow-wrap: anywhere; }
+.cd-sketch { max-width: 360px; margin: 8px auto; }
+.cd-tv { width: 100%; }
+.cd-chain { list-style: none; margin: 0; padding: 8px 4vw; display: flex; gap: 2vw; overflow-x: auto; width: 100%; align-items: center; scroll-snap-type: x mandatory; }
+.cd-step { flex: 0 0 auto; width: min(38vh, 30vw); scroll-snap-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; background: #000a; border-radius: 14px; padding: 10px; animation: ms-pop .6s cubic-bezier(.2, 1.6, .4, 1); }
+.cd-step.now { outline: 4px solid #ffd23f; }
+.cd-step .cd-text { font-size: 1.1em; }
+.cd-step .cd-sketch { max-width: none; margin: 0; }
+.cd-who { font-size: .6em; color: #F6D58E; }
+@media (prefers-reduced-motion: reduce) { .cd-step { animation: none; } }
 /* Noite na Vila */
 .dt-tv.dark { filter: saturate(.7) brightness(.85); }
 .dt-narra { font-size: 1.3em; font-weight: 700; margin: .3em 0; }

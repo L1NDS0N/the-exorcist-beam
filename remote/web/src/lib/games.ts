@@ -104,6 +104,8 @@ export const gameLook: Record<string, Look> = {
   royale: { emoji: '🌪️', color: '#7fd4ff', rays: ['#16456e', '#0f3352'] },
   fantasma: { emoji: '👻', color: '#c9b6ff', rays: ['#3b2a6b', '#2b1f52'] },
   mestre: { emoji: '🧙', color: '#f2c46d', rays: ['#6b3f1d', '#522f14'] },
+  rabisco: { emoji: '✏️', color: '#ffe066', rays: ['#c2255c', '#a61e4d'] },
+  cadeia: { emoji: '📞', color: '#74c0fc', rays: ['#0b7285', '#095c6b'] },
   infiltrado: { emoji: '🎭', color: '#ff6b8a', rays: ['#5a1f3a', '#43162b'] },
   duplas: { emoji: '👯', color: '#ffc94d', rays: ['#1f7a8c', '#165c6a'] },
   detetive: { emoji: '🕵️', color: '#e86a6a', rays: ['#2a2340', '#1c1730'] },
