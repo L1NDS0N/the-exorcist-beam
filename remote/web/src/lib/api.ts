@@ -54,7 +54,15 @@ export type CastState = { queue: CastItem[]; current: number; status: PlayerStat
 
 export type AppInfo = { package: string; label: string; score: number }
 
+/** Espelho por ADB sem fio (#7). */
+export type AdbMirrorStatus = { state: 'ocioso' | 'pareando' | 'conectando' | 'espelhando' | 'erro'; msg?: string; paired: boolean; phone?: string }
+
 export const api = {
+  adbMirror: () => req<AdbMirrorStatus>('GET', '/api/adbmirror'),
+  adbMirrorPair: () => req<AdbMirrorStatus>('POST', '/api/adbmirror/pair'),
+  adbMirrorStart: (quality = 'media', audio = true) => req<AdbMirrorStatus>('POST', '/api/adbmirror/start', { quality, audio }),
+  adbMirrorStop: () => req<AdbMirrorStatus>('POST', '/api/adbmirror/stop'),
+  adbMirrorForget: () => req<AdbMirrorStatus>('DELETE', '/api/adbmirror/phone'),
   phoneTicket: () => req<{ ticket: string; ttl: number }>('POST', '/api/phone/ticket'),
   assistantTools: () => req<ToolDef[]>('GET', '/api/assistant/tools'),
   assistantTool: (name: string, args: unknown) => req<ToolResult>('POST', '/api/assistant/tool', { name, args }),

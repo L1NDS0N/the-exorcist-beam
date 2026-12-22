@@ -7,6 +7,7 @@ import { CastPlayer } from '../components/CastPlayer'
 import type { IconName } from '../lib/icons'
 import { canCamera, canShare, facing, flipCamera, hasTorch, inApp, micOn, toggleMic, isAndroid, openPhoneMirror, phoneApkUrl, shareMsg, shareSource, shareState, startCamera, startShare, stopShare, toggleTorch, torchOn } from '../lib/share'
 import { AsyncButton } from '../components/AsyncButton'
+import { AdbMirrorCard } from './AdbMirrorCard'
 
 const kindIcon = (k: string): IconName => (k === 'audio' ? 'volUp' : k === 'image' ? 'camera' : k === 'web' ? 'link' : 'play')
 
@@ -139,6 +140,7 @@ export function Media() {
     <>
       <CameraCard />
       <ShareCard />
+      <AdbMirrorCard />
 
       <section class="card">
         <div class="card-head">
