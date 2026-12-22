@@ -110,6 +110,7 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("POST /api/input/key", s.key)
 	m.HandleFunc("POST /api/input/text", s.text)
 	m.HandleFunc("POST /api/input/tap", s.tap)
+	m.HandleFunc("POST /api/voice", s.voice)
 	if s.Apps != nil {
 		m.HandleFunc("GET /api/apps", s.listApps)
 		m.HandleFunc("GET /api/apps/{pkg}/icon", s.appIcon)
@@ -263,23 +264,25 @@ func (s *Server) key(w http.ResponseWriter, r *http.Request) {
 	if !readJSON(w, r, &body) {
 		return
 	}
-	if body.Key == "sleep" && s.Sleep != nil { // apagar a luz = tela preta neste projetor
-		if err := s.Sleep(r.Context()); err != nil {
-			http.Error(w, err.Error(), http.StatusBadGateway)
-		} else {
-			w.WriteHeader(http.StatusNoContent)
-		}
-		return
-	}
-	if err := s.Input.Key(r.Context(), body.Key); err != nil {
+	if err := s.press(r.Context(), body.Key); err != nil {
 		code := http.StatusInternalServerError
 		if errors.Is(err, input.ErrUnknownKey) {
 			code = http.StatusBadRequest
+		} else if body.Key == "sleep" {
+			code = http.StatusBadGateway
 		}
 		http.Error(w, err.Error(), code)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// press envia uma tecla do controle; "sleep" apaga a luz (tela preta neste projetor).
+func (s *Server) press(ctx context.Context, key string) error {
+	if key == "sleep" && s.Sleep != nil {
+		return s.Sleep(ctx)
+	}
+	return s.Input.Key(ctx, key)
 }
 
 func (s *Server) text(w http.ResponseWriter, r *http.Request) {
