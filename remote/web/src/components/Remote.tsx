@@ -4,6 +4,7 @@ import { press, notify, shortcuts } from '../lib/store'
 import { useSWR } from '../lib/swr'
 import { catalog, type ShortcutId } from '../lib/shortcuts'
 import { Icon } from './Icon'
+import { AsyncButton } from './AsyncButton'
 import { listen, listening } from '../lib/voice'
 
 /** D-pad circular do controle. */
@@ -64,22 +65,26 @@ export function MoreKeys(p: { on: Handlers }) {
 /** Atalhos de apps: mais usados primeiro (padrao quando ainda nao ha historico). Fileira rolavel ou grade (Inicio). Sem polling. */
 export function AppsRow(p: { max?: number; grid?: boolean }) {
   const max = () => p.max ?? 8
-  const apps = useSWR('apps', api.apps)
+  const apps = useSWR('apps', api.apps, { persist: true })
   const open = async (a: AppInfo) => {
     try { await api.openApp(a.package); notify(`Abrindo ${a.label}`) } catch { notify(`Não deu para abrir ${a.label}`) }
   }
   return (
     <Show when={(apps.data() ?? []).length > 0} fallback={
-      <Show when={!apps.data() && !apps.error()}>
+      <Show when={!apps.data() && apps.error()} fallback={
+        <Show when={!apps.data()}>
         <div class={p.grid ? 'apps-row grid' : 'apps-row'} aria-busy="true" aria-label="Carregando apps">
           <For each={Array.from({ length: max() })}>{() => <span class="app-tap skeleton"><span class="sk sk-ic" /><span class="sk sk-line" /></span>}</For>
         </div>
+        </Show>
+      }>
+        <p class="hint" role="status" data-testid="apps-erro">Não deu para carregar os apps · <AsyncButton class="ghost" run={() => apps.revalidate()} disabled={apps.loading()}>Tentar de novo</AsyncButton></p>
       </Show>
     }>
       <div class={p.grid ? 'apps-row grid' : 'apps-row'} role="group" aria-label="Apps">
         <For each={apps.data()!.slice(0, max())}>{(a) => (
           <button class="app-tap" onClick={() => open(a)} data-testid="app">
-            <img src={`/api/apps/${a.package}/icon`} alt="" loading="lazy" width="40" height="40" />
+            <img src={`/api/apps/${a.package}/icon`} alt="" loading="lazy" width="40" height="40" onError={(e) => { e.currentTarget.style.visibility = 'hidden' }} />
             <span>{a.label}</span>
           </button>
         )}</For>

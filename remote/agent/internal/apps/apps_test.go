@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -119,5 +120,97 @@ func TestCatalogoUsaListaAntigaSeAPKNaoResponde(t *testing.T) {
 	l, err := c.List(ctx)
 	if err != nil || len(l) != 1 || l[0].Label != "Prime Video" {
 		t.Fatal(l, err)
+	}
+}
+
+type fakeAPK struct {
+	mu      sync.Mutex
+	gen     int64
+	label   string
+	bcasts  int
+	block   chan struct{}
+	running int
+	maxRun  int
+}
+
+func (f *fakeAPK) run(_ context.Context, name string, args ...string) ([]byte, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	switch name {
+	case "am":
+		f.bcasts++
+		f.running++
+		if f.running > f.maxRun {
+			f.maxRun = f.running
+		}
+		if b := f.block; b != nil {
+			f.mu.Unlock()
+			<-b
+			f.mu.Lock()
+		}
+		f.gen = time.Now().UnixMilli() + 5000
+		f.running--
+	case "cat":
+		b, _ := json.Marshal(dump{Generated: f.gen, Apps: []App{{Package: "org.fdroid.fdroid", Label: f.label}}})
+		return b, nil
+	}
+	return nil, nil
+}
+
+func waitFor(t *testing.T, cond func() bool) {
+	t.Helper()
+	for i := 0; i < 200; i++ {
+		if cond() {
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Fatal("tempo esgotado")
+}
+
+func TestCatalogoServeVencidaNaHoraESingleFlight(t *testing.T) {
+	f := &fakeAPK{gen: 1, label: "Disco", block: make(chan struct{})}
+	c := NewCatalog(f.run, time.Now)
+	if !c.LoadCached(context.Background()) {
+		t.Fatal("deveria ler o apps.json do disco")
+	}
+	for i := 0; i < 5; i++ {
+		begin := time.Now()
+		l, err := c.List(context.Background())
+		if err != nil || len(l) != 1 || l[0].Label != "Disco" || time.Since(begin) > 100*time.Millisecond {
+			t.Fatal(l, err)
+		}
+	}
+	waitFor(t, func() bool { f.mu.Lock(); defer f.mu.Unlock(); return f.bcasts > 0 })
+	c.List(context.Background())
+	f.mu.Lock()
+	f.label = "Novo"
+	n := f.bcasts
+	f.mu.Unlock()
+	if n != 1 {
+		t.Fatal("regeneracoes:", n)
+	}
+	close(f.block)
+	waitFor(t, func() bool { l, _ := c.List(context.Background()); return l[0].Label == "Novo" })
+	if f.maxRun != 1 {
+		t.Fatal("mais de uma regeneracao ao mesmo tempo")
+	}
+}
+
+func TestCatalogoInvalidateForcaListaNova(t *testing.T) {
+	f := &fakeAPK{label: "A"}
+	c := NewCatalog(f.run, time.Now)
+	if l, _ := c.List(context.Background()); l[0].Label != "A" {
+		t.Fatal(l)
+	}
+	f.mu.Lock()
+	f.label = "B"
+	f.mu.Unlock()
+	if l, _ := c.List(context.Background()); l[0].Label != "A" {
+		t.Fatal("deveria usar o cache", l)
+	}
+	c.Invalidate()
+	if l, _ := c.List(context.Background()); l[0].Label != "B" {
+		t.Fatal("deveria regenerar apos Invalidate", l)
 	}
 }

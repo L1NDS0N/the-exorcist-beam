@@ -1,5 +1,5 @@
 // Package apps: lista de apps do projetor (com icones, via APK) e "mais usados" (issue #31).
-// Nada roda em segundo plano: a lista e montada quando o painel pede (cache de 10 min)
+// Cache stale-while-revalidate (10 min); a lista so e regenerada quando o painel pede
 // e o uso e contado nas aberturas pelo painel e quando o painel ja consulta o app em tela.
 package apps
 
@@ -134,7 +134,10 @@ func (u *Usage) Rank(list []App, now time.Time) []App {
 // Runner executa comandos no aparelho.
 type Runner func(ctx context.Context, name string, args ...string) ([]byte, error)
 
-// Catalog pede ao APK a lista de apps instalados (com nomes e icones) e guarda por 10 min.
+// Catalog pede ao APK a lista de apps instalados (com nomes e icones).
+// Stale-while-revalidate: responde sempre na hora com a ultima lista conhecida (inclusive a
+// gravada em disco antes de o agente reiniciar) e, passados 10 min, regenera em segundo plano.
+// Nunca roda mais de uma regeneracao ao mesmo tempo (single-flight).
 type Catalog struct {
 	// Out: pasta do agente onde o APK grava a lista quando roda via app_process (vazio = so broadcast).
 	Out  string
@@ -145,7 +148,14 @@ type Catalog struct {
 	at   time.Time
 	list []App
 	all  []App
+	// single-flight
+	done    chan struct{} // fechado quando a regeneracao em curso termina (nil = nenhuma)
+	lastErr error
+	invalid bool // Invalidate: a proxima consulta espera uma lista nova
+	gen     int  // conta Invalidate; regeneracao iniciada antes dela nao limpa o invalid
 }
+
+const maxAge = 10 * time.Minute
 
 func NewCatalog(run Runner, now func() time.Time) *Catalog { return &Catalog{run: run, now: now} }
 
@@ -165,57 +175,147 @@ type dump struct {
 	Apps      []App `json:"apps"`
 }
 
-// List devolve os apps instalados (sem ordenar).
-func (c *Catalog) List(ctx context.Context) ([]App, error) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if c.list != nil && c.now().Sub(c.at) < 10*time.Minute {
-		return c.list, nil
+// LoadCached le o ultimo apps.json gravado (qualquer idade) para a primeira consulta
+// apos reiniciar o agente responder na hora. A lista entra como vencida: a proxima
+// consulta a devolve e regenera em segundo plano.
+func (c *Catalog) LoadCached(ctx context.Context) bool {
+	dirs := []string{Dir}
+	if c.Out != "" && safeDir.MatchString(c.Out) {
+		dirs = []string{c.Out, Dir}
 	}
-	start := c.now().UnixMilli()
-	dir := Dir
-	// 1o: roda o codigo do APK direto (app_process, com o uid do agente). Nao depende do processo
-	// do app, que o firmware pode marcar como "bad" e entao ignorar o broadcast. So roda quando o
-	// painel pede (cache de 10 min).
-	if out, err := c.dumpDirect(ctx); err == nil && strings.Contains(string(out), "ok") {
-		dir = c.Out
-	} else if _, err := c.run(ctx, "am", "broadcast", "-f", "0x20", "-n", "io.hy300.painel/.AppsReceiver"); err != nil {
-		return c.list, err
+	for _, dir := range dirs {
+		out, err := c.run(ctx, "cat", dir+"/apps.json")
+		var d dump
+		if err != nil || json.Unmarshal(out, &d) != nil || len(d.Apps) == 0 {
+			continue
+		}
+		keep, all := split(d)
+		c.mu.Lock()
+		if c.list == nil {
+			c.list, c.all, c.dir, c.at = keep, all, dir, time.Time{}
+		}
+		c.mu.Unlock()
+		return true
 	}
-	var stale dump
-	use := func(d dump, at time.Time) []App {
-		var keep, all []App
-		for _, a := range d.Apps {
-			if ValidPackage(a.Package) {
-				all = append(all, a)
-				if !a.Hidden {
-					keep = append(keep, a)
-				}
+	return false
+}
+
+func split(d dump) (keep, all []App) {
+	for _, a := range d.Apps {
+		if ValidPackage(a.Package) {
+			all = append(all, a)
+			if !a.Hidden {
+				keep = append(keep, a)
 			}
 		}
-		c.list, c.all, c.at, c.dir = keep, all, at, dir
-		return c.list
 	}
+	if keep == nil {
+		keep = []App{}
+	}
+	return keep, all
+}
+
+// startLocked inicia a regeneracao em segundo plano (se ainda nao ha uma). Chamar com mu travado.
+func (c *Catalog) startLocked() chan struct{} {
+	if c.done != nil {
+		return c.done
+	}
+	ch := make(chan struct{})
+	c.done = ch
+	gen := c.gen
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 40*time.Second)
+		defer cancel()
+		keep, all, dir, at, err := c.fetch(ctx)
+		c.mu.Lock()
+		if keep != nil {
+			c.list, c.all, c.dir, c.at = keep, all, dir, at
+		} else if c.list != nil {
+			c.at = c.now().Add(-maxAge + time.Minute) // falhou: tenta de novo em 1 min
+		}
+		if gen == c.gen {
+			c.invalid = false
+		}
+		c.lastErr = err
+		c.done = nil
+		c.mu.Unlock()
+		close(ch)
+	}()
+	return ch
+}
+
+// List devolve os apps instalados (sem ordenar). Com lista em memoria responde na hora;
+// so espera quando nao ha nenhuma ou apos Invalidate.
+func (c *Catalog) List(ctx context.Context) ([]App, error) {
+	for i := 0; i < 3; i++ {
+		c.mu.Lock()
+		if c.list != nil && !c.invalid {
+			if c.now().Sub(c.at) >= maxAge {
+				c.startLocked()
+			}
+			l := c.list
+			c.mu.Unlock()
+			return l, nil
+		}
+		ch := c.startLocked()
+		c.mu.Unlock()
+		select {
+		case <-ch:
+		case <-ctx.Done():
+			c.mu.Lock()
+			l := c.list
+			c.mu.Unlock()
+			return l, ctx.Err()
+		}
+		c.mu.Lock()
+		l, err, inv := c.list, c.lastErr, c.invalid
+		c.mu.Unlock()
+		if l == nil {
+			return nil, err
+		}
+		if !inv {
+			return l, nil
+		}
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.list, nil
+}
+
+// fetch regenera a lista pelo APK (lento: ate ~15 s). Nao segura mu.
+func (c *Catalog) fetch(ctx context.Context) (keep, all []App, dir string, at time.Time, err error) {
+	start := c.now().UnixMilli()
+	dir = Dir
+	// 1o: roda o codigo do APK direto (app_process, com o uid do agente). Nao depende do processo
+	// do app, que o firmware pode marcar como "bad" e entao ignorar o broadcast.
+	if out, e := c.dumpDirect(ctx); e == nil && strings.Contains(string(out), "ok") {
+		dir = c.Out
+	} else if _, e := c.run(ctx, "am", "broadcast", "-f", "0x20", "-n", "io.hy300.painel/.AppsReceiver"); e != nil {
+		return nil, nil, dir, at, e
+	}
+	var stale dump
 	for i := 0; i < 75; i++ { // 1a vez desenha ~150 icones: pode levar alguns segundos
 		out, _ := c.run(ctx, "cat", dir+"/apps.json")
 		var d dump
 		if json.Unmarshal(out, &d) == nil {
 			if d.Generated >= start-2000 {
-				return use(d, c.now()), nil
+				keep, all = split(d)
+				return keep, all, dir, c.now(), nil
 			}
 			stale = d
 		}
 		select {
 		case <-ctx.Done():
-			return c.list, ctx.Err()
+			return nil, nil, dir, at, ctx.Err()
 		case <-time.After(200 * time.Millisecond):
 		}
 	}
 	// o APK nao gerou de novo: usa a ultima lista gravada (nomes nao somem) e tenta de novo em 1 min
 	if len(stale.Apps) > 0 {
-		return use(stale, c.now().Add(-9*time.Minute)), nil
+		keep, all = split(stale)
+		return keep, all, dir, c.now().Add(-maxAge + time.Minute), nil
 	}
-	return c.list, errors.New("o app The Exorcist Beam nao respondeu (versao 0.3+ instalada?)")
+	return nil, nil, dir, at, errors.New("o app The Exorcist Beam nao respondeu (versao 0.3+ instalada?)")
 }
 
 // All: todos os instalados (abriveis ou nao), para nomes e icones na tela de gerenciar.
