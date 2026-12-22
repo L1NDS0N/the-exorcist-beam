@@ -457,6 +457,12 @@ textarea { font: inherit; color: var(--text); background: var(--surface-2); bord
 .q-item .icon-btn { width: 34px; height: 34px; background: none; }
 .share-live { display: flex; align-items: center; gap: 10px; font-size: 14px; }
 .share-live button { padding: 8px 14px; }
+/* Falar no projetor (#12): botao de segurar e indicador de nivel */
+.talk-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.talk-btn { display: inline-flex; align-items: center; gap: 8px; padding: 14px 22px; font-size: 16px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.talk-btn.on { background: #e5484d; border-color: #e5484d; color: #fff; }
+.talk-meter { flex: 1; min-width: 120px; height: 8px; border-radius: 4px; background: rgba(127,127,127,.25); overflow: hidden; }
+.talk-meter span { display: block; height: 100%; background: #46a758; transition: width 60ms linear; }
 .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); flex: none; }
 .dot.on { background: #ff4d5e; box-shadow: 0 0 0 4px #ff4d5e33; animation: pulse 1.6s infinite; }
 @keyframes pulse { 50% { box-shadow: 0 0 0 7px #ff4d5e11; } }

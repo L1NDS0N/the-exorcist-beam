@@ -37,9 +37,11 @@ var errClosed = errors.New("websocket fechado")
 type Socket struct {
 	// Max: maior mensagem aceita (0 = MaxFrame). A sinalizacao WebRTC (SDP) passa de 4 KB.
 	Max uint64
-	c  net.Conn
-	r  *bufio.Reader
-	wm sync.Mutex
+	// Binary: aceita mensagens binarias (audio do falar no projetor, #12); sem isso, so texto.
+	Binary bool
+	c      net.Conn
+	r      *bufio.Reader
+	wm     sync.Mutex
 }
 
 // Upgrade troca a requisicao HTTP por um WebSocket. Em erro, ja respondeu ao cliente.
@@ -88,7 +90,7 @@ func hasToken(header, want string) bool {
 // de vida (qualquer quadro, inclusive o pong automatico do navegador).
 func (s *Socket) Read(timeout time.Duration) ([]byte, error) {
 	var msg []byte
-	started := false
+	started, bin := false, false
 	for {
 		_ = s.c.SetReadDeadline(time.Now().Add(timeout))
 		var h [2]byte
@@ -145,11 +147,14 @@ func (s *Socket) Read(timeout time.Duration) ([]byte, error) {
 		case opClose:
 			_ = s.fail(closeNormal)
 			return nil, errClosed
-		case opText:
+		case opText, opBinary:
+			if op == opBinary && !s.Binary {
+				return nil, s.fail(closeUnsupported)
+			}
 			if started {
 				return nil, s.fail(closeProtocol)
 			}
-			started = true
+			started, bin = true, op == opBinary
 		case opCont:
 			if !started {
 				return nil, s.fail(closeProtocol)
@@ -159,7 +164,7 @@ func (s *Socket) Read(timeout time.Duration) ([]byte, error) {
 		}
 		msg = append(msg, p...)
 		if fin {
-			if !utf8.Valid(msg) {
+			if !bin && !utf8.Valid(msg) {
 				return nil, s.fail(closeBadData)
 			}
 			return msg, nil
