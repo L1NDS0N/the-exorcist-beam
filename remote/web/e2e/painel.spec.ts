@@ -263,6 +263,43 @@ test('midia: envia arquivo e link, toca no player do projetor e controla', async
   await page.evaluate(() => localStorage.removeItem('hy300.screenTab'))
 })
 
+test('player: barra na largura do card, velocidade no botao e volume extra em rampa', async ({ page }) => {
+  const status = { title: 'Férias', kind: 'video', playing: true, position: 30_000, duration: 120_000, speed: 1, boost: 0, eq: -1, presets: ['Rock', 'Jazz'] }
+  const sent: string[] = []
+  await page.route('**/api/cast', (r) => r.fulfill({ json: { queue: [], current: 0, status } }))
+  await page.route('**/api/cast/control', (r) => {
+    const { cmd, v } = r.request().postDataJSON() as { cmd: 'speed' | 'boost'; v: string }
+    sent.push(`${cmd} ${v}`)
+    if (cmd in status) status[cmd] = +v // o projetor passa a informar o valor novo
+    return r.fulfill({ status: 204 })
+  })
+  const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
+  await nav.getByRole('button', { name: 'Espelho' }).click()
+  await page.getByRole('button', { name: 'Enviar mídia' }).click()
+  const card = page.getByTestId('cast-player')
+  await expect(card).toBeVisible()
+  const box = async (l: ReturnType<Page['locator']>) => (await l.boundingBox())!
+
+  // a barra ocupa o card (descontado o respiro de 14px) e a velocidade fica na mesma linha do play
+  const seek = card.getByRole('slider', { name: 'Posição' })
+  expect((await box(seek)).width).toBeGreaterThan((await box(card)).width - 32)
+  const speed = card.getByRole('combobox', { name: 'Velocidade' })
+  const [sb, pb] = [await box(speed), await box(card.getByRole('button', { name: 'Pausar' }))]
+  expect(Math.abs(sb.y + sb.height / 2 - (pb.y + pb.height / 2))).toBeLessThan(2)
+  expect(await card.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+
+  await speed.selectOption('1.5')
+  const boost = card.getByRole('slider', { name: 'Volume extra' })
+  await boost.press('ArrowRight')
+  await expect(card.getByText('+1 dB')).toBeVisible()
+  await boost.press('End')
+  await expect(card.getByText('+12 dB')).toBeVisible()
+  await seek.press('End')
+  await expect.poll(() => sent).toEqual(['speed 1.5', 'boost 100', 'boost 1200', 'seek 120000'])
+  await expect(speed).toHaveValue('1.5') // continua depois da leitura seguinte
+  await page.evaluate(() => localStorage.removeItem('hy300.screenTab'))
+})
+
 test('compartilhar tela: abre a tela no projetor e o video chega por WebRTC', async ({ page, context, isMobile }) => {
   test.skip(!!isMobile, 'celulares nao tem getDisplayMedia')
   // no lugar da escolha de tela: um canvas animado
