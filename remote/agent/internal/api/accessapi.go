@@ -32,7 +32,7 @@ func (s *Server) access(ips []net.IP) (Access, error) {
 		ip = ips[0].String()
 	}
 	a := Access{Host: ip, Port: port, Link: scheme + net.JoinHostPort(ip, port)}
-	if s.Config != nil && s.TLS {
+	if s.Config != nil && s.TLS && !s.serverCfg().DuckDNSOff {
 		if d := strings.TrimSpace(s.Config.Get().DuckDNS.Domain); d != "" {
 			a.Alt = a.Link
 			a.Host = d + ".duckdns.org"

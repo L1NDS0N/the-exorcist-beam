@@ -162,11 +162,19 @@ func main() {
 			defer cancel()
 			_, _ = runner.Run(ctx, "am", "start-foreground-service", "-n", "io.hy300.painel/.AlertService", "--es", "id", id, "--ez", "dismiss", "true")
 		}
+		srv.Toast = func(title, msg string) {
+			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			defer cancel()
+			id := fmt.Sprintf("note%d", time.Now().UnixNano())
+			_ = showAlert(ctx, srv, runner.Run, guard.Alert{ID: id, Title: title, Message: msg, Buttons: []string{"OK"}, TTL: 8, NoFocus: true}, "")
+		}
 		if googleID != "" && googleSecret != "" {
 			srv.Google = gauth.New(googleID, googleSecret)
 		}
 		if bin, err := os.Executable(); err == nil {
 			srv.Update = &update.Updater{API: "https://api.github.com/repos/L1NDS0N/the-exorcist-beam", HTTP: &http.Client{}, Bin: bin}
+			go srv.WatchUpdates(context.Background())
+			go srv.WatchWiFi(context.Background())
 		}
 	}
 	srv.TmpDir = "/data/local/tmp"
@@ -239,7 +247,7 @@ func main() {
 			return ""
 		}
 		srv.Cert = cm
-		if d := cfg.Get().DuckDNS; !*fake {
+		if d := cfg.Get().DuckDNS; !*fake && !cfg.Get().Server.DuckDNSOff {
 			cm.Kick(d.Domain, d.Token, false)
 		}
 		self := cert
