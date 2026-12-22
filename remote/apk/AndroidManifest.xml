@@ -7,6 +7,8 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!-- Avisos sobrepostos ao app em uso (o agente libera via appops como root) -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <queries>
         <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>
         <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LEANBACK_LAUNCHER" /></intent>
@@ -20,6 +22,8 @@
         <activity android:name=".AlertActivity" android:exported="true" android:permission="android.permission.DUMP"
             android:launchMode="singleTask" android:excludeFromRecents="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar.Fullscreen" />
+        <!-- Aviso sobreposto (sem trocar de activity: o firmware mata o app da frente). Protegido por DUMP. -->
+        <service android:name=".AlertService" android:exported="true" android:permission="android.permission.DUMP" />
         <!-- Sobe o agente quando o projetor liga (e quando o APK e atualizado) -->
         <receiver android:name=".BootReceiver" android:exported="true">
             <intent-filter>

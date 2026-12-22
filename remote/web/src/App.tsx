@@ -1,4 +1,4 @@
-import { For, Show, createSignal, onCleanup, onSettled } from 'solid-js'
+import { For, Show, createSignal, lazy, onCleanup, onSettled } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { isTypingTarget, shortcutFor } from './lib/keymap'
 import { countdown } from './lib/format'
@@ -13,12 +13,21 @@ import { ControlSheet, HelpSheet, ScheduleSheet, TextSheet } from './components/
 import { ChatSheet, OnlineButton } from './components/Chat'
 import { startLive } from './lib/live'
 import { Home } from './pages/Home'
-import { Screen } from './pages/Screen'
-import { Monitor } from './pages/Monitor'
-import { Apps } from './pages/Apps'
-import { Config } from './pages/Config'
-import { Games } from './pages/Games'
+import { Chunk } from './components/Lazy'
 import type { IconName } from './lib/icons'
+
+// Páginas sob demanda: o controle (Home) abre sem esperar o resto.
+const Screen = lazy(() => import('./pages/Screen'), { export: 'Screen' })
+const Monitor = lazy(() => import('./pages/Monitor'), { export: 'Monitor' })
+const Apps = lazy(() => import('./pages/Apps'), { export: 'Apps' })
+const Games = lazy(() => import('./pages/Games'), { export: 'Games' })
+const Config = lazy(() => import('./pages/Config'), { export: 'Config' })
+/** Depois que o controle abriu, baixa as páginas principais em segundo plano (ficam no cache do SW para uso offline). */
+const preloadPages = () => {
+  const go = () => [Screen, Monitor, Apps, Games, Config].forEach((c) => c.preload().catch(() => {}))
+  if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 4000 })
+  else setTimeout(go, 1500)
+}
 
 type Page = 'home' | 'mirror' | 'monitor' | 'apps' | 'games' | 'config'
 type SheetName = 'control' | 'pad' | 'text' | 'schedule' | 'help' | 'chat' | null
@@ -52,6 +61,7 @@ export default function App() {
   }
   onSettled(() => {
     window.addEventListener('keydown', onKey)
+    preloadPages()
   })
   const stop = startPolling()
   const stopLive = startLive()
@@ -108,7 +118,7 @@ export default function App() {
           <button data-tip="Programar uma ação (apagar a luz, pausar, desligar)" onClick={() => setSheet('schedule')}><Icon name="clock" /> Programar</button>
         </nav>
 
-        <main class="main">{view()}</main>
+        <main class="main"><Chunk on={page()}>{view()}</Chunk></main>
 
         <aside class="aside" aria-label="Controle">
           <Tiles />

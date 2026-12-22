@@ -35,21 +35,21 @@ type Deps struct {
 	Now      func() time.Time
 	Settings func() settings.Values
 	SetDND   func()
-	TempC    func() (float64, bool)                          // maior temperatura
+	TempC    func() (float64, bool) // maior temperatura
 	Power    func(ctx context.Context) (awake bool, idle time.Duration, err error)
-	Playing  func(ctx context.Context) bool                  // video/audio tocando
-	Panel    func() time.Time                                // ultimo acesso ao painel web
+	Playing  func(ctx context.Context) bool // video/audio tocando
+	Panel    func() time.Time               // ultimo acesso ao painel web
 	Show     func(ctx context.Context, a Alert) error
 	Poll     func(ctx context.Context, id string) (Result, bool)
-	Sleep    func(ctx context.Context) error                 // apagar a luz
+	Sleep    func(ctx context.Context) error // apagar a luz
 	Log      func(format string, a ...any)
 }
 
 type pending struct {
-	alert  Alert
-	kind   string // "thermal" | "idle"
-	shown  time.Time
-	tempC  float64
+	alert Alert
+	kind  string // "thermal" | "idle"
+	shown time.Time
+	tempC float64
 }
 
 type Guard struct {
@@ -58,6 +58,7 @@ type Guard struct {
 	seq       int
 	lastTempC float64   // temperatura do ultimo aviso termico (0 = fora do episodio)
 	lastAlert time.Time // hora do ultimo aviso termico
+	lastPlay  time.Time // ultima vez em que algo estava tocando
 }
 
 func New(d Deps) *Guard {
@@ -150,10 +151,17 @@ func (g *Guard) idle(ctx context.Context, s settings.Idle, now time.Time, idle t
 			idle = now.Sub(p)
 		}
 	}
-	if idle < limit {
-		return
+	if s.KeepIfPlaying {
+		// Olha a midia ja na segunda metade da janela: assim lembramos que algo tocou mesmo
+		// se, na hora de avisar, o app estiver carregando ou entre um episodio e outro.
+		if idle >= limit/2 && g.d.Playing(ctx) {
+			g.lastPlay = now
+		}
+		if !g.lastPlay.IsZero() && now.Sub(g.lastPlay) < limit {
+			return
+		}
 	}
-	if s.KeepIfPlaying && g.d.Playing(ctx) {
+	if idle < limit {
 		return
 	}
 	g.show(ctx, "idle", Alert{

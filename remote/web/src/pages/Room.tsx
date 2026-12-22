@@ -1,5 +1,6 @@
 import { For, Match, Show, Switch, createSignal } from 'solid-js'
 import { gameUIs } from '../games'
+import { Chunk } from '../components/Lazy'
 import { me } from '../lib/auth'
 import { cleanCode, gamesApi, names, type GameDef } from '../lib/games'
 import { useRoom, type RoomLink } from '../lib/room'
@@ -78,7 +79,7 @@ function Table(p: { code: string }) {
             <Switch>
               <Match when={s().phase === 'lobby'}><Lobby link={link} /></Match>
               <Match when={s().phase === 'playing'}>
-                <Show when={ui()} keyed>{(u) => <u.Phone room={s()} link={link} />}</Show>
+                <Chunk><Show when={ui()} keyed>{(u) => <u.Phone room={s()} link={link} />}</Show></Chunk>
               </Match>
               <Match when={s().phase === 'over'}><Over link={link} /></Match>
             </Switch>
@@ -135,7 +136,7 @@ function GamePicker(p: { link: RoomLink }) {
           <button data-tip={g.about ?? g.name} class={`opt ${open() === g.id ? 'on' : ''}`} disabled={s().players.length < g.min} data-testid="game-item" onClick={() => pick(g)}>
             <span><b>{g.name}</b><br /><span class="g-about">{s().players.length < g.min ? `Precisa de ${g.min} jogadores` : g.about}</span></span>
           </button>
-          <Show when={open() === g.id && gameUIs[g.id].Options} keyed>{(Options) => <Options start={(o) => start(g, o)} />}</Show>
+          <Show when={open() === g.id && gameUIs[g.id].Options} keyed>{(Options) => <Chunk><Options start={(o) => start(g, o)} /></Chunk>}</Show>
         </>
       )}</For>
     </section>
