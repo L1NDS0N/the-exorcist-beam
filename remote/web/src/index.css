@@ -864,3 +864,25 @@ input[type="search"]::-webkit-search-cancel-button { filter: invert(.7); }
 .g-ai-toggle { display: flex; gap: 8px; align-items: center; }
 .g-ai-moods { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
 .g-ai-moods .opt[aria-pressed="true"] { outline: 2px solid var(--accent, #b68cff); }
+/* ---- Naval battle royale, Operação Fantasma e Mestre de jogo ---- */
+.nv-c.nv-z { fill: #3a3550; }
+.ry-fleets, .fm-team { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4em; justify-content: center; font-size: .85em; }
+.ry-fleets li { padding: .2em .7em; border-radius: 999px; background: var(--surface-3); }
+.ry-fleets li.done { outline: 2px solid #7be08f; }
+.ry-fleets li.out { opacity: .55; text-decoration: line-through; }
+.fm-houses { list-style: none; margin: 8px 0; padding: 0; display: flex; gap: .5em; justify-content: center; }
+.fm-houses li { width: 2.2em; height: 2.2em; display: grid; place-items: center; border-radius: 50%; background: var(--surface-3); font-weight: 700; }
+.fm-houses li.now { outline: 3px solid var(--accent, #b68cff); }
+.fm-houses li.limpa { background: #2f7a44; }
+.fm-houses li.assombrada { background: #5a2f7a; }
+.fm-role.fantasma { border-color: #b68cff; }
+.fm-role.medium { border-color: #f2c46d; }
+.fm-pick, .mg-opts { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.fm-pick .opt[aria-pressed="true"], .mg-opts .opt[aria-pressed="true"] { outline: 2px solid var(--accent, #b68cff); }
+.fm-team li { display: flex; align-items: center; gap: .3em; }
+.mg-story p { margin: 0 0 .5em; line-height: 1.4; }
+.mg-story.tv { max-width: 32em; font-size: 1.3em; }
+.mg-story p.old { opacity: .55; font-size: .85em; }
+.mg-story p.now { animation: tv-pop .5s ease-out; }
+.mg-opts.tv { list-style: decimal inside; flex-direction: column; align-items: center; padding: 0; }
+.mg-manual textarea { width: 100%; }
