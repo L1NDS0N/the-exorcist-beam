@@ -86,11 +86,12 @@ test('monitor mostra os núcleos e ordena os apps por memória', async ({ page }
 test('envia um APKM e instala só as partes do aparelho', async ({ page }) => {
   const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
   await nav.getByRole('button', { name: 'Apps' }).click()
+  const before = (await calls(page)).length // o agente simulado e o mesmo nos dois navegadores
   // zip minimo (sem compressao) com base.apk e dois processadores
   await page.getByTestId('apk-upload').setInputFiles({ name: 'app.apkm', mimeType: 'application/octet-stream',
     buffer: storedZip(['base.apk', 'split_config.armeabi_v7a.apk', 'split_config.arm64_v8a.apk']) })
   await expect(page.getByText('app.apkm instalado ✔')).toBeVisible()
-  const c = await calls(page)
+  const c = (await calls(page)).slice(before)
   expect(c.filter((x) => x.startsWith('pm install-write'))).toHaveLength(2)
   expect(c.some((x) => x.startsWith('pm install-commit'))).toBe(true)
 })
