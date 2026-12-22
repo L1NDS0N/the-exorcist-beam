@@ -77,6 +77,7 @@ func main() {
 		srv.Capture = func(context.Context) ([]byte, error) { return device.SimScreencap(time.Now()), nil }
 		srv.Input = &input.Injector{Runner: f}
 		srv.Mirror = mirror.New(simStream)
+		srv.Logcat = simLogcat
 	} else {
 		runner = device.Local{}
 		srv.Sys, srv.Proc = os.DirFS("/sys"), os.DirFS("/proc")
@@ -89,7 +90,8 @@ func main() {
 			log.Printf("uinput indisponivel (%v); usando `input keyevent`", err)
 		}
 		srv.Input = inj
-		srv.Mirror = mirror.New(screenrecord)
+		srv.Mirror = mirror.New(streamOf("screenrecord")) // encoder H.264 por hardware
+		srv.Logcat = streamOf("logcat")
 	}
 	srv.Runner = runner
 	st, err := auth.New(file("users.json"), time.Now)
@@ -220,17 +222,19 @@ func main() {
 	log.Fatal(http.Serve(ln, srv.Handler()))
 }
 
-// screenrecord abre o encoder H.264 por hardware e devolve a saida padrao.
-func screenrecord(ctx context.Context, args ...string) (io.ReadCloser, error) {
-	cmd := exec.CommandContext(ctx, "screenrecord", args...)
-	out, err := cmd.StdoutPipe()
-	if err != nil {
-		return nil, err
+// streamOf devolve quem abre um programa e entrega a saida padrao enquanto ele roda.
+func streamOf(name string) func(context.Context, ...string) (io.ReadCloser, error) {
+	return func(ctx context.Context, args ...string) (io.ReadCloser, error) {
+		cmd := exec.CommandContext(ctx, name, args...)
+		out, err := cmd.StdoutPipe()
+		if err != nil {
+			return nil, err
+		}
+		if err := cmd.Start(); err != nil {
+			return nil, err
+		}
+		return waitCloser{out, cmd}, nil
 	}
-	if err := cmd.Start(); err != nil {
-		return nil, err
-	}
-	return waitCloser{out, cmd}, nil
 }
 
 type waitCloser struct {
@@ -259,6 +263,39 @@ func simStream(ctx context.Context, _ ...string) (io.ReadCloser, error) {
 				if _, err := pw.Write([]byte{0, 0, 0, 1, 0x65, 0x88, byte(i)}); err != nil {
 					return
 				}
+			}
+		}
+	}()
+	return pr, nil
+}
+
+// simLogcat imita o logcat no modo simulado: uma linha a cada 200 ms, de apps e niveis variados.
+func simLogcat(ctx context.Context, args ...string) (io.ReadCloser, error) {
+	const levels = "VDIWEF"
+	min := strings.Index(levels, strings.TrimPrefix(args[len(args)-1], "*:"))
+	lines := []struct {
+		pid   int
+		level byte
+		text  string
+	}{
+		{7023, 'I', "ExoPlayerImpl: Init 3f1c [AndroidXMedia3]"},
+		{9012, 'W', "MediaCodec: buffer atrasado em 42 ms"},
+		{3341, 'D', "Launcher: foco no cartao 3"},
+		{9012, 'E', "IgnitionPlayer: falha ao renovar a licenca"},
+	}
+	pr, pw := io.Pipe()
+	go func() {
+		defer pw.Close()
+		for i := 0; ; i++ {
+			if l := lines[i%len(lines)]; strings.IndexByte(levels, l.level) >= min {
+				if _, err := fmt.Fprintf(pw, "%s %5d %5d %c %s\n", time.Now().Format("01-02 15:04:05.000"), l.pid, l.pid, l.level, l.text); err != nil {
+					return
+				}
+			}
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(200 * time.Millisecond):
 			}
 		}
 	}()

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/cast"
+	"io"
 	"io/fs"
 	"net/http"
 	"path"
@@ -69,6 +70,7 @@ type Server struct {
 	Web              fs.FS // painel compilado
 	Now              func() time.Time
 	Capture          func(ctx context.Context) ([]byte, error) // saida crua do screencap
+	Logcat           func(ctx context.Context, args ...string) (io.ReadCloser, error) // logcat ao vivo; nil = desligado
 	Debug            func() []string                           // so no modo simulado
 	Started          time.Time                                 // inicio do agente (tempo ligado)
 	Exit             func()                                    // desligar o agente; nil = os.Exit(0)
@@ -79,6 +81,7 @@ type Server struct {
 	// PairEvery e o intervalo minimo entre QRs na tela (anti-spam). 0 = sem limite (simulado).
 	PairEvery time.Duration
 
+	logViewers atomic.Int32 // telas de logs abertas
 	lim       limiter
 	panelSeen atomic.Int64 // unix ms do ultimo acesso autenticado ao painel
 	cpu       metrics.CPU
@@ -106,6 +109,9 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("GET /api/state", s.state)
 	m.HandleFunc("GET /api/procs", s.procs)
 	m.HandleFunc("GET /api/stats", s.stats)
+	if s.Logcat != nil {
+		m.HandleFunc("GET /api/admin/logs", s.logs)
+	}
 	m.HandleFunc("GET /api/preview", s.preview)
 	m.HandleFunc("POST /api/input/key", s.key)
 	m.HandleFunc("POST /api/input/text", s.text)
