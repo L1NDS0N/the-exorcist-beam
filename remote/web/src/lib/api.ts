@@ -43,6 +43,9 @@ export async function req<T>(method: string, url: string, body?: unknown): Promi
   return (r.status === 204 ? undefined : await r.json()) as T
 }
 
+export type { AudioProfile, AudioState } from './audio'
+import type { AudioProfile, AudioState } from './audio'
+
 export type ScreenMessage = { text: string; image?: string; sound?: string; ttl: number; big: boolean }
 
 export type CertStatus = { domain?: string; active: boolean; notAfter?: string; ip?: string; lastError?: string; busy: boolean }
@@ -66,6 +69,8 @@ export const api = {
   adbMirrorPair: () => req<AdbMirrorStatus>('POST', '/api/adbmirror/pair'),
   adbMirrorStart: (quality = 'media', audio = true) => req<AdbMirrorStatus>('POST', '/api/adbmirror/start', { quality, audio }),
   adbMirrorStop: () => req<AdbMirrorStatus>('POST', '/api/adbmirror/stop'),
+  audio: () => req<AudioState>('GET', '/api/audio'),
+  setAudio: (a: AudioProfile) => req<AudioState>('PUT', '/api/audio', a),
   adbMirrorForget: () => req<AdbMirrorStatus>('DELETE', '/api/adbmirror/phone'),
   screenMessage: (m: ScreenMessage) => req<{ id: string }>('POST', '/api/screen/message', m),
   screenMessageClose: () => req<void>('DELETE', '/api/screen/message'),

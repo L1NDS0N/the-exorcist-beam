@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="io.hy300.painel" android:versionCode="16" android:versionName="1.6">
+    package="io.hy300.painel" android:versionCode="17" android:versionName="1.7">
     <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="30" />
     <!-- Android 11: para enxergar os apps abriveis -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -69,6 +69,8 @@
         <service android:name=".MirrorService" android:exported="true" android:permission="android.permission.DUMP" />
         <!-- Falar no projetor (#12): toca a voz do painel abaixando a midia. Aberto pelo agente; protegido por DUMP. -->
         <service android:name=".TalkService" android:exported="true" android:permission="android.permission.DUMP" />
+        <!-- Perfis de som: efeitos globais (sessao 0) no alto-falante. Aberto pelo agente; com "off" solta tudo e para. -->
+        <service android:name=".EqService" android:exported="true" android:permission="android.permission.DUMP" />
         <!-- Player de midia enviada pelo painel. Mesma protecao por DUMP. -->
         <activity android:name=".PlayerActivity" android:exported="true" android:permission="android.permission.DUMP"
             android:launchMode="singleTask" android:configChanges="orientation|screenSize|keyboardHidden"

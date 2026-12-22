@@ -224,6 +224,15 @@ func main() {
 	if !*fake {
 		keepAwake()
 		go ensureBootTrigger(runner)
+		if cfg.Get().Audio.Profile != "off" {
+			// perfil de som salvo: reaplica na subida do agente (que acontece no boot); "off" nao abre nada
+			go func() {
+				time.Sleep(15 * time.Second) // deixa o sistema de audio terminar de subir
+				ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+				defer cancel()
+				_ = srv.ApplyAudio(ctx)
+			}()
+		}
 		go func() {
 			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 			defer cancel()

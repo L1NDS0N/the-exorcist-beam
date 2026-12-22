@@ -929,3 +929,10 @@ button.oc-card:disabled { opacity: .45; }
 .mg-story p.now { animation: tv-pop .5s ease-out; }
 .mg-opts.tv { list-style: decimal inside; flex-direction: column; align-items: center; padding: 0; }
 .mg-manual textarea { width: 100%; }
+
+/* Perfis de som do projetor */
+.eq-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+.eq-grid button[aria-pressed="true"] { background: var(--lilac-bg); color: var(--lilac-fg); }
+.eq-sk { height: 38px; }
+.eq-sliders { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px 16px; margin-top: 12px; }
+.eq-sliders b { font-weight: 600; float: right; }
