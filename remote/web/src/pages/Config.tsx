@@ -1,4 +1,4 @@
-import { For, Match, Show, Switch, createSignal } from 'solid-js'
+import { Match, Show, Switch, createSignal } from 'solid-js'
 import { CardHead } from '../components/CardHead'
 import { api, type Settings } from '../lib/api'
 import { me } from '../lib/auth'
@@ -12,9 +12,8 @@ import { TelemetryConfig } from '../components/TelemetryConfig'
 import { AssistantSettings } from '../components/AssistantSettings'
 import { PageSkeleton } from '../components/Lazy'
 import { Tabs, useTab, type TabItem } from '../components/Tabs'
-import { ambientOn, previewEvery, setAmbientOn, setPreviewEvery } from '../lib/store'
-
-const intervals: [number, string][] = [[0, 'Desligado'], [15, '15 s'], [30, '30 s'], [60, '1 min (padrão)'], [120, '2 min'], [300, '5 min']]
+import { ShotInterval } from '../components/ShotInterval'
+import { ambientOn, setAmbientOn } from '../lib/store'
 
 type Tab = 'remote' | 'projector' | 'panel' | 'network' | 'account' | 'ai'
 type ProjectorTab = 'light' | 'heat' | 'telemetry'
@@ -86,9 +85,7 @@ function Panel() {
         <CardHead title='Prévia da tela' info='O projetor só tira print com o painel aberto. Intervalos maiores poupam o aparelho.' />
         <label class="field">
           Tirar print a cada
-          <select aria-label="Intervalo dos prints" value={String(previewEvery())} onChange={(e) => setPreviewEvery(Number(e.currentTarget.value))}>
-            <For each={intervals}>{(i) => <option value={String(i[0])}>{i[1]}</option>}</For>
-          </select>
+          <ShotInterval />
         </label>
       </section>
       <section class="card">

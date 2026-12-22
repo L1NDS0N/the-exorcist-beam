@@ -9,12 +9,14 @@ import { Ambient } from './components/Ambient'
 import { Icon } from './components/Icon'
 import { Logo } from './components/Logo'
 import { Tiles } from './components/Tiles'
-import { RemoteBlock, type Handlers } from './components/Remote'
+import { KeyHints, RemoteBlock, type Handlers } from './components/Remote'
 import { ControlSheet, HelpSheet, ScheduleSheet, TextSheet } from './components/Sheets'
 import { ChatButton, UserMenu } from './components/Chat'
 import { startLive } from './lib/live'
 import { listen } from './lib/voice'
 import { startTelemetry } from './lib/telemetrydb'
+import { screenTab, setScreenTab } from './lib/screen'
+import { NowMini } from './components/NowPlaying'
 import { Home } from './pages/Home'
 import { Chunk } from './components/Lazy'
 import type { IconName } from './lib/icons'
@@ -51,6 +53,9 @@ const pages: { id: Page; label: string; icon: IconName; admin?: boolean }[] = [
 /** Menus visíveis: "Usuários" só para administradores. */
 const visiblePages = () => pages.filter((p) => !p.admin || me()?.role === 'admin')
 
+/** PC: o controle lateral só existe (e só pede prints) em tela larga. */
+const wideQuery = window.matchMedia('(min-width: 960px)')
+
 /** room: código da sala quando aberta em /sala/CODIGO (fica dentro do painel, na aba Jogos). */
 export default function App(p: { room?: string } = {}) {
   const [room, setRoom] = createSignal(p.room ?? '')
@@ -61,6 +66,12 @@ export default function App(p: { room?: string } = {}) {
   }
   const [sheet, setSheet] = createSignal<SheetName>(null)
   const on: Handlers = { keyboard: () => setSheet('text'), touchpad: () => setSheet('pad'), schedule: () => setSheet('schedule') }
+
+  const [wide, setWide] = createSignal(wideQuery.matches)
+  const onWide = () => setWide(wideQuery.matches)
+  const openMirror = () => { setScreenTab('mirror'); setPage('mirror') }
+  /** No "Ao vivo" a tela grande já está na frente: a miniatura some e não pede print. */
+  const onLiveTab = () => page() === 'mirror' && screenTab() === 'mirror'
 
   const onKey = (e: KeyboardEvent) => {
     if (sheet()) {
@@ -78,12 +89,13 @@ export default function App(p: { room?: string } = {}) {
   }
   onSettled(() => {
     window.addEventListener('keydown', onKey)
+    wideQuery.addEventListener('change', onWide)
     preloadPages()
   })
   const stop = startPolling()
   const stopLive = startLive()
   const stopTelemetry = me()?.role === 'admin' ? startTelemetry() : () => {}
-  onCleanup(() => { stop(); stopLive(); stopTelemetry(); window.removeEventListener('keydown', onKey) })
+  onCleanup(() => { stop(); stopLive(); stopTelemetry(); window.removeEventListener('keydown', onKey); wideQuery.removeEventListener('change', onWide) })
 
   const cancelSchedule = async () => {
     await api.cancelSchedule().catch(() => {})
@@ -101,7 +113,7 @@ export default function App(p: { room?: string } = {}) {
       case 'chats': return <Chats />
       case 'profile': return <Profile />
       case 'users': return <Users />
-      default: return <Home on={on} />
+      default: return <Home on={on} onMirror={openMirror} />
     }
   }
 
@@ -111,7 +123,7 @@ export default function App(p: { room?: string } = {}) {
       <Show when={!online()}>
         <div class="offline" role="status">Sem conexão com o projetor. Tentando de novo…</div>
       </Show>
-      <div class="app">
+      <div class={page() === 'home' ? 'app no-aside' : 'app'}>
         <header class="top">
           <h1 class="brand-head"><Logo size={28} /> The Exorcist Beam</h1>
           <div style={{ display: 'flex', gap: '8px', 'align-items': 'center' }}>
@@ -142,15 +154,14 @@ export default function App(p: { room?: string } = {}) {
 
         <main class="main"><Chunk on={page() + room()}>{view()}</Chunk></main>
 
-        <aside class="aside" aria-label="Controle">
-          <Tiles />
-          <RemoteBlock on={on} />
-          <div class="shortcuts">
-            <span><span class="kbd">←↑→↓</span> navegar</span><span><span class="kbd">Enter</span> OK</span>
-            <span><span class="kbd">Esc</span> voltar</span><span><span class="kbd">T</span> digitar</span>
-            <span><span class="kbd">?</span> todos os atalhos</span>
-          </div>
-        </aside>
+        <Show when={wide() && page() !== 'home'}>
+          <aside class="aside" aria-label="Controle">
+            <Show when={!onLiveTab()}><NowMini onOpen={openMirror} /></Show>
+            <Tiles />
+            <RemoteBlock on={on} />
+            <KeyHints />
+          </aside>
+        </Show>
 
         <nav class="nav" aria-label="Seções">
           <For each={visiblePages()}>
@@ -163,7 +174,9 @@ export default function App(p: { room?: string } = {}) {
         </nav>
       </div>
 
-      <button data-tip="Abrir controle" class="fab" aria-label="Abrir controle" onClick={() => setSheet('control')}><Icon name="gamepad" /></button>
+      <Show when={page() !== 'home'}>
+        <button data-tip="Abrir controle" class="fab" aria-label="Abrir controle" onClick={() => setSheet('control')}><Icon name="gamepad" /></button>
+      </Show>
 
       <Show when={sheet() === 'control' || sheet() === 'pad'}>
         <ControlSheet onClose={() => setSheet(null)} on={on} pad={sheet() === 'pad'} />

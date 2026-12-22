@@ -58,6 +58,7 @@ test('botões com altura de toque e nada estoura a largura da tela', async ({ pa
 
 test('botão flutuante do controle fica preso no canto direito', async ({ page, isMobile }) => {
   test.skip(!isMobile)
+  await nav(page).getByRole('button', { name: 'Monitor' }).click() // na Início o controle já está na tela
   const b = (await page.getByRole('button', { name: 'Abrir controle' }).boundingBox())!
   const vp = page.viewportSize()!
   expect(Math.round(vp.width - b.x - b.width)).toBe(16)
