@@ -8,6 +8,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/disk"
 )
 
 // maxRanked limita o arquivo: alem disso, saem os convidados que nao jogam ha mais tempo.
@@ -91,9 +93,7 @@ func (s *Scores) Add(now time.Time, res []Result) {
 		return
 	}
 	b, _ := json.MarshalIndent(scoresFile{s.list}, "", " ")
-	if os.WriteFile(s.path+".tmp", b, 0o600) == nil {
-		_ = os.Rename(s.path+".tmp", s.path)
-	}
+	_ = disk.Write(s.path, b)
 }
 
 // Top devolve os n primeiros: vitorias, depois pontos.

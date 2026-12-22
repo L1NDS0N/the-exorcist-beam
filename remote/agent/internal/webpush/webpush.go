@@ -28,6 +28,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/disk"
 )
 
 var b64 = base64.RawURLEncoding
@@ -201,7 +203,7 @@ func NewStore(path string) *Store {
 func (s *Store) save() {
 	if s.path != "" {
 		b, _ := json.Marshal(s.subs)
-		_ = os.WriteFile(s.path, b, 0o600)
+		_ = disk.Write(s.path, b)
 	}
 }
 
