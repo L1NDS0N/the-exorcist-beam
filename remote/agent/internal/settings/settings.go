@@ -4,9 +4,12 @@ package settings
 import (
 	"encoding/json"
 	"errors"
+	"log"
 	"os"
 	"strings"
 	"sync"
+
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/disk"
 )
 
 // Idle: apagar a luz quando ninguem esta usando (issue #13).
@@ -168,9 +171,13 @@ func New(path string) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
-	err = json.Unmarshal(b, &s.v) // campos ausentes ficam com o padrao
+	if err := json.Unmarshal(b, &s.v); err != nil { // campos ausentes ficam com o padrao
+		log.Printf("configuracao: %s ilegivel (%v); guardado como .corrompido, usando o padrao", path, err)
+		s.v = Defaults()
+		return s, disk.Aside(path)
+	}
 	s.v.Validate()
-	return s, err
+	return s, nil
 }
 
 func (s *Store) Get() Values { s.mu.Lock(); defer s.mu.Unlock(); return s.v }
@@ -193,7 +200,7 @@ func (s *Store) Set(v Values) error {
 	var err error
 	if s.path != "" {
 		b, _ := json.MarshalIndent(v, "", " ")
-		err = os.WriteFile(s.path, b, 0o600)
+		err = disk.Write(s.path, b)
 	}
 	s.mu.Unlock()
 	for _, f := range subs {

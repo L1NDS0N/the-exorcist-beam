@@ -214,3 +214,32 @@ func TestCatalogoInvalidateForcaListaNova(t *testing.T) {
 		t.Fatal("deveria regenerar apos Invalidate", l)
 	}
 }
+
+// Regressao: o APK grava "h":1 (numero). Com Hidden bool o Unmarshal falhava e a
+// fileira de apps do inicio sempre dava erro.
+func TestCatalogoAceitaHNumericoDoAPK(t *testing.T) {
+	js := `{"generated":1797978082978,"apps":[{"package":"io.github.aedev.flow","label":"Flow"},` +
+		`{"package":"com.android.captiveportallogin","label":"CaptivePortalLogin","h":1},` +
+		`{"package":"org.fdroid.fdroid","label":"F-Droid","h":0}]}`
+	run := func(ctx context.Context, name string, args ...string) ([]byte, error) {
+		if name == "cat" && strings.HasSuffix(args[0], "/apps.json") {
+			return []byte(js), nil
+		}
+		return nil, context.Canceled
+	}
+	c := NewCatalog(run, time.Now)
+	if !c.LoadCached(context.Background()) {
+		t.Fatal("deveria aceitar o apps.json com h numerico")
+	}
+	l, err := c.List(context.Background())
+	if err != nil || names(l) != "io.github.aedev.flow,org.fdroid.fdroid" {
+		t.Fatal(names(l), err)
+	}
+	if len(c.All(context.Background())) != 3 {
+		t.Fatal("All deveria ter os 3")
+	}
+	var f Flag
+	if json.Unmarshal([]byte(`true`), &f) != nil || !f || json.Unmarshal([]byte(`"x"`), &f) == nil {
+		t.Fatal("Flag")
+	}
+}

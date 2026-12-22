@@ -10,6 +10,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/disk"
 )
 
 const (
@@ -289,10 +291,7 @@ func (b *Buffer) Sync(on bool) error {
 		return err
 	}
 	// troca atomica: faltar luz no meio da gravacao nao corrompe o lote anterior
-	if err := os.WriteFile(b.path+".tmp", raw, 0o600); err != nil {
-		return err
-	}
-	if err := os.Rename(b.path+".tmp", b.path); err != nil {
+	if err := disk.Write(b.path, raw); err != nil {
 		return err
 	}
 	b.dirty = false

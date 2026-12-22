@@ -100,7 +100,11 @@ func (s *Server) talkSender(w http.ResponseWriter, r *http.Request) {
 		go s.openTalkService()
 	}
 	log.Printf("falar: %s abriu o microfone do painel", name)
+	allowed := s.stillAllowed(r)
 	hub.Run(sock, p, s.WSTiming, func() bool {
+		if !allowed() {
+			return false
+		}
 		x.mu.Lock()
 		defer x.mu.Unlock()
 		if x.speaker == p && s.Now().Sub(x.since) > talkMaxTurn { // passou do limite: corta

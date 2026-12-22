@@ -5,10 +5,12 @@ package api
 
 import (
 	"bufio"
+	"encoding/hex"
 	"errors"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/settings"
 	"net"
 	"net/http"
+	"net/netip"
 	"os"
 	"strconv"
 	"strings"
@@ -218,18 +220,21 @@ func qrRows(text string) (string, error) {
 	return b.String(), nil
 }
 
-// PeerUID acha o uid do dono da conexao vinda da porta remota (cliente) para a porta local
-// (servidor), lendo o formato de /proc/net/tcp e tcp6.
-func PeerUID(table string, clientPort, serverPort int) (int, bool) {
+// PeerUID acha o uid do dono da conexao aberta de client para a porta local do servidor, lendo o
+// formato de /proc/net/tcp e tcp6. Confere o endereco inteiro e so conexao estabelecida: o kernel
+// mostra uid 0 nas que estao fechando (TIME_WAIT), e outro app poderia repetir a porta a partir de
+// 127.0.0.2 para se passar pelo root.
+func PeerUID(table string, client netip.AddrPort, serverPort int) (int, bool) {
+	client = netip.AddrPortFrom(client.Addr().Unmap(), client.Port())
 	sc := bufio.NewScanner(strings.NewReader(table))
 	for sc.Scan() {
 		f := strings.Fields(sc.Text())
-		if len(f) < 8 || f[0] == "sl" {
+		if len(f) < 8 || f[3] != "01" {
 			continue
 		}
-		lp, ok1 := hexPort(f[1])
-		rp, ok2 := hexPort(f[2])
-		if ok1 && ok2 && lp == clientPort && rp == serverPort {
+		l, ok1 := procAddr(f[1])
+		r, ok2 := procAddr(f[2])
+		if ok1 && ok2 && l == client && int(r.Port()) == serverPort {
 			uid, err := strconv.Atoi(f[7])
 			return uid, err == nil
 		}
@@ -237,11 +242,17 @@ func PeerUID(table string, clientPort, serverPort int) (int, bool) {
 	return 0, false
 }
 
-func hexPort(addr string) (int, bool) {
-	i := strings.LastIndexByte(addr, ':')
-	if i < 0 {
-		return 0, false
+// procAddr le "0100007F:B4C2": palavras de 32 bits na ordem da CPU (little-endian) e a porta em hexa.
+func procAddr(s string) (netip.AddrPort, bool) {
+	h, p, _ := strings.Cut(s, ":")
+	b, err := hex.DecodeString(h)
+	port, err2 := strconv.ParseUint(p, 16, 16)
+	if err != nil || err2 != nil || len(b)%4 != 0 {
+		return netip.AddrPort{}, false
 	}
-	p, err := strconv.ParseUint(addr[i+1:], 16, 16)
-	return int(p), err == nil
+	for i := 0; i < len(b); i += 4 {
+		b[i], b[i+1], b[i+2], b[i+3] = b[i+3], b[i+2], b[i+1], b[i]
+	}
+	a, ok := netip.AddrFromSlice(b)
+	return netip.AddrPortFrom(a.Unmap(), uint16(port)), ok
 }

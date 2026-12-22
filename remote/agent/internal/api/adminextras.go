@@ -28,10 +28,15 @@ import (
 
 const guestMsg = "Modo convidado: só o controle remoto e a mídia estão liberados"
 
+// guestLimited: o modo convidado esta ligado e vale para esta pessoa. O painel esconde o que nao pode.
+func (s *Server) guestLimited(u auth.UserInfo) bool {
+	return s.serverCfg().Guest && u.Role != auth.Admin
+}
+
 // guestBlocks: no modo convidado quem nao e admin so usa o controle, a voz, abrir apps e a midia.
 // Nega por padrao, como o modo so-leitura.
 func (s *Server) guestBlocks(r *http.Request, u auth.UserInfo) bool {
-	if !s.serverCfg().Guest || u.Role == auth.Admin {
+	if !s.guestLimited(u) {
 		return false
 	}
 	p := r.URL.Path
