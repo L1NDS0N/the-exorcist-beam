@@ -604,3 +604,11 @@ input[type="search"]::-webkit-search-cancel-button { filter: invert(.7); }
 .qs-done li { display: flex; align-items: center; gap: 4px; } .qs-done li.hit { color: #9be29b; }
 .tv .qs-tally { font-size: 1.4em; gap: 1.2em; }
 .tv .qs-done { font-size: 1.2em; }
+
+/* Copiar / Compartilhar link de sala */
+.share-btns { display: flex; gap: 8px; justify-content: center; margin-top: 8px; }
+.share-btns button { min-height: 40px; padding: 0 14px; }
+.share-btns.compact button { min-width: 40px; padding: 0 10px; }
+.room-row { display: flex; gap: 8px; align-items: stretch; }
+.room-row .opt { flex: 1; min-width: 0; }
+.room-row .share-btns { margin-top: 0; }

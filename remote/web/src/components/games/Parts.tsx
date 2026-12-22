@@ -1,3 +1,4 @@
+import { ShareButtons } from '../ShareButtons'
 import { For, Show, createEffect, createSignal, onCleanup } from 'solid-js'
 import { gamesApi, places, secondsLeft, type Player, type Rank } from '../../lib/games'
 import { Avatar } from '../Avatar'
@@ -27,6 +28,7 @@ export function RoomQR(p: { code: string }) {
           <path d={path(q().rows)} fill="#000" />
         </svg>
         <figcaption>{q().link}</figcaption>
+        <ShareButtons url={q().link} title={`Sala ${p.code}`} text={`Entre na sala ${p.code} para jogar comigo:`} />
       </figure>
     )}</Show>
   )

@@ -3,6 +3,7 @@ import { CardHead } from '../components/CardHead'
 import { cleanCode, gamesApi, type Rank, type RoomInfo } from '../lib/games'
 import { notify } from '../lib/store'
 import { Icon } from '../components/Icon'
+import { ShareButtons } from '../components/ShareButtons'
 import { Ranking } from '../components/games/Parts'
 
 const enter = (code: string) => { location.href = `/sala/${code}` }
@@ -32,10 +33,13 @@ export function Games() {
         <section class="card">
           <h2>Salas abertas</h2>
           <For each={data()!.rooms}>{(r) => (
-            <button class="opt" data-tip={`Entrar na sala ${r.code}`} data-testid="room-item" onClick={() => enter(r.code)}>
-              <b>{r.code}</b>
-              <span class="hint" style={{ 'margin-left': 'auto' }}>{r.game ?? `sala de ${r.host}`} · {r.players === 1 ? '1 pessoa' : `${r.players} pessoas`}</span>
-            </button>
+            <div class="room-row">
+              <button class="opt" data-tip={`Entrar na sala ${r.code}`} data-testid="room-item" onClick={() => enter(r.code)}>
+                <b>{r.code}</b>
+                <span class="hint" style={{ 'margin-left': 'auto' }}>{r.game ?? `sala de ${r.host}`} · {r.players === 1 ? '1 pessoa' : `${r.players} pessoas`}</span>
+              </button>
+              <ShareButtons compact url={`${location.origin}/sala/${r.code}`} title={`Sala ${r.code}`} text={`Entre na sala ${r.code} para jogar comigo:`} />
+            </div>
           )}</For>
         </section>
       </Show>
