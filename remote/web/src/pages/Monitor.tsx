@@ -1,9 +1,10 @@
-import { For, Show, createSignal, onCleanup } from 'solid-js'
+import { For, Match, Show, Switch, createSignal, lazy, onCleanup } from 'solid-js'
 import { api, type Day, type Proc } from '../lib/api'
+import { me } from '../lib/auth'
+import { Chunk } from '../components/Lazy'
 import { state, statsOpen } from '../lib/store'
 import { StatsToggle } from '../components/Tiles'
 import { duration } from '../lib/format'
-import { me } from '../lib/auth'
 import { Tabs, useTab, type TabItem } from '../components/Tabs'
 import { Logs } from './Logs'
 
@@ -11,16 +12,20 @@ const Bar = (p: { pct: number; color: string }) => (
   <div class="bar"><i style={{ width: `${Math.min(100, Math.max(0, p.pct))}%`, background: p.color }} /></div>
 )
 
-type Tab = 'stats' | 'logs'
+const History = lazy(() => import('./History'), { export: 'History' })
+type Tab = 'stats' | 'history' | 'logs'
 
-/** Monitor: desempenho e, para admin, os logs do sistema. */
+/** Monitor: desempenho e, para admin, o histórico gravado (#14) e os logs do sistema. */
 export function Monitor() {
-  const items = (): TabItem<Tab>[] => (me()?.role === 'admin' ? [['stats', 'Desempenho'], ['logs', 'Logs']] : [['stats', 'Desempenho']])
+  const items = (): TabItem<Tab>[] => (me()?.role === 'admin' ? [['stats', 'Desempenho'], ['history', 'Histórico'], ['logs', 'Logs']] : [['stats', 'Desempenho']])
   const [tab, go] = useTab<Tab>('hy300.monitorTab', items)
   return (
     <>
       <Tabs label="Seção do monitor" items={items()} value={tab()} onPick={go} />
-      <Show when={tab() === 'logs'} fallback={<Performance />}><Logs /></Show>
+      <Switch fallback={<Performance />}>
+        <Match when={tab() === 'history'}><Chunk><History /></Chunk></Match>
+        <Match when={tab() === 'logs'}><Logs /></Match>
+      </Switch>
     </>
   )
 }

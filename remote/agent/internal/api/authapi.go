@@ -91,7 +91,7 @@ func (s *Server) guard(next http.Handler) http.Handler {
 			d := s.Config.Get().DuckDNS
 			s.Cert.Kick(d.Domain, d.Token, false)
 		}
-		if (strings.HasPrefix(p, "/api/users") || strings.HasPrefix(p, "/api/admin/")) && u.Role != auth.Admin {
+		if (strings.HasPrefix(p, "/api/users") || strings.HasPrefix(p, "/api/admin/") || strings.HasPrefix(p, "/api/telemetry")) && u.Role != auth.Admin {
 			http.Error(w, "só administradores", http.StatusForbidden)
 			return
 		}

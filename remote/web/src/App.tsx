@@ -14,6 +14,7 @@ import { ControlSheet, HelpSheet, ScheduleSheet, TextSheet } from './components/
 import { ChatSheet, OnlineButton } from './components/Chat'
 import { startLive } from './lib/live'
 import { listen } from './lib/voice'
+import { startTelemetry } from './lib/telemetrydb'
 import { Home } from './pages/Home'
 import { Chunk } from './components/Lazy'
 import type { IconName } from './lib/icons'
@@ -72,7 +73,8 @@ export default function App() {
   })
   const stop = startPolling()
   const stopLive = startLive()
-  onCleanup(() => { stop(); stopLive(); window.removeEventListener('keydown', onKey) })
+  const stopTelemetry = me()?.role === 'admin' ? startTelemetry() : () => {}
+  onCleanup(() => { stop(); stopLive(); stopTelemetry(); window.removeEventListener('keydown', onKey) })
 
   const cancelSchedule = async () => {
     await api.cancelSchedule().catch(() => {})

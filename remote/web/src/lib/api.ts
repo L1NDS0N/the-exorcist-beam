@@ -1,6 +1,7 @@
 import type { RemoteKey } from './keymap'
 import { refreshMe, setMe } from './auth'
 import type { ToolDef, ToolResult } from './assistant'
+import type { Sample } from './telemetry'
 
 export type Zone = { name: string; celsius: number }
 export type Day = { date: string; onSec: number; lightSec: number }
@@ -25,6 +26,7 @@ export type Settings = {
   /** So leitura: muda no app do projetor. */
   server?: { port: number; https: string; readOnly: boolean; approveLogins: boolean }
   thermal: { enabled: boolean; limitC: number; noReplySeconds: number; reAlertDeltaC: number; reAlertMinutes: number; dnd: boolean }
+  telemetry: { enabled: boolean; seconds: number; disk: boolean }
 }
 export type Proc = { pid: number; name: string; rssMB: number }
 
@@ -86,6 +88,8 @@ export const api = {
   saveSettings: (v: Settings) => req<Settings>('PUT', '/api/settings', v),
   procs: () => req<Proc[]>('GET', '/api/procs'),
   stats: (days = 7) => req<Day[]>('GET', `/api/stats?days=${days}`),
+  telemetry: (client: string, since: number) => req<{ samples: Sample[]; cursor: number }>('GET', `/api/telemetry?client=${client}&since=${since}`),
+  telemetryAck: (client: string, cursor: number) => req<void>('POST', '/api/telemetry/ack', { client, cursor }),
   key: (key: RemoteKey) => req<void>('POST', '/api/input/key', { key }),
   voice: (text: string) => req<{ done: string }>('POST', '/api/voice', { text }),
   text: (text: string) => req<void>('POST', '/api/input/text', { text }),

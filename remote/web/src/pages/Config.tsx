@@ -8,6 +8,7 @@ import { PwaConfig } from '../components/PwaConfig'
 import { SecureAddress } from '../components/SecureAddress'
 import { IdleLight, Overheat } from '../components/Protection'
 import { MyAccount, OnlineCard, UsersCard } from '../components/Account'
+import { TelemetryConfig } from '../components/TelemetryConfig'
 import { AssistantSettings } from '../components/AssistantSettings'
 import { PageSkeleton } from '../components/Lazy'
 import { Tabs, useTab, type TabItem } from '../components/Tabs'
@@ -16,7 +17,7 @@ import { ambientOn, previewEvery, setAmbientOn, setPreviewEvery } from '../lib/s
 const intervals: [number, string][] = [[0, 'Desligado'], [15, '15 s'], [30, '30 s'], [60, '1 min (padrão)'], [120, '2 min'], [300, '5 min']]
 
 type Tab = 'remote' | 'projector' | 'panel' | 'network' | 'account' | 'ai'
-type ProjectorTab = 'light' | 'heat'
+type ProjectorTab = 'light' | 'heat' | 'telemetry'
 type AccountTab = 'me' | 'online' | 'users'
 type P = { cfg: Settings; admin: boolean; save: (v: Settings) => void }
 
@@ -53,22 +54,26 @@ export function Config() {
 }
 
 function Projector(p: P) {
-  const items: TabItem<ProjectorTab>[] = [['light', 'Luz'], ['heat', 'Temperatura']]
+  const items: TabItem<ProjectorTab>[] = [['light', 'Luz'], ['heat', 'Temperatura'], ['telemetry', 'Telemetria']]
   const [tab, go] = useTab<ProjectorTab>('hy300.configProjectorTab', () => items)
   return (
     <>
       <Tabs sub label="Seção do projetor" items={items} value={tab()} onPick={go} />
-      <Show when={tab() === 'light'} fallback={<Overheat {...p} />}>
-        <IdleLight {...p} />
-        <section class="card">
-          <CardHead title='Histórico de luz' info='Ligado, o projetor confere a cada 30 s se a luz está acesa, para o gráfico de horas por dia do Monitor. Desligado, nada roda em segundo plano.' />
-          <label class="switch">
-            Histórico de luz acesa
-            <input type="checkbox" data-testid="light-history" checked={p.cfg.lightHistory} disabled={!p.admin}
-              onChange={(e) => p.save({ ...p.cfg, lightHistory: e.currentTarget.checked })} />
-          </label>
-        </section>
-      </Show>
+      <Switch>
+        <Match when={tab() === 'light'}>
+          <IdleLight {...p} />
+          <section class="card">
+            <CardHead title='Histórico de luz' info='Ligado, o projetor confere a cada 30 s se a luz está acesa, para o gráfico de horas por dia do Monitor. Desligado, nada roda em segundo plano.' />
+            <label class="switch">
+              Histórico de luz acesa
+              <input type="checkbox" data-testid="light-history" checked={p.cfg.lightHistory} disabled={!p.admin}
+                onChange={(e) => p.save({ ...p.cfg, lightHistory: e.currentTarget.checked })} />
+            </label>
+          </section>
+        </Match>
+        <Match when={tab() === 'heat'}><Overheat {...p} /></Match>
+        <Match when={tab() === 'telemetry'}><TelemetryConfig {...p} /></Match>
+      </Switch>
       <Show when={!p.admin}><p class="hint" style={{ margin: 0 }}>Só administradores alteram.</p></Show>
     </>
   )
