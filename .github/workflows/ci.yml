@@ -36,4 +36,4 @@ jobs:
       - name: Tela dos testes que falharam
         if: failure()
         working-directory: remote/web
-        run: find test-results -name error-context.md 2>/dev/null | sort | head -4 | xargs -r cat
+        run: ls -tr test-results/*/error-context.md | head -3 | xargs -r -d "\n" cat # o mais antigo costuma ser a causa dos outros
