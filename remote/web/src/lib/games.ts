@@ -99,6 +99,8 @@ export const gameLook: Record<string, Look> = {
   quemsou: { emoji: '🙈', color: '#ff8fc7', rays: ['#e0559b', '#c03f80'] },
   bomba: { emoji: '💣', color: '#ff5f5f', rays: ['#d93636', '#b02424'] },
   quiz: { emoji: '⚡', color: '#ffd23f', rays: ['#2f6fe0', '#2457b8'] },
+  memes: { emoji: '🖼️', color: '#7ee0c3', rays: ['#1f8f74', '#16705a'] },
+  oito: { emoji: '🃏', color: '#ff9f6b', rays: ['#a3332a', '#80241d'] },
   royale: { emoji: '🌪️', color: '#7fd4ff', rays: ['#16456e', '#0f3352'] },
   fantasma: { emoji: '👻', color: '#c9b6ff', rays: ['#3b2a6b', '#2b1f52'] },
   mestre: { emoji: '🧙', color: '#f2c46d', rays: ['#6b3f1d', '#522f14'] },
