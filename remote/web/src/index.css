@@ -953,3 +953,4 @@ button.oc-card:disabled { opacity: .45; }
 .ai-settings label.ai-on { flex-direction: row; align-items: center; gap: 6px; }
 .ai-key-btns { display: flex; gap: 4px; align-items: center; }
 .ai-picker { display: flex; flex-direction: column; gap: 4px; font-size: 13px; margin: 6px 0; }
+.proc-end { display: inline-flex; align-items: center; gap: 6px; }

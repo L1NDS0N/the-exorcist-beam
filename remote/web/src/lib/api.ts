@@ -30,7 +30,7 @@ export type Settings = {
   /** Falar no projetor (#12): admins sempre; users libera os demais. */
   talk?: { users: boolean }
 }
-export type Proc = { pid: number; name: string; rssMB: number }
+export type Proc = { pid: number; name: string; rssMB: number; protected?: string }
 
 /** Logs do aparelho: quanto cada grupo ocupa no /data. */
 export type DevLogs = { groups: { id: string; label: string; bytes: number }[]; total: number; dataFree: number; dataTotal: number }
@@ -110,6 +110,7 @@ export const api = {
   settings: () => req<Settings>('GET', '/api/settings'),
   saveSettings: (v: Settings) => req<Settings>('PUT', '/api/settings', v),
   procs: () => req<Proc[]>('GET', '/api/procs'),
+  killProc: (pid: number) => req<void>('POST', `/api/admin/procs/${pid}/kill`),
   stats: (days = 7) => req<Day[]>('GET', `/api/stats?days=${days}`),
   telemetry: (client: string, since: number) => req<{ samples: Sample[]; cursor: number }>('GET', `/api/telemetry?client=${client}&since=${since}`),
   telemetryAck: (client: string, cursor: number) => req<void>('POST', '/api/telemetry/ack', { client, cursor }),
