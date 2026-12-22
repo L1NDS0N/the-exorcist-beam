@@ -51,11 +51,15 @@ type Server struct {
 	Cert    *acmex.Manager
 	Google  GoogleAuth   // login com Google (fluxo de dispositivo); nil = desligado
 	Ask     Asker        // confirmacao na tela do projetor
+	Popup   PopupFunc    // mensagem na tela (#57); nil = desligado
+	popup   popupState
 	HTTP    *http.Client // saida para a internet (foto do Google)
 	gflows  googleFlows
 	appr    approvals      // logins esperando o Autorizar no projetor
 	signup  signups        // autocadastro confirmado no projetor (#69)
 	Dismiss func(id string) // fecha um aviso aberto no projetor; nil = deixa expirar
+	Toast   func(title, msg string) // aviso rapido na tela sem roubar o foco; nil = desligado
+	avail   *UpdateInfo             // versao nova achada pela verificacao automatica
 	Logs    *logbuf.Buffer // ultimas linhas do log do agente
 	Update  Updater        // atualizacao pela release do GitHub
 	Store   Store  // loja F-Droid; nil = desligada
@@ -118,6 +122,7 @@ func (s *Server) Handler() http.Handler {
 	s.webAdminRoutes(m)
 	s.wsRoutes(m)
 	s.profileRoutes(m)
+	s.screenRoutes(m)
 	s.gamesRoutes(m)
 	m.HandleFunc("GET /api/health", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, map[string]any{"status": "ok", "version": s.Version})

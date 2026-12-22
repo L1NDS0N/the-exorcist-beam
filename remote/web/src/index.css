@@ -902,6 +902,11 @@ button.oc-card:disabled { opacity: .45; }
 .oc-seats { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .oc-seats li { padding: 4px 12px; border-radius: 999px; background: var(--surface-3); }
 .oc-seats li.turn { outline: 2px solid #ff9f6b; }
+/* Mensagem na tela (#57) */
+.msg-extras { display: flex; flex-wrap: wrap; gap: 8px; }
+.msg-extras .chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 4px 2px 8px; border-radius: 999px; background: var(--surface-2, rgba(255,255,255,.06)); }
+.msg-extras .chip img { border-radius: 6px; object-fit: contain; }
+.msg-row { display: flex; flex-wrap: wrap; gap: 10px; }
 /* ---- Naval battle royale, Operação Fantasma e Mestre de jogo ---- */
 .nv-c.nv-z { fill: #3a3550; }
 .ry-fleets, .fm-team { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4em; justify-content: center; font-size: .85em; }
