@@ -32,6 +32,8 @@ export const moveHints: Record<string, string> = {
   duplas: 'Se giver é o seu id, você vê word: na fase "hint", kind "hint" com UMA palavra de dica que não contenha a palavra. Se você está em teams[team] e não é o giver, na fase "guess" kind "guess" com um chute. Nunca diga a palavra no chat.',
   detetive: 'Veja seu papel em role (nunca o revele no chat). Fase "night": se assassino, kind "kill" com o id de um vivo de alive (não comparsa, mates); se detetive, kind "inspect" com o id de outro vivo (seen guarda o que já descobriu). Fase "day": kind "vote" com o id de quem expulsar ("" = ninguém). Morto (isDead) não joga.',
   fuga: 'Grade n x n, x e y de 0 a n-1, walls são prédios. Veja role e me (sua posição). Ladrão, fase "thief": kind "move" com {"x","y"} a 1 casa (ou a própria, para ficar), longe dos cops. Polícia, fase "police": kind "move" com {"x","y"} até 2 casas, indo para perto da última posição em seen.',
+  forca: 'Fase "play". kind "letter" com data = uma letra de A a Z que não esteja em used (no competitivo, só quando turn é o seu id; no cooperativo, é um voto). Se já souber a palavra pela máscara (mask: "_" = escondida) e pelo tema, kind "solve" com a palavra inteira. Prefira vogais e letras comuns (A, E, O, S, R).',
+  bingo: 'Fase "play". Se ready for true, kind "bingo" (data nulo). Se mark for "manual", kind "mark" com data = o índice (0 a 24) de uma casa de card com out true e marked falso. Nunca grite bingo sem ready (dá castigo).',
   naval: 'Na fase "place", kind "place" com a frota: lista de {"x","y","len","v"}. Na fase "battle", kind "shoot" com {"t": id do inimigo, "x", "y"}.',
 }
 
