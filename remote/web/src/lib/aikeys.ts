@@ -105,7 +105,8 @@ export function candidates(s: AIStore, rand: () => number = Math.random): AIKey[
 export const shouldFallback = (status: number) => status === 0 || status === 401 || status === 403 || status === 404 || status === 408 || status === 429 || status >= 500
 
 export class AIHttpError extends Error {
-  constructor(public status: number, msg: string) { super(msg) }
+  status: number
+  constructor(status: number, msg: string) { super(msg); this.status = status }
 }
 
 /**

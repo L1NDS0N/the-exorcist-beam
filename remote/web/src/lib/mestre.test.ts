@@ -21,6 +21,6 @@ describe('mestre de jogo', () => {
     expect(await narrate(v, () => 'Ana', cfg, fetchFn)).toEqual({ text: 'O papagaio fala!', options: ['A', 'B'], points: { p1: 3 } })
   })
   it('sem IA configurada devolve null', async () => {
-    expect(await narrate(v, () => 'Ana', null)).toBeNull()
+    expect(await narrate(v, () => 'Ana', undefined)).toBeNull()
   })
 })
