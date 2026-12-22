@@ -144,17 +144,8 @@ const MaxAPK = 300 << 20
 // InstallFile roda pm install no arquivo e apaga em seguida.
 func InstallFile(ctx context.Context, run Runner, path string) error {
 	defer os.Remove(path)
-	out, err := run(ctx, "pm", "install", "-r", path)
-	if err != nil {
-		return err
-	}
-	if s := strings.TrimSpace(string(out)); !strings.Contains(s, "Success") {
-		if s == "" {
-			s = "falha ao instalar"
-		}
-		return errors.New(s)
-	}
-	return nil
+	_, err := pmOK(run(ctx, "pm", "install", "-r", path))
+	return err
 }
 
 // Save grava o corpo em dir (streaming, sem segurar na RAM) com limite de tamanho.
