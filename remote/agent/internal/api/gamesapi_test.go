@@ -1,7 +1,11 @@
 package api
 
 import (
+	"bufio"
+	"bytes"
+	"encoding/binary"
 	"encoding/json"
+	"fmt"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -115,5 +119,57 @@ func TestJogosProjetarSoAnfitriao(t *testing.T) {
 	}
 	if h := strings.Join(f.History(), "\n"); !strings.Contains(h, "android.intent.action.VIEW") || !strings.Contains(h, "/tv?sala=") {
 		t.Fatalf("nao abriu o telao: %s", h)
+	}
+}
+
+// O anfitriao manda o baralho inteiro no "start"; o convidado nao pode mandar mensagem desse tamanho.
+func TestAnfitriaoComecaComBaralhoGrande(t *testing.T) {
+	s, _, _ := newTest(t)
+	srv := httptest.NewServer(s.Handler())
+	defer srv.Close()
+	h := srv.Config.Handler
+	path := "/api/games/room/" + newRoom(t, h)
+	var cards []map[string]any
+	for i := range 600 {
+		cards = append(cards, map[string]any{"word": fmt.Sprintf("palavra numero %d", i), "theme": "Enigmas", "d": 2, "emoji": "🌹👸🐻", "hint": "Filme"})
+	}
+	msg, _ := json.Marshal(map[string]any{"type": "start", "game": "quiz", "options": map[string]any{"questions": 5, "seconds": 15, "cards": cards}})
+	if len(msg) < 40<<10 {
+		t.Fatalf("mensagem pequena demais para o teste: %d", len(msg))
+	}
+	rec := anon(h, "POST", path+"/join", `{"nick":"Bia"}`)
+	guest := rec.Result().Cookies()[0]
+	_, gc, gr := dialWS(t, srv, path+"/ws", "x; "+guest.Name+"="+guest.Value)
+	_, c, r := dialWS(t, srv, path+"/ws", testTok)
+	c.Write(maskedText(msg))
+	if !waitText(r, `"phase":"ready"`) {
+		t.Fatal("a partida nao comecou")
+	}
+	gc.Write(maskedText(msg))
+	if waitText(gr, "nunca chega") {
+		t.Fatal("impossivel")
+	}
+	if _, err := gr.ReadByte(); err == nil {
+		t.Fatal("convidado mandou mensagem gigante e continuou ligado")
+	}
+}
+
+// maskedText monta um quadro de texto do navegador (mascara zero).
+func maskedText(p []byte) []byte {
+	f := binary.BigEndian.AppendUint64([]byte{0x81, 0x80 | 127}, uint64(len(p)))
+	return append(append(f, 0, 0, 0, 0), p...)
+}
+
+// waitText le ate achar want; falso se a conexao cair ou o prazo do teste vencer.
+func waitText(r *bufio.Reader, want string) bool {
+	var got []byte
+	for {
+		b, err := r.ReadByte()
+		if err != nil {
+			return false
+		}
+		if got = append(got, b); b == want[len(want)-1] && bytes.HasSuffix(got, []byte(want)) {
+			return true
+		}
 	}
 }
