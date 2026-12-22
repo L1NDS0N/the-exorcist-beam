@@ -116,6 +116,10 @@ export const gameLook: Record<string, Look> = {
   bingo: { emoji: '🎱', color: '#ff7ad9', rays: ['#8a1f6b', '#6a1752'] },
   mimica: { emoji: '🤸', color: '#ff9ad5', rays: ['#e8590c', '#c2410c'] },
   grade: { emoji: '🔮', color: '#d0a8ff', rays: ['#4a2a7a', '#b8860b'] },
+  batata: { emoji: '🥔', color: '#f0b35a', rays: ['#8a4b12', '#6b390d'] },
+  costas: { emoji: '🔄', color: '#8fe3ff', rays: ['#1f6f8b', '#16546a'] },
+  stopimg: { emoji: '🔍', color: '#b4f078', rays: ['#3f7a1f', '#2f5c17'] },
+  domino: { emoji: '🀄', color: '#f5f5f5', rays: ['#3a3a52', '#2a2a3d'] },
 }
 export const lookOf = (id?: string): Look => gameLook[id ?? ''] ?? { emoji: '🎲', color: '#b68cff', rays: ['#4b2f9e', '#3a2480'] }
 

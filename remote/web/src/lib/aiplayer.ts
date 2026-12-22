@@ -39,6 +39,10 @@ export const moveHints: Record<string, string> = {
   naval: 'Na fase "place", kind "place" com a frota: lista de {"x","y","len","v"}. Na fase "battle", kind "shoot" com {"t": id do inimigo, "x", "y"}.',
   mimica: 'Você não faz mímica (sua vez é pulada) e não vê o ator: não jogue nada; no máximo torça ou comente no chat, sem tentar adivinhar a palavra.',
   grade: 'Grade 5x5 em cells (índice 0 a 24); kind: 0 lilás, 1 dourado, 2 neutra, 3 maldita, -1 = você não sabe. Seu time é team; a vez é de turn. Fase "teams": nada. Se você é mestre (master true) e masters[turn] é o seu id, na fase "clue" kind "clue" com data = {"word": UMA palavra que ligue várias palavras do seu time e que não seja nem contenha nenhuma palavra da grade, "n": quantas ela cobre (1 a 9)}, longe da maldita (kind 3) e das do outro time. Se team == turn, você não é o mestre e a fase é "guess", kind "vote" com data = índice de uma casa fechada (open false) que combine com clue.word; ou -1 para passar a vez (só depois de um acerto nesta pista). Mestre nunca revela cores no chat.',
+  batata: 'Fase "fuse": se turn é o seu id, kind "answer" com data = {"word": algo da categoria (category) que comece com letter, "known": false}. Nunca repita uma resposta de round.',
+  costas: 'Você não fica de costas nem vê a sala: não jogue nada; no máximo torça no chat, sem dizer a palavra.',
+  stopimg: 'Você não vê a foto: na fase "write", kind "answers" com data = lista com uma palavra por letra de letters (coisas comuns numa cena com o título image.title). Na fase "vote", kind "ready" (data nulo).',
+  domino: 'Fase "turn": se turn é o seu id, kind "word" com data = {"word": UMA palavra do português que comece com need (ou loose) e não esteja em chain, "known": false}.',
 }
 
 export function systemFor(mood: AIMood): string {

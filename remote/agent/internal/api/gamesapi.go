@@ -144,6 +144,7 @@ func (s *Server) roomWS(w http.ResponseWriter, r *http.Request, room *games.Room
 	if err != nil {
 		return
 	}
+	sock.Max = 64 << 10 // opcoes do jogo levam o monte de cartas do repertorio (passa de 4 KB)
 	c := hub.NewPeer()
 	if !room.Attach(p, c) {
 		sock.Close()
