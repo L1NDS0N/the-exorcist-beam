@@ -7,6 +7,7 @@ import { StatsToggle } from '../components/Tiles'
 import { duration } from '../lib/format'
 import { Tabs, useTab, type TabItem } from '../components/Tabs'
 import { Logs } from './Logs'
+import { KillButton } from '../components/KillButton'
 
 const Bar = (p: { pct: number; color: string }) => (
   <div class="bar"><i style={{ width: `${Math.min(100, Math.max(0, p.pct))}%`, background: p.color }} /></div>
@@ -82,7 +83,7 @@ function MonitorOpen() {
         <For each={procs()} fallback={<span class="muted">Carregando…</span>}>
           {(p) => (
             <>
-              <div class="kv"><span>{p.name}</span><span>{Math.round(p.rssMB)} MB</span></div>
+              <div class="kv"><span>{p.name}</span><span class="proc-end">{Math.round(p.rssMB)} MB<Show when={me()?.role === 'admin'}><KillButton proc={p} kill={api.killProc} done={load} /></Show></span></div>
               <Bar pct={(100 * p.rssMB) / maxRSS()} color="var(--lilac-bg)" />
             </>
           )}

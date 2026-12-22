@@ -974,3 +974,4 @@ button.oc-card:disabled { opacity: .45; }
 .fg-seen.caught { opacity: 1; }
 .fm-role.fg-ladrao { border-color: #ff8f5f; }
 .fm-role.fg-policia { border-color: #6fb6ff; }
+.proc-end { display: inline-flex; align-items: center; gap: 6px; }
