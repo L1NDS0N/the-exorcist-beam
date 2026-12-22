@@ -6,8 +6,14 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.Outline;
+import android.graphics.ImageDecoder;
+import android.graphics.drawable.AnimatedImageDrawable;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
+import android.media.AudioAttributes;
+import android.media.MediaPlayer;
+import android.os.Build;
 import android.os.Handler;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -22,6 +28,8 @@ import android.widget.TextView;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.nio.ByteBuffer;
+import java.nio.file.Files;
 
 /**
  * Cartao de aviso compartilhado por AlertActivity (tela propria) e AlertService (sobreposicao).
@@ -40,6 +48,9 @@ final class AlertCard {
     private TextView countdown;
     private CheckBox check;
     Button first;
+    private MediaPlayer player;
+    private boolean timed;
+    private final Runnable hush = this::stopSound;
 
     private final Runnable tick = new Runnable() {
         @Override public void run() {
@@ -85,7 +96,10 @@ final class AlertCard {
         answered = false;
         handler.removeCallbacks(tick);
         id = in.getStringExtra("id");
-        left = Math.max(5, in.getIntExtra("ttl", 60));
+        int ttl = in.getIntExtra("ttl", 60);
+        timed = ttl > 0; // 0 = fica ate OK/Voltar ou o painel fechar (#57)
+        left = Math.max(5, ttl);
+        stopSound();
 
         LinearLayout card = new LinearLayout(ctx);
         card.setOrientation(LinearLayout.VERTICAL);
@@ -118,6 +132,20 @@ final class AlertCard {
             }
         }
 
+        String anim = in.getStringExtra("anim"); // imagem/meme do painel (#57): grande, animada se for WebP/GIF
+        Drawable d = anim == null ? null : decode(anim);
+        if (d != null) {
+            ImageView iv = new ImageView(ctx);
+            iv.setImageDrawable(d);
+            iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(-1, dp(260));
+            ip.bottomMargin = dp(14);
+            card.addView(iv, ip);
+            if (Build.VERSION.SDK_INT >= 28 && d instanceof AnimatedImageDrawable) ((AnimatedImageDrawable) d).start();
+        }
+        String sound = in.getStringExtra("sound");
+        if (sound != null && sound.startsWith("https://")) playSound(sound);
+
         TextView title = new TextView(ctx);
         title.setText(in.getStringExtra("title"));
         title.setTextColor(Color.rgb(250, 238, 218));
@@ -127,7 +155,7 @@ final class AlertCard {
         TextView msg = new TextView(ctx);
         msg.setText(in.getStringExtra("msg"));
         msg.setTextColor(Color.rgb(220, 220, 226));
-        msg.setTextSize(17);
+        msg.setTextSize(in.getBooleanExtra("big", false) ? 32 : 17);
         msg.setLineSpacing(0, 1.2f);
         msg.setPadding(0, dp(12), 0, dp(12));
         card.addView(msg);
@@ -150,7 +178,7 @@ final class AlertCard {
         countdown = new TextView(ctx);
         countdown.setTextColor(Color.rgb(139, 139, 147));
         countdown.setTextSize(15);
-        countdown.setText(left + " s");
+        countdown.setText(timed ? left + " s" : "");
         row.addView(countdown, new LinearLayout.LayoutParams(0, -2, 1));
 
         String[] labels = in.getStringExtra("buttons") == null ? new String[]{"OK"} : in.getStringExtra("buttons").split("\\|");
@@ -176,7 +204,7 @@ final class AlertCard {
         FrameLayout root = new FrameLayout(ctx);
         root.setBackgroundColor(Color.argb(170, 0, 0, 0));
         root.addView(card, new FrameLayout.LayoutParams(dp(560), -2, Gravity.CENTER));
-        handler.postDelayed(tick, 1000);
+        if (timed) handler.postDelayed(tick, 1000);
         return root;
     }
 
@@ -189,10 +217,11 @@ final class AlertCard {
     private void write(int button) {
         answered = true;
         handler.removeCallbacks(tick);
+        stopSound();
         boolean checked = check != null && check.isChecked();
         try {
             File dir = ctx.getExternalFilesDir(null);
-            if (dir != null && id != null) {
+            if (dir != null && id != null && !id.startsWith("msg")) { // popup do painel (#57): ninguem le a resposta
                 File tmp = new File(dir, "alert-" + id + ".tmp");
                 FileOutputStream o = new FileOutputStream(tmp);
                 o.write(("{\"button\":" + button + ",\"checked\":" + checked + "}").getBytes("UTF-8"));
@@ -202,8 +231,40 @@ final class AlertCard {
         } catch (Exception ignored) { }
     }
 
-    void stop() { handler.removeCallbacks(tick); }
+    void stop() { handler.removeCallbacks(tick); stopSound(); }
 
     /** Fechado pelo agente: sem gravar resposta. */
     void silence() { answered = true; stop(); }
+
+    /** Le o arquivo inteiro (o agente pode sobrescrever com a proxima mensagem). */
+    private Drawable decode(String path) {
+        try {
+            byte[] b = Files.readAllBytes(new File(path).toPath());
+            if (Build.VERSION.SDK_INT >= 28) return ImageDecoder.decodeDrawable(ImageDecoder.createSource(ByteBuffer.wrap(b)));
+            Bitmap bm = BitmapFactory.decodeByteArray(b, 0, b.length);
+            return bm == null ? null : new android.graphics.drawable.BitmapDrawable(ctx.getResources(), bm);
+        } catch (Exception e) { return null; }
+    }
+
+    /** Som de meme (#57): direto da URL, volume moderado, no maximo 8 s. */
+    private void playSound(String url) {
+        try {
+            MediaPlayer p = new MediaPlayer();
+            p.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+            p.setDataSource(url);
+            p.setVolume(0.5f, 0.5f);
+            p.setOnPreparedListener(MediaPlayer::start);
+            p.setOnCompletionListener(x -> stopSound());
+            p.setOnErrorListener((x, w, e) -> { stopSound(); return true; });
+            player = p;
+            p.prepareAsync();
+            handler.postDelayed(hush, 8000);
+        } catch (Exception e) { stopSound(); }
+    }
+
+    private void stopSound() {
+        handler.removeCallbacks(hush);
+        if (player != null) { try { player.release(); } catch (RuntimeException ignored) { } player = null; }
+    }
 }

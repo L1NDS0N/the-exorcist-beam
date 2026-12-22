@@ -153,8 +153,10 @@ func main() {
 	if *fake {
 		srv.Google = fakeGoogle{}
 		srv.Ask = func(context.Context, guard.Alert, []byte) (guard.Result, error) { return guard.Result{Button: 1}, nil }
+		srv.Popup = func(_ context.Context, p api.Popup) error { log.Printf("popup simulado: %+v", p); return nil }
 	} else {
 		srv.Ask = asker(srv, runner)
+		srv.Popup = popup(srv, runner)
 		srv.Dismiss = func(id string) {
 			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 			defer cancel()
@@ -540,6 +542,18 @@ func showAlert(ctx context.Context, srv *api.Server, run func(context.Context, s
 	if a.NoFocus {
 		extras = append(extras, "--ez", "nofocus", "true")
 	}
+	if a.Anim != "" {
+		extras = append(extras, "--es", "anim", a.Anim)
+	}
+	if a.Sound != "" {
+		extras = append(extras, "--es", "sound", a.Sound)
+	}
+	if a.Big {
+		extras = append(extras, "--ez", "big", "true")
+	}
+	if a.From != "" {
+		extras = append(extras, "--es", "from", a.From)
+	}
 	_ = srv.Input.Key(ctx, "wakeup")
 	try := func(verb, comp string) error {
 		out, err := run(ctx, "am", append([]string{verb, "-n", comp}, extras...)...)
@@ -721,4 +735,51 @@ func apkOnly(r device.Runner, localAddr string) func(*http.Request) bool {
 		}
 		return apkUID.Load() > 0 && int64(uid) == apkUID.Load()
 	}
+}
+
+// popup mostra a mensagem do painel (#57) no overlay do AlertService, sem esperar resposta.
+// A imagem (Noto/memegen, ja validada) e baixada para um arquivo que o APK le; o som toca da URL.
+func popup(srv *api.Server, runner device.Runner) api.PopupFunc {
+	run := func(ctx context.Context, name string, args ...string) ([]byte, error) {
+		return runner.Run(ctx, name, args...)
+	}
+	return func(ctx context.Context, p api.Popup) error {
+		a := guard.Alert{ID: p.ID, Title: "Mensagem de " + p.From, Message: p.Text, Buttons: []string{"OK"},
+			TTL: p.TTL, Sound: p.Sound, Big: p.Big, From: p.From, NoFocus: false}
+		if p.Image != "" {
+			f := alertDir + "/popup.img" // um so: a mensagem nova substitui a anterior
+			if err := fetchSmall(ctx, srv.HTTP, p.Image, f, 4<<20); err != nil {
+				return fmt.Errorf("não deu para baixar a imagem: %w", err)
+			}
+			a.Anim = f
+		}
+		return showAlert(ctx, srv, run, a, "")
+	}
+}
+
+// fetchSmall baixa ate max bytes de u para o arquivo dst.
+func fetchSmall(ctx context.Context, c *http.Client, u, dst string, max int64) error {
+	if c == nil {
+		c = http.DefaultClient
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+	if err != nil {
+		return err
+	}
+	res, err := c.Do(req)
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		return fmt.Errorf("HTTP %d", res.StatusCode)
+	}
+	b, err := io.ReadAll(io.LimitReader(res.Body, max+1))
+	if err != nil {
+		return err
+	}
+	if int64(len(b)) > max {
+		return fmt.Errorf("imagem grande demais")
+	}
+	return os.WriteFile(dst, b, 0o644)
 }

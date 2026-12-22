@@ -870,6 +870,12 @@ input[type="search"]::-webkit-search-cancel-button { filter: invert(.7); }
 .g-ai-toggle { display: flex; gap: 8px; align-items: center; }
 .g-ai-moods { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
 .g-ai-moods .opt[aria-pressed="true"] { outline: 2px solid var(--accent, #b68cff); }
+
+/* Mensagem na tela (#57) */
+.msg-extras { display: flex; flex-wrap: wrap; gap: 8px; }
+.msg-extras .chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 4px 2px 8px; border-radius: 999px; background: var(--surface-2, rgba(255,255,255,.06)); }
+.msg-extras .chip img { border-radius: 6px; object-fit: contain; }
+.msg-row { display: flex; flex-wrap: wrap; gap: 10px; }
 /* ---- Naval battle royale, Operação Fantasma e Mestre de jogo ---- */
 .nv-c.nv-z { fill: #3a3550; }
 .ry-fleets, .fm-team { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4em; justify-content: center; font-size: .85em; }
