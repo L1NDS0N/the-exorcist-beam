@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "files": [
+    "abstratos.json",
+    "acoes.json",
+    "animais.json",
+    "casa.json",
+    "comidas.json",
+    "corpo.json",
+    "cultura.json",
+    "esportes.json",
+    "expressoes.json",
+    "lugares.json",
+    "natureza.json",
+    "objetos.json",
+    "profissoes.json",
+    "transporte.json"
+  ]
+}
