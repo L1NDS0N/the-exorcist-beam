@@ -73,17 +73,27 @@ export function startCamera() {
 export async function flipCamera() {
   if (!stream || shareSource() !== 'camera') return
   const next: Facing = facing() === 'environment' ? 'user' : 'environment'
+  // A maioria dos celulares nao abre duas cameras ao mesmo tempo: fecha a atual antes de abrir a outra.
+  const old = stream.getVideoTracks()[0]
+  old.onended = null
+  old.stop()
+  stream.removeTrack(old)
   let fresh: MediaStream
   try {
     fresh = await navigator.mediaDevices.getUserMedia({ video: cameraVideo(next), audio: false })
   } catch {
     setShareMsg('Não deu para abrir a outra câmera')
+    try { // volta para a que estava
+      fresh = await navigator.mediaDevices.getUserMedia({ video: cameraVideo(facing()), audio: false })
+    } catch { stopShare(); return }
+    const back = fresh.getVideoTracks()[0]
+    await pc?.getSenders().find((s) => s.track?.kind === 'video')?.replaceTrack(back)
+    stream.addTrack(back)
+    back.onended = () => stopShare()
     return
   }
   const track = fresh.getVideoTracks()[0]
-  const old = stream.getVideoTracks()[0]
   await pc?.getSenders().find((s) => s.track?.kind === 'video')?.replaceTrack(track)
-  stream.removeTrack(old); old.stop()
   stream.addTrack(track)
   track.onended = () => stopShare()
   setFacing(next)
