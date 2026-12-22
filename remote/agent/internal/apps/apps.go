@@ -11,6 +11,7 @@ import (
 	"os"
 	"regexp"
 	"sort"
+	"strings"
 	"sync"
 	"time"
 )
@@ -135,6 +136,9 @@ type Runner func(ctx context.Context, name string, args ...string) ([]byte, erro
 
 // Catalog pede ao APK a lista de apps instalados (com nomes e icones) e guarda por 10 min.
 type Catalog struct {
+	// Out: pasta do agente onde o APK grava a lista quando roda via app_process (vazio = so broadcast).
+	Out  string
+	dir  string // de onde veio a ultima lista (Out ou Dir)
 	run  Runner
 	now  func() time.Time
 	mu   sync.Mutex
@@ -144,6 +148,17 @@ type Catalog struct {
 }
 
 func NewCatalog(run Runner, now func() time.Time) *Catalog { return &Catalog{run: run, now: now} }
+
+// dumpDirect roda io.hy300.painel.AppsReceiver.main a partir do base.apk instalado.
+func (c *Catalog) dumpDirect(ctx context.Context) ([]byte, error) {
+	if c.Out == "" || !safeDir.MatchString(c.Out) {
+		return nil, errors.New("sem pasta")
+	}
+	return c.run(ctx, "sh", "-c", "CLASSPATH=$(pm path io.hy300.painel | head -n1 | cut -d: -f2) "+
+		"exec app_process /system/bin io.hy300.painel.AppsReceiver "+c.Out)
+}
+
+var safeDir = regexp.MustCompile(`^/[A-Za-z0-9_./-]+$`)
 
 type dump struct {
 	Generated int64 `json:"generated"` // unix ms
@@ -158,11 +173,17 @@ func (c *Catalog) List(ctx context.Context) ([]App, error) {
 		return c.list, nil
 	}
 	start := c.now().UnixMilli()
-	if _, err := c.run(ctx, "am", "broadcast", "-f", "0x20", "-n", "io.hy300.painel/.AppsReceiver"); err != nil {
+	dir := Dir
+	// 1o: roda o codigo do APK direto (app_process, com o uid do agente). Nao depende do processo
+	// do app, que o firmware pode marcar como "bad" e entao ignorar o broadcast. So roda quando o
+	// painel pede (cache de 10 min).
+	if out, err := c.dumpDirect(ctx); err == nil && strings.Contains(string(out), "ok") {
+		dir = c.Out
+	} else if _, err := c.run(ctx, "am", "broadcast", "-f", "0x20", "-n", "io.hy300.painel/.AppsReceiver"); err != nil {
 		return c.list, err
 	}
 	for i := 0; i < 75; i++ { // 1a vez desenha ~150 icones: pode levar alguns segundos
-		out, _ := c.run(ctx, "cat", Dir+"/apps.json")
+		out, _ := c.run(ctx, "cat", dir+"/apps.json")
 		var d dump
 		if json.Unmarshal(out, &d) == nil && d.Generated >= start-2000 {
 			var keep, all []App
@@ -174,7 +195,7 @@ func (c *Catalog) List(ctx context.Context) ([]App, error) {
 					}
 				}
 			}
-			c.list, c.all, c.at = keep, all, c.now()
+			c.list, c.all, c.at, c.dir = keep, all, c.now(), dir
 			return c.list, nil
 		}
 		select {
@@ -217,7 +238,13 @@ func (c *Catalog) Icon(ctx context.Context, pkg string) ([]byte, error) {
 	if !ValidPackage(pkg) {
 		return nil, errors.New("pacote invalido")
 	}
-	out, err := c.run(ctx, "cat", Dir+"/icons/"+pkg+".png")
+	c.mu.Lock()
+	dir := c.dir
+	c.mu.Unlock()
+	if dir == "" {
+		dir = Dir
+	}
+	out, err := c.run(ctx, "cat", dir+"/icons/"+pkg+".png")
 	if err != nil || len(out) < 8 || string(out[1:4]) != "PNG" {
 		return nil, errors.New("icone indisponivel")
 	}

@@ -106,6 +106,7 @@ func main() {
 		srv.Apps = apps.NewCatalog(device.SimApps, time.Now)
 	} else {
 		srv.Apps = apps.NewCatalog(func(ctx context.Context, n string, a ...string) ([]byte, error) { return runner.Run(ctx, n, a...) }, time.Now)
+		srv.Apps.Out = file("apps") // nomes e icones gerados direto do APK (app_process)
 	}
 	if st.NeedsSetup() {
 		log.Print("primeiro acesso: abra o painel e toque em Entrar com QR para criar o administrador")

@@ -1,6 +1,8 @@
 package api
 
 import (
+	"fmt"
+	"hash/crc32"
 	"strings"
 	"net/http"
 	"time"
@@ -24,8 +26,14 @@ func (s *Server) appIcon(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusNotFound)
 		return
 	}
+	etag := fmt.Sprintf(`"%08x"`, crc32.ChecksumIEEE(b))
+	w.Header().Set("ETag", etag)
+	w.Header().Set("Cache-Control", "private, max-age=604800")
+	if r.Header.Get("If-None-Match") == etag {
+		w.WriteHeader(http.StatusNotModified)
+		return
+	}
 	w.Header().Set("Content-Type", "image/png")
-	w.Header().Set("Cache-Control", "private, max-age=86400")
 	w.Write(b)
 }
 

@@ -77,3 +77,30 @@ func TestCatalogoLeDumpDoAPK(t *testing.T) {
 		t.Fatal("deveria usar o cache")
 	}
 }
+
+func TestCatalogoPrefereAppProcess(t *testing.T) {
+	var cats []string
+	broadcast := false
+	run := func(_ context.Context, name string, args ...string) ([]byte, error) {
+		switch name {
+		case "sh":
+			return []byte("ok\n"), nil
+		case "am":
+			broadcast = true
+		case "cat":
+			cats = append(cats, args[0])
+			b, _ := json.Marshal(dump{Generated: t0.UnixMilli(), Apps: []App{{Package: "org.fdroid.fdroid", Label: "F-Droid"}}})
+			return b, nil
+		}
+		return nil, nil
+	}
+	c := NewCatalog(run, func() time.Time { return t0 })
+	c.Out = "/data/local/tmp/hy300d-data/apps"
+	if l, err := c.List(context.Background()); err != nil || len(l) != 1 {
+		t.Fatal(l, err)
+	}
+	c.Icon(context.Background(), "org.fdroid.fdroid")
+	if broadcast || len(cats) != 2 || cats[0] != c.Out+"/apps.json" || cats[1] != c.Out+"/icons/org.fdroid.fdroid.png" {
+		t.Fatal(broadcast, cats)
+	}
+}
