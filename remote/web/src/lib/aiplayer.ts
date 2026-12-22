@@ -26,6 +26,8 @@ export const moveHints: Record<string, string> = {
   royale: 'Na fase "place", kind "ready" (data nulo). Na fase "battle", kind "shoot" com {"x","y"} numa casa "." do grid que não seja do seu barco (mine).',
   fantasma: 'Veja seu papel em role. Líder na fase "team": kind "team" com a lista de ids. Fase "vote": kind "vote" com true/false. Na equipe, fase "mission": kind "card" com false (limpar) ou true (assombrar, só fantasma). Fase "lamp" (líder): kind "lamp" com um id da equipe anterior. Fase "hunt" (fantasma): kind "hunt" com o id de quem acha que é o Médium. Nunca revele seu papel no chat.',
   mestre: 'Neste jogo a IA é a mestra e não faz jogadas: no máximo comente no chat.',
+  rabisco: 'Você não desenha (sua vez é pulada). Quando outra pessoa desenha, kind "guess" com data = um palpite curto em texto; você não vê o desenho, então chute palavras comuns que caibam na máscara (mask: um _ por letra) e no tema (theme), evitando os palpites errados de guesses.',
+  cadeia: 'Fase "play": se draw for false, kind "text" com data = texto curto (até 80 letras): no passo 0 uma frase divertida para desenharem; depois, uma descrição criativa do desenho em prompt (você não vê a imagem: invente algo plausível e engraçado). Se draw for true, não faça nada (a IA não desenha). Fase "show": kind "star" com data = índice (de 0) de um item de items que não seja seu.',
   naval: 'Na fase "place", kind "place" com a frota: lista de {"x","y","len","v"}. Na fase "battle", kind "shoot" com {"t": id do inimigo, "x", "y"}.',
 }
 
