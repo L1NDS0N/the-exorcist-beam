@@ -83,7 +83,9 @@ public class MirrorService extends Service {
         String a = in == null ? null : in.getAction();
         if (STOP.equals(a) || !START.equals(a)) { stopAll(); return START_NOT_STICKY; }
         Notification n = notification("Conectando ao projetor…");
-        startForeground(1, n, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
+        startForeground(1, n, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
+                | (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+                        ? android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE : 0)); // Android 11+: sem o tipo microphone o som capturado vira silencio fora do app
         cleanup();
         running = true;
         final int code = in.getIntExtra("code", 0);
