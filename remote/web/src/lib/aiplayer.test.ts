@@ -33,7 +33,7 @@ describe('IA na sala', () => {
   })
   it('sem IA configurada não faz nada; a chave muda com o que a IA vê', async () => {
     const sent: unknown[] = []
-    await aiStep(room(), (m) => sent.push(m), null)
+    await aiStep(room(), (m) => sent.push(m), undefined)
     expect(sent).toEqual([])
     expect(aiKey(room())).not.toBe(aiKey(room({ aiView: { phase: 'next' } })))
   })
