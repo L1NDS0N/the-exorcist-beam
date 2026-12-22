@@ -112,6 +112,7 @@ export const gameLook: Record<string, Look> = {
   duplas: { emoji: '👯', color: '#ffc94d', rays: ['#1f7a8c', '#165c6a'] },
   detetive: { emoji: '🕵️', color: '#e86a6a', rays: ['#2a2340', '#1c1730'] },
   fuga: { emoji: '🚓', color: '#6fb6ff', rays: ['#1f4f8f', '#163b6b'] },
+  pistas: { emoji: '🗝️', color: '#ff7a59', rays: ['#8f2d56', '#6e1f42'] },
   forca: { emoji: '🏚️', color: '#9be29b', rays: ['#2b4a3a', '#1d3528'] },
   bingo: { emoji: '🎱', color: '#ff7ad9', rays: ['#8a1f6b', '#6a1752'] },
   mimica: { emoji: '🤸', color: '#ff9ad5', rays: ['#e8590c', '#c2410c'] },
@@ -119,6 +120,8 @@ export const gameLook: Record<string, Look> = {
   termometro: { emoji: '🌡️', color: '#ff8a5b', rays: ['#1c5d99', '#b23a48'] },
   sequencia: { emoji: '🌀', color: '#51cf66', rays: ['#1b4d3e', '#6b2d5c'] },
   letra: { emoji: '🔡', color: '#ffd43b', rays: ['#3b3b98', '#2c2c7a'] },
+  mentira: { emoji: '🤥', color: '#ffb3a1', rays: ['#8f2d1f', '#6e2217'] },
+  quemfamilia: { emoji: '👪', color: '#ffd98a', rays: ['#a8562a', '#84421f'] },
 }
 export const lookOf = (id?: string): Look => gameLook[id ?? ''] ?? { emoji: '🎲', color: '#b68cff', rays: ['#4b2f9e', '#3a2480'] }
 

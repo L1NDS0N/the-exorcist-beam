@@ -30,18 +30,18 @@ type ltOptions struct {
 }
 
 type letra struct {
-	opt      ltOptions
-	phase    string // play | challenge | judge | lost
-	frag     string // so letras A-Z
-	turn     string
-	lastBy   string // quem pos a ultima letra
-	lives    map[string]int
-	who      string // desafiado
-	by       string // quem desafiou
-	word     string // palavra que o desafiado escreveu
-	loser    string
-	reason   string
-	history  []string // palavras das rodadas
+	opt     ltOptions
+	phase   string // play | challenge | judge | lost
+	frag    string // so letras A-Z
+	turn    string
+	lastBy  string // quem pos a ultima letra
+	lives   map[string]int
+	who     string // desafiado
+	by      string // quem desafiou
+	word    string // palavra que o desafiado escreveu
+	loser   string
+	reason  string
+	history []string // palavras das rodadas
 }
 
 func letraDef() Def {
