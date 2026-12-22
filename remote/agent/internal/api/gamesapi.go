@@ -124,6 +124,11 @@ func (s *Server) roomJoin(w http.ResponseWriter, r *http.Request, room *games.Ro
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// maxHostMsg: ao comecar a partida, o navegador do anfitriao manda o monte sorteado (ate maxWebCards
+// cartas, ~40 KB no repertorio atual). Com o limite comum de 4 KB o WebSocket caia e o jogo nao abria.
+// Convidado, que entra sem conta, continua no limite comum.
+const maxHostMsg = 256 << 10
+
 // roomWS liga o celular (jogador) ou, com ?tv=1, o telao.
 func (s *Server) roomWS(w http.ResponseWriter, r *http.Request, room *games.Room) {
 	var p *games.Player
@@ -143,6 +148,9 @@ func (s *Server) roomWS(w http.ResponseWriter, r *http.Request, room *games.Room
 	sock, err := hub.Upgrade(w, r)
 	if err != nil {
 		return
+	}
+	if p != nil && !p.Guest {
+		sock.Max = maxHostMsg
 	}
 	c := hub.NewPeer()
 	if !room.Attach(p, c) {
@@ -214,6 +222,10 @@ func (s *Server) roomProject(w http.ResponseWriter, r *http.Request, room *games
 	}
 	if s.readOnlyBlocks(r, u) { // as rotas da sala nao passam pelo guard
 		http.Error(w, readOnlyMsg, http.StatusForbidden)
+		return
+	}
+	if s.guestBlocks(r, u) {
+		http.Error(w, guestMsg, http.StatusForbidden)
 		return
 	}
 	if s.Runner == nil {

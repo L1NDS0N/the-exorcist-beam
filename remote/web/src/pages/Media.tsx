@@ -1,6 +1,7 @@
 import { For, Match, Show, Switch, createSignal, onCleanup, onSettled } from 'solid-js'
 import { api, type CastState, type PlayerStatus } from '../lib/api'
 import { notify } from '../lib/store'
+import { guest } from '../lib/auth'
 import { Icon } from '../components/Icon'
 import { IconBtn } from '../components/IconBtn'
 import { CastPlayer } from '../components/CastPlayer'
@@ -167,10 +168,12 @@ export function Media() {
   const s = () => st()?.status
   return (
     <>
-      <TalkCard />
-      <CameraCard />
-      <ShareCard />
-      <AdbMirrorCard />
+      <Show when={!guest()}>
+        <TalkCard />
+        <CameraCard />
+        <ShareCard />
+        <AdbMirrorCard />
+      </Show>
 
       <section class="card">
         <div class="card-head">

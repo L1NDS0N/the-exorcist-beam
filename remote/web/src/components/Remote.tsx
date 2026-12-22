@@ -3,7 +3,8 @@ import { api, type AppInfo } from '../lib/api'
 import { press, notify, shortcuts, online } from '../lib/store'
 import { hasIr, nativeBridge } from '../lib/share'
 import { useSWR } from '../lib/swr'
-import { catalog, type ShortcutId } from '../lib/shortcuts'
+import { allowed, catalog, type ShortcutId } from '../lib/shortcuts'
+import { guest } from '../lib/auth'
 import { Icon } from './Icon'
 import { AsyncButton } from './AsyncButton'
 import { listen, listening } from '../lib/voice'
@@ -72,10 +73,11 @@ export function MoreKeys(p: { on: Handlers }) {
         try { await api.action(id) } catch { notify('Não deu para abrir no projetor') }
     }
   }
+  const list = () => allowed(shortcuts(), guest())
   return (
-    <Show when={shortcuts().length > 0}>
+    <Show when={list().length > 0}>
       <div class="more" role="group" aria-label="Atalhos">
-        <For each={shortcuts()}>{(id) => (
+        <For each={list()}>{(id) => (
           <button aria-label={catalog[id].label} onClick={() => run(id)}>
             <Icon name={id === 'light' && lightOff() ? 'bulb' : catalog[id].icon} /><span>{id === 'mic' && listening() ? 'Ouvindo…' : id === 'light' && lightOff() ? 'Acender' : catalog[id].label}</span>
           </button>

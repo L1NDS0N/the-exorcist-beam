@@ -3,7 +3,7 @@ import type { JSX } from '@solidjs/web'
 import { isTypingTarget, shortcutFor } from './lib/keymap'
 import { countdown } from './lib/format'
 import { api } from './lib/api'
-import { me } from './lib/auth'
+import { guest, me, refreshMe } from './lib/auth'
 import { notify, online, press, scheduleRemaining, setState, startPolling, toast } from './lib/store'
 import { Ambient } from './components/Ambient'
 import { Icon } from './components/Icon'
@@ -20,7 +20,7 @@ import { screenTab, setScreenTab } from './lib/screen'
 import { NowMini } from './components/NowPlaying'
 import { Home } from './pages/Home'
 import { Chunk } from './components/Lazy'
-import { safePage, visiblePages as pagesFor, type Page } from './lib/roles'
+import { safePage, visiblePages as pagesFor } from './lib/roles'
 
 // Páginas sob demanda: o controle (Home) abre sem esperar o resto.
 const Screen = lazy(() => import('./pages/Screen'), { export: 'Screen' })
@@ -39,10 +39,14 @@ const preloadPages = () => {
   else setTimeout(go, 1500)
 }
 
+type Page = Parameters<typeof safePage>[0]
 type SheetName = 'control' | 'pad' | 'text' | 'schedule' | 'help' | null
 const isAdmin = () => me()?.role === 'admin'
-/** Menus visíveis por papel (lib/roles): telas de gerência nem aparecem para o usuário comum. */
-const visiblePages = () => pagesFor(isAdmin())
+/** Menus por papel (lib/roles): gerência nem aparece para o usuário comum; Jogos, fora do modo convidado. */
+const visiblePages = () => pagesFor(isAdmin()).filter((p) => !(p.id === 'games' && guest()))
+
+/** Papel, bloqueio e modo convidado podem ter mudado enquanto a aba estava escondida. */
+const onVisible = () => { if (document.visibilityState === 'visible') refreshMe().catch(() => {}) }
 
 /** PC: o controle lateral só existe (e só pede prints) em tela larga. */
 const wideQuery = window.matchMedia('(min-width: 960px)')
@@ -76,7 +80,7 @@ export default function App(p: { room?: string } = {}) {
     if (s.kind === 'key') press(s.key)
     else if (s.action === 'type') setSheet('text')
     else if (s.action === 'help') setSheet('help')
-    else if (s.action === 'talk') { if (!e.repeat && canTalk) talkDown() }
+    else if (s.action === 'talk') { if (!e.repeat && canTalk && !guest()) talkDown() }
     else listen()
   }
   const onKeyUp = (e: KeyboardEvent) => { if (e.key === 'f' || e.key === 'F') talkUp() }
@@ -85,12 +89,13 @@ export default function App(p: { room?: string } = {}) {
     window.addEventListener('keyup', onKeyUp)
     window.addEventListener('blur', talkUp)
     wideQuery.addEventListener('change', onWide)
+    document.addEventListener('visibilitychange', onVisible)
     preloadPages()
   })
   const stop = startPolling()
   const stopLive = startLive()
   const stopTelemetry = me()?.role === 'admin' ? startTelemetry() : () => {}
-  onCleanup(() => { stop(); stopLive(); stopTelemetry(); window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKeyUp); window.removeEventListener('blur', talkUp); wideQuery.removeEventListener('change', onWide) })
+  onCleanup(() => { stop(); stopLive(); stopTelemetry(); document.removeEventListener('visibilitychange', onVisible); window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKeyUp); window.removeEventListener('blur', talkUp); wideQuery.removeEventListener('change', onWide) })
 
   const cancelSchedule = async () => {
     await api.cancelSchedule().catch(() => {})
@@ -118,6 +123,7 @@ export default function App(p: { room?: string } = {}) {
       <Show when={!online()}>
         <div class="offline" role="status">Sem conexão com o projetor. Tentando de novo… <IrPowerButton /></div>
       </Show>
+      <Show when={guest()}><div class="guest-bar" role="note">Modo convidado: controle, apps e mídia liberados</div></Show>
       <div class={page() === 'home' ? 'app no-aside' : 'app'}>
         <header class="top">
           <h1 class="brand-head"><Logo size={28} /> The Exorcist Beam</h1>
@@ -125,7 +131,7 @@ export default function App(p: { room?: string } = {}) {
             <Show when={scheduleRemaining() !== null}>
               <span class="pill lilac" data-testid="schedule-pill">
                 <Icon name="clock" /> {countdown(scheduleRemaining() ?? 0)}
-                <button data-tip="Cancelar programação" aria-label="Cancelar programação" onClick={cancelSchedule}><Icon name="close" /></button>
+                <Show when={!guest()}><button data-tip="Cancelar programação" aria-label="Cancelar programação" onClick={cancelSchedule}><Icon name="close" /></button></Show>
               </span>
             </Show>
             <ChatButton active={page() === 'chats'} onClick={() => setPage('chats')} />
@@ -141,7 +147,7 @@ export default function App(p: { room?: string } = {}) {
               </button>
             )}
           </For>
-          <button data-tip="Programar uma ação (apagar a luz, pausar, desligar)" onClick={() => setSheet('schedule')}><Icon name="clock" /> Programar</button>
+          <Show when={!guest()}><button data-tip="Programar uma ação (apagar a luz, pausar, desligar)" onClick={() => setSheet('schedule')}><Icon name="clock" /> Programar</button></Show>
         </nav>
 
         <main class="main"><Chunk on={page() + room()}>{view()}</Chunk></main>

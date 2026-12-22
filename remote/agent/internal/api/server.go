@@ -67,6 +67,7 @@ type Server struct {
 	Store   Store  // loja F-Droid; nil = desligada
 	TmpDir  string // onde gravar APKs antes do pm install
 	fcache  findCache
+	uploading sync.Mutex // instalacao de APK enviado em andamento
 	Push    *Push // notificacoes Web Push; nil = desligado
 	Cast    *cast.Caster
 	Sleep   func(context.Context) error // "apagar a luz" (tela preta); nil = tecla SLEEP
@@ -108,6 +109,8 @@ type Server struct {
 	active    atomic.Pointer[activeUser] // quem usou o painel por ultimo (telemetria #14)
 	panelSeen atomic.Int64 // unix ms do ultimo acesso autenticado ao painel
 	cpu       metrics.CPU
+	cores     metrics.Cores
+	pss       metrics.PSS
 	mu        sync.Mutex
 	lastShot  time.Time
 	lastW     int
@@ -198,6 +201,7 @@ type stateResp struct {
 	Thermal    []metrics.Zone   `json:"thermal"`
 	Mem        metrics.Mem      `json:"mem"`
 	CPU        float64          `json:"cpu"`
+	Cores      []metrics.Core   `json:"cores,omitempty"`
 	UptimeSec  float64          `json:"uptimeSec"`
 	Schedule   *schedule.Job    `json:"schedule"`
 	NowPlaying media.NowPlaying `json:"nowPlaying"`
@@ -213,6 +217,7 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 		st.Thermal, _ = metrics.ReadThermal(s.Sys)
 		st.Mem, _ = metrics.ReadMem(s.Proc)
 		st.CPU, _ = s.cpu.Sample(s.Proc)
+		st.Cores, _ = s.cores.Sample(s.Proc, s.Sys)
 		st.UptimeSec, _ = metrics.ReadUptime(s.Proc)
 	}
 	st.Schedule = s.Sched.Get()
@@ -231,11 +236,12 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) procs(w http.ResponseWriter, _ *http.Request) {
-	p, err := metrics.TopProcs(s.Proc, 8)
+	p, err := metrics.TopProcs(s.Proc, 12)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+	s.pss.Fill(s.Proc, p, s.Now())
 	self, parent := s.selfPids()
 	for i := range p {
 		p[i].Protected = protectReason(p[i].PID, p[i].Name, self, parent)

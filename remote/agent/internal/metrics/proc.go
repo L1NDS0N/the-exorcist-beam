@@ -74,14 +74,7 @@ func (c *CPU) Sample(fsys fs.FS) (float64, error) {
 	if len(f) < 5 || f[0] != "cpu" {
 		return 0, fs.ErrInvalid
 	}
-	var tot, idle uint64
-	for i, s := range f[1:] {
-		n, _ := strconv.ParseUint(s, 10, 64)
-		tot += n
-		if i == 3 || i == 4 { // idle + iowait
-			idle += n
-		}
-	}
+	tot, idle := cpuTimes(f[1:])
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	var pct float64
@@ -93,11 +86,25 @@ func (c *CPU) Sample(fsys fs.FS) (float64, error) {
 	return pct, nil
 }
 
+// cpuTimes soma os tempos de uma linha de /proc/stat (sem o nome).
+func cpuTimes(f []string) (tot, idle uint64) {
+	for i, s := range f {
+		n, _ := strconv.ParseUint(s, 10, 64)
+		tot += n
+		if i == 3 || i == 4 { // idle + iowait
+			idle += n
+		}
+	}
+	return tot, idle
+}
+
 // Proc e um processo com seu uso de RAM residente.
 type Proc struct {
 	PID   int    `json:"pid"`
 	Name  string `json:"name"`
 	RSSMB float64 `json:"rssMB"`
+	// PSSMB: a parte de memoria so dele mais a fatia do que divide com outros (0 = nao medido).
+	PSSMB float64 `json:"pssMB,omitempty"`
 	// Protected: motivo para nao poder encerrar ("" = pode).
 	Protected string `json:"protected,omitempty"`
 }

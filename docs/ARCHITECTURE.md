@@ -1,0 +1,120 @@
+# Arquitetura
+
+Como o The Exorcist Beam funciona hoje. Para instalar, veja o [README](../README.md).
+
+## Princípios
+
+1. **O projetor só serve.** Decodificar vídeo, desenhar gráficos, guardar histórico, falar com a IA e buscar repertório dos jogos ficam no navegador.
+2. **Nada roda sem alguém pedir.** Medições, espelho, logs e áudio começam quando a tela abre e param quando fecha. As exceções são leves: as proteções de luz e temperatura (desligáveis em Config), a busca de atualização 1 vez por dia, o contador de quedas do Wi-Fi e a resposta ao mDNS.
+3. **Tudo funciona pelo IP.** DuckDNS, certificado válido e mDNS são conveniências; sem eles, o painel continua igual.
+4. **Quem vê a tela está na sala.** O QR, os códigos e o "Autorizar" no projetor são a prova de presença para criar contas e entrar.
+
+## Peças
+
+```mermaid
+flowchart LR
+  subgraph celular["Celular ou PC"]
+    painel["Painel web<br/>SolidJS 2 + Vite"]
+    beam["App do celular<br/>Java, sem Gradle"]
+  end
+  subgraph projetor["Projetor HY300, Android 11"]
+    agente["Agente hy300d<br/>Go, root"]
+    apk["App do projetor<br/>Java, sem Gradle"]
+    android["Android<br/>am, pm, input, dumpsys, screenrecord"]
+  end
+  painel -- "HTTP(S) e WebSocket :8300" --> agente
+  beam -- "ticket :8300" --> agente
+  beam -- "H.264 + AAC por TCP :8302" --> apk
+  painel -- "WebRTC: tela e câmera" --> apk
+  agente -- "am start / start-foreground-service" --> apk
+  apk -- "127.0.0.1:8301" --> agente
+  agente --> android
+```
+
+| Pasta | O que é |
+|---|---|
+| `remote/agent` | Agente `hy300d`: binário ARMv7 estático com o painel embutido |
+| `remote/web` | Painel: controle, espelho, mídia, monitor, apps, jogos e configuração |
+| `remote/apk` | App do projetor: tudo o que precisa aparecer ou tocar na tela |
+| `remote/phone` | App do celular: espelha a tela com som, acha o projetor na rede e liga por infravermelho |
+| `data/` | Repertório dos jogos. O navegador do anfitrião busca pelo jsDelivr; não vai no agente |
+
+## Portas
+
+| Porta | Quem escuta | Para quê |
+|---|---|---|
+| 8300 | Agente, na rede | Painel e API. HTTP e HTTPS na mesma porta; muda no app do projetor |
+| 8301 | Agente, só em 127.0.0.1 | Player de mídia, tela compartilhada, fala ao vivo e `/admin`, que só atende o app do projetor |
+| 8302 | App do projetor, na rede, só durante o espelho | Recebe vídeo e áudio do celular com uma chave de uso único |
+
+## Agente
+
+`cmd/hy300d/main.go` monta as dependências e `internal/api` expõe tudo por HTTP. Cada pacote de `internal/` cuida de um assunto e não conhece os outros.
+
+| Assunto | Pacotes |
+|---|---|
+| Entrar e permissões | `auth`, `gauth`, `tlsx`, `acmex` |
+| Controlar | `input` (uinput, com `input keyevent` de reserva), `voice`, `schedule` |
+| Ver | `preview`, `mirror`, `metrics`, `media`, `logcat` |
+| Mandar para a tela | `cast`, `adbwifi`, `sounds` |
+| Cuidar do aparelho | `guard`, `appmgr`, `apps`, `exorcism`, `devlogs`, `update` |
+| Pessoas | `hub` (presença e chat), `webpush`, `games` |
+| Configuração e histórico | `settings`, `stats`, `telemetry`, `logbuf` |
+
+- **Comandos do Android** passam por `device.Runner`, sempre com argumentos separados e sem shell. Com `-fake-device`, um `Fake` responde no lugar do aparelho: é o que os testes E2E usam.
+- **Toda requisição a `/api/`** passa por `guard` (`internal/api/authapi.go`): sessão, papel, origem, modo só-leitura e modo convidado. Os dois modos negam por padrão, então uma rota nova que grava já nasce bloqueada. Ficam fora só `/api/health`, `/api/auth/` e as salas de jogo, abertas a quem tem o código.
+- **Salas de jogo** ficam em memória. As regras rodam no agente, e o segredo de cada rodada só vai para quem pode ver.
+
+### O que fica no projetor
+
+Em `/data/local/tmp/hy300d-data`:
+
+| Arquivo | Conteúdo |
+|---|---|
+| `users.json` | Contas, sessões (só o hash do token) e últimos 100 acessos |
+| `settings.json`, `schedule.json` | Configurações e programação em aberto |
+| `cert.pem`, `acme-*` | Certificado próprio e o do Let's Encrypt, se houver DuckDNS |
+| `vapid.pem`, `push-subs.json` | Chave e inscrições das notificações |
+| `stats.json`, `apps-usage.json`, `apps/` | Luz por dia (90 dias), apps mais usados, nomes e ícones |
+| `telemetry.json` | Lote de telemetria à espera dos navegadores, só com a opção ligada |
+| `games.json`, `games-palavras.bin` | Placar da família e palavras já sorteadas |
+| `adbwifi*`, `scrcpy-server.jar` | Chave e celular pareado do espelho sem fio |
+| `media/` | Mídia enviada; é apagada ao sair da fila e quando o agente sobe |
+
+## App do projetor
+
+O agente chama o app quando algo precisa aparecer, e o app consulta o agente em `127.0.0.1:8301`.
+
+- **Avisos** usam sobreposição (`AlertService`), porque o firmware do fabricante encerra o app da frente quando outra tela assume.
+- **"Apagar a luz"** é uma tela preta (`BlackActivity`): neste aparelho, a suspensão de verdade às vezes não volta.
+- **Subir no boot** depende de uma Home invisível (`HomeActivity`), que liga o agente e passa para o launcher. O fabricante bloqueia o aviso normal de boot.
+- **Atualização** baixa a release, confere o `SHA256SUMS` e guarda a versão anterior em `hy300d.old`, para onde o app volta se a nova não subir.
+
+## Caminhos principais
+
+**Espelho do projetor no navegador:** `screenrecord` codifica por hardware, `mirror` divide um único encoder entre todos e o navegador decodifica com WebCodecs. Toques voltam como coordenadas de 0 a 1.
+
+**Tela do PC ou câmera no projetor:** WebRTC direto do navegador para o app. O agente só repassa a sinalização.
+
+**Celular no projetor:** o painel pede um ticket, o app do celular o troca por uma chave e manda o vídeo direto ao app do projetor. Com o celular bloqueado, o agente usa ADB sem fio e scrcpy: [espelho-adb.md](espelho-adb.md).
+
+**Assistente de IA:** o modelo roda com a chave da pessoa, a partir do navegador. O agente só aceita uma lista fechada de ferramentas e, para qualquer mudança, pede "Permitir" na tela.
+
+## O que mudou do plano original
+
+- O painel saiu em **SolidJS 2**, não em Preact.
+- Os apps saíram em **Java puro**, compilados por `build.sh`, não em Kotlin com Gradle.
+- O espelho sem fio usa um **cliente ADB em Go**, não um `adb` embutido, que teria de 6 a 8 MB e deixaria um servidor sempre ligado.
+
+## Testar
+
+```sh
+cd remote/agent && go vet ./... && go test ./...
+cd remote/web && npx vitest run && npm run build && npx playwright test
+```
+
+O E2E abre o agente simulado, então o painel precisa estar compilado antes. O CI roda tudo isso em cada PR.
+
+## Falta medir no aparelho
+
+Limites de codec, captura de áudio interno, frequências e consumo do espelho em 720p e 1080p: issue #77.

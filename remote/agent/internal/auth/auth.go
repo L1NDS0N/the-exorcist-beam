@@ -15,12 +15,15 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"math/big"
 	"os"
 	"regexp"
 	"sort"
 	"sync"
 	"time"
+
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/disk"
 )
 
 const (
@@ -39,6 +42,7 @@ var (
 	ErrWeakPass   = fmt.Errorf("senha precisa de ao menos %d caracteres", MinPassword)
 	ErrPairing    = errors.New("QR ou código inválido ou expirado")
 	ErrLastAdmin  = errors.New("não é possível remover o último administrador")
+	ErrRoot       = errors.New("o root não pode ser excluído nem rebaixado")
 	ErrNeedsSetup = errors.New("crie o primeiro administrador")
 	nameRe        = regexp.MustCompile(`^[\p{L}\p{N}._-]{2,32}$`)
 )
@@ -105,7 +109,7 @@ type Store struct {
 	hist []Access
 }
 
-type disk struct {
+type fileData struct {
 	Users    []*account          `json:"users"`
 	Sessions map[string]*Session `json:"sessions"`
 	Blocked  map[string]string   `json:"blocked,omitempty"`
@@ -125,9 +129,12 @@ func New(path string, now func() time.Time) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
-	var d disk
+	var d fileData
 	if err := json.Unmarshal(b, &d); err != nil {
-		return nil, fmt.Errorf("users.json corrompido: %w", err)
+		// parar aqui deixaria o projetor sem painel nenhum. Volta ao primeiro acesso, que so quem ve
+		// a tela consegue concluir, e guarda o arquivo para recuperar na mao
+		log.Printf("contas: %s ilegivel (%v); guardado como .corrompido, comecando do primeiro acesso", path, err)
+		return s, disk.Aside(path)
 	}
 	for _, a := range d.Users {
 		s.acc[a.Name] = a
@@ -148,16 +155,12 @@ func (s *Store) saveLocked() error {
 	if s.path == "" {
 		return nil
 	}
-	d := disk{Sessions: s.ses, Blocked: s.blk, History: s.hist}
+	d := fileData{Sessions: s.ses, Blocked: s.blk, History: s.hist}
 	for _, a := range s.acc {
 		d.Users = append(d.Users, a)
 	}
 	b, _ := json.MarshalIndent(d, "", " ")
-	tmp := s.path + ".tmp"
-	if err := os.WriteFile(tmp, b, 0o600); err != nil {
-		return err
-	}
-	return os.Rename(tmp, s.path)
+	return disk.Write(s.path, b)
 }
 
 func hashPass(pass, salt string) string {
@@ -235,6 +238,9 @@ func (s *Store) Update(name string, role Role, qr bool) error {
 	if a.Role == Admin && role != Admin && s.adminsLocked() == 1 {
 		return ErrLastAdmin
 	}
+	if role != Admin && a == s.rootLocked() {
+		return ErrRoot
+	}
 	if role != Admin && role != User {
 		return errors.New("papel inválido")
 	}
@@ -262,6 +268,9 @@ func (s *Store) DeleteUser(name string) error {
 	}
 	if a.Role == Admin && s.adminsLocked() == 1 {
 		return ErrLastAdmin
+	}
+	if a == s.rootLocked() {
+		return ErrRoot // sem isto, outro administrador apagaria o root e herdaria o lugar dele
 	}
 	delete(s.acc, name)
 	for k, v := range s.ses {
