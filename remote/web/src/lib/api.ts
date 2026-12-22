@@ -49,7 +49,7 @@ export async function req<T>(method: string, url: string, body?: unknown): Promi
 export type { AudioProfile, AudioState } from './audio'
 import type { AudioProfile, AudioState } from './audio'
 
-export type ScreenMessage = { text: string; image?: string; sound?: string; ttl: number; big: boolean }
+export type ScreenMessage = { text: string; image?: string; sound?: string; ttl: number; big: boolean; style?: 'modal' | 'toast' }
 
 export type CertStatus = { domain?: string; active: boolean; notAfter?: string; ip?: string; lastError?: string; busy: boolean }
 

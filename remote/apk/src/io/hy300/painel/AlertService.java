@@ -24,6 +24,7 @@ public class AlertService extends Service {
     private WindowManager wm;
     private View view;
     private AlertCard card;
+    private ToastStack toasts;
 
     @Override public IBinder onBind(Intent i) { return null; }
 
@@ -31,7 +32,8 @@ public class AlertService extends Service {
         foreground();
         if (!AlertCard.valid(in)) { if (view == null) stopSelf(); return START_NOT_STICKY; }
         if (in.getBooleanExtra("dismiss", false)) { // o agente fecha o aviso (ex.: autocadastro confirmado)
-            if (card != null && in.getStringExtra("id").equals(card.id)) { card.silence(); close(); }
+            if (toasts != null && toasts.dismiss(in.getStringExtra("id"))) { }
+            else if (card != null && in.getStringExtra("id").equals(card.id)) { card.silence(); close(); }
             else if (view == null) stopSelf();
             return START_NOT_STICKY;
         }
@@ -43,6 +45,10 @@ public class AlertService extends Service {
             return START_NOT_STICKY;
         }
         if (wm == null) wm = (WindowManager) getSystemService(WINDOW_SERVICE);
+        if ("toast".equals(in.getStringExtra("style"))) { // aviso discreto: canto, sem foco nem toque
+            if (toasts == null) toasts = new ToastStack(this, wm, () -> { if (view == null) stopSelf(); });
+            if (toasts.show(in)) return START_NOT_STICKY;
+        }
         if (card == null) card = new AlertCard(this, this::close);
         FrameLayout root = new FrameLayout(this) {
             @Override public boolean dispatchKeyEvent(KeyEvent e) {
@@ -92,7 +98,7 @@ public class AlertService extends Service {
         }
     }
 
-    private void close() { removeView(); stopSelf(); }
+    private void close() { removeView(); if (toasts == null || toasts.empty()) stopSelf(); }
 
-    @Override public void onDestroy() { if (card != null) card.stop(); removeView(); super.onDestroy(); }
+    @Override public void onDestroy() { if (card != null) card.stop(); if (toasts != null) toasts.stop(); removeView(); super.onDestroy(); }
 }

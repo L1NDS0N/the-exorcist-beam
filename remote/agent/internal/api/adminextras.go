@@ -8,6 +8,7 @@ import (
 	"crypto/sha256"
 	"crypto/tls"
 	"encoding/hex"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/guard"
 	"io"
 	"io/fs"
 	"log"
@@ -317,4 +318,10 @@ func (s *Server) WatchWiFi(ctx context.Context) {
 		}
 		was = up
 	}
+}
+
+// NoticeAlert monta o aviso so informativo (alguem conectou, chat, atualizacao): toast no canto,
+// sem foco nem toque, some em ~4 s. Decisoes (Permitir/Negar, login Google etc.) seguem modais.
+func NoticeAlert(id, title, msg string) guard.Alert {
+	return guard.Alert{ID: id, Title: title, Message: msg, Buttons: []string{"OK"}, TTL: 4, NoFocus: true, Style: guard.StyleToast}
 }

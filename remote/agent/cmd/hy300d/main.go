@@ -194,7 +194,7 @@ func main() {
 			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 			defer cancel()
 			id := fmt.Sprintf("note%d", time.Now().UnixNano())
-			_ = showAlert(ctx, srv, runner.Run, guard.Alert{ID: id, Title: title, Message: msg, Buttons: []string{"OK"}, TTL: 8, NoFocus: true}, "")
+			_ = showAlert(ctx, srv, runner.Run, api.NoticeAlert(id, title, msg), "")
 		}
 		if googleID != "" && googleSecret != "" {
 			srv.Google = gauth.New(googleID, googleSecret)
@@ -596,6 +596,9 @@ func showAlert(ctx context.Context, srv *api.Server, run func(context.Context, s
 	if a.Big {
 		extras = append(extras, "--ez", "big", "true")
 	}
+	if a.Style != "" {
+		extras = append(extras, "--es", "style", a.Style)
+	}
 	if a.From != "" {
 		extras = append(extras, "--es", "from", a.From)
 	}
@@ -790,7 +793,10 @@ func popup(srv *api.Server, runner device.Runner) api.PopupFunc {
 	}
 	return func(ctx context.Context, p api.Popup) error {
 		a := guard.Alert{ID: p.ID, Title: "Mensagem de " + p.From, Message: p.Text, Buttons: []string{"OK"},
-			TTL: p.TTL, Sound: p.Sound, Big: p.Big, From: p.From, NoFocus: false}
+			TTL: p.TTL, Sound: p.Sound, Big: p.Big, From: p.From, Style: p.Style, NoFocus: p.Style == guard.StyleToast}
+		if p.Style == guard.StyleToast && (a.TTL == 0 || a.TTL > 10) {
+			a.TTL = 6 // toast sempre some sozinho
+		}
 		if p.Image != "" {
 			f := alertDir + "/popup.img" // um so: a mensagem nova substitui a anterior
 			if err := fetchSmall(ctx, srv.HTTP, p.Image, f, 4<<20); err != nil {
