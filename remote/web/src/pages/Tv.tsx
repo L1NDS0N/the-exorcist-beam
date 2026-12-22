@@ -1,5 +1,6 @@
 import { For, Match, Show, Switch, createSignal, onCleanup } from 'solid-js'
 import { gameUIs } from '../games'
+import { Chunk } from '../components/Lazy'
 import { cleanCode, gamesApi, names } from '../lib/games'
 import { useRoom, type RoomLink } from '../lib/room'
 import { Logo } from '../components/Logo'
@@ -62,7 +63,7 @@ function Screen(p: { code: string; done: () => void }) {
           <Match when={s()!.phase === 'playing'}>
             <div class="tv-game">
               <header><b>{s()!.game?.name}</b><Timer deadline={s()!.deadline} skew={link.skew()} /><span>Sala {p.code}</span></header>
-              <main><Show when={gameUIs[s()!.game?.id ?? '']} keyed>{(u) => <u.Tv room={s()!} link={link} />}</Show></main>
+              <main><Chunk><Show when={gameUIs[s()!.game?.id ?? '']} keyed>{(u) => <u.Tv room={s()!} link={link} />}</Show></Chunk></main>
               <aside><Scoreboard players={s()!.players} /></aside>
             </div>
           </Match>

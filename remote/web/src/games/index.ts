@@ -1,11 +1,6 @@
-import type { Component } from 'solid-js'
+import { lazy, type Component } from 'solid-js'
 import type { RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
-import { adedanha } from './Adedanha'
-import { megasenha } from './Megasenha'
-import { naval } from './Naval'
-import { velha } from './Velha'
-import { quemsou } from './QuemSou'
 
 /** Telas de um jogo. As regras ficam no projetor (agent/internal/games). */
 export type GameUI = {
@@ -17,5 +12,18 @@ export type GameUI = {
   Options?: Component<{ start: (options: unknown) => void }>
 }
 
+/** Cada jogo vira um pedaço de JS próprio: a sala só baixa o jogo que está rodando. */
+const game = (load: () => Promise<GameUI>, options = true): GameUI => ({
+  Phone: lazy(() => load().then((g) => ({ default: g.Phone }))),
+  Tv: lazy(() => load().then((g) => ({ default: g.Tv }))),
+  Options: options ? lazy(() => load().then((g) => ({ default: g.Options! }))) : undefined,
+})
+
 /** Jogo novo = uma linha aqui, com o mesmo id do catálogo do agente. */
-export const gameUIs: Record<string, GameUI> = { adedanha, megasenha, naval, velha, quemsou }
+export const gameUIs: Record<string, GameUI> = {
+  adedanha: game(() => import('./Adedanha').then((m) => m.adedanha)),
+  megasenha: game(() => import('./Megasenha').then((m) => m.megasenha)),
+  naval: game(() => import('./Naval').then((m) => m.naval)),
+  velha: game(() => import('./Velha').then((m) => m.velha)),
+  quemsou: game(() => import('./QuemSou').then((m) => m.quemsou)),
+}
