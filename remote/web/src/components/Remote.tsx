@@ -71,13 +71,13 @@ export function AppsRow(p: { max?: number; grid?: boolean }) {
     <Show when={(apps.data() ?? []).length > 0} fallback={
       <Show when={!apps.data() && !apps.error()}>
         <div class={p.grid ? 'apps-row grid' : 'apps-row'} aria-busy="true" aria-label="Carregando apps">
-          <For each={Array.from({ length: max() })}>{() => <span class="app skeleton"><span class="sk sk-ic" /><span class="sk sk-line" /></span>}</For>
+          <For each={Array.from({ length: max() })}>{() => <span class="app-tap skeleton"><span class="sk sk-ic" /><span class="sk sk-line" /></span>}</For>
         </div>
       </Show>
     }>
       <div class={p.grid ? 'apps-row grid' : 'apps-row'} role="group" aria-label="Apps">
         <For each={apps.data()!.slice(0, max())}>{(a) => (
-          <button class="app" onClick={() => open(a)} data-tip={a.label} data-testid="app">
+          <button class="app-tap" onClick={() => open(a)} data-tip={a.label} data-testid="app">
             <img src={`/api/apps/${a.package}/icon`} alt="" loading="lazy" width="40" height="40" />
             <span>{a.label}</span>
           </button>
