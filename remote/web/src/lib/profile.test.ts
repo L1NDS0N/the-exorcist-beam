@@ -32,3 +32,20 @@ describe('perfil', () => {
     expect(shown({ name: 'ana' })).toBe('ana')
   })
 })
+
+import { notoStill, stillOf } from './emoji'
+import { findMemes, memeText, memeUrl } from './memes'
+describe('webp sob demanda (#60/#62)', () => {
+  it('prévia parada', () => {
+    expect(notoStill('1f600')).toBe('https://fonts.gstatic.com/s/e/notoemoji/latest/1f600/128.png')
+    expect(stillOf('https://fonts.gstatic.com/s/e/notoemoji/latest/1f600/512.webp')).toBe('https://fonts.gstatic.com/s/e/notoemoji/latest/1f600/128.png')
+    expect(stillOf('https://api.memegen.link/images/bongo/a/b.webp')).toBe('https://api.memegen.link/images/bongo/a/b.jpg')
+    expect(stillOf('https://x.com/a.webp')).toBeNull()
+  })
+  it('memegen', () => {
+    expect(memeText('oi tudo? 50%')).toBe('oi_tudo~q_50~p')
+    expect(memeUrl('buzz', 'a b', '')).toBe('https://api.memegen.link/images/buzz/a_b/_.webp')
+    expect(memeUrl('bongo', '', '', 128)).toBe('https://api.memegen.link/images/bongo.webp?width=128')
+    expect(findMemes([{ id: 'doge', name: 'Doge', animated: false, keywords: [] }], 'DOG')).toHaveLength(1)
+  })
+})

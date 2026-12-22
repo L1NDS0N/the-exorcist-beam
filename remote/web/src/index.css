@@ -703,6 +703,8 @@ input[type="search"]::-webkit-search-cancel-button { filter: invert(.7); }
 .dot-on { display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: var(--teal-fg); vertical-align: middle; }
 .seg[role="tablist"] button[aria-selected="true"] { background: var(--surface-3); }
 .seg3 { grid-template-columns: repeat(3, 1fr); }
+.seg4 { grid-template-columns: repeat(4, 1fr); }
+.pick-more { grid-column: 1 / -1; height: 1px; }
 
 /* Perfil */
 .profile .card { min-height: 460px; }
