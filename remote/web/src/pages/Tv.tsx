@@ -1,24 +1,46 @@
-import { For, Match, Show, Switch, createSignal, onCleanup } from 'solid-js'
+import { For, Match, Show, Switch, createEffect, createSignal, onCleanup } from 'solid-js'
 import { gameUIs } from '../games'
 import { Chunk } from '../components/Lazy'
-import { cleanCode, gamesApi, names } from '../lib/games'
+import { cleanCode, gamesApi, lookOf, names, secondsLeft } from '../lib/games'
 import { useRoom, type RoomLink } from '../lib/room'
+import { music, reducedMotion, setSound, sfx, soundLocked, soundPrefs, unlockSound } from '../lib/sound'
 import { Logo } from '../components/Logo'
 import { Avatar } from '../components/Avatar'
+import { Icon } from '../components/Icon'
 import { Ranking, RoomQR, Scoreboard, Timer } from '../components/games/Parts'
 
 /**
  * /tv: o telão. Com ?sala=CODIGO abre direto (sem login); sem código, acha a sala
- * mais nova se este navegador estiver logado.
+ * mais nova se este navegador estiver logado. Só recebe o estado público da sala.
  */
 export function Tv() {
   const [code, setCode] = createSignal(cleanCode(new URLSearchParams(location.search).get('sala') ?? ''))
   document.title = 'Telão · The Exorcist Beam'
+  // o navegador só deixa tocar som depois de um toque ou tecla (no projetor: OK do controle)
+  const wake = () => unlockSound()
+  window.addEventListener('pointerdown', wake)
+  window.addEventListener('keydown', wake)
+  unlockSound()
+  onCleanup(() => { window.removeEventListener('pointerdown', wake); window.removeEventListener('keydown', wake); music(null) })
   return (
-    <div class="tv">
+    <div class={`tv ${reducedMotion() ? 'calm' : ''}`}>
       <Show when={code().length === 4} fallback={<Waiting found={setCode} />}>
         <Screen code={code()} done={() => setCode('')} />
       </Show>
+      <SoundBar />
+    </div>
+  )
+}
+
+/** Som: liga/desliga e volume, no canto do telão. */
+function SoundBar() {
+  return (
+    <div class="tv-sound">
+      <Show when={soundLocked() && !soundPrefs().muted}><span class="tv-sound-hint">🔊 aperte OK para ligar o som</span></Show>
+      <button data-tip={soundPrefs().muted ? 'Ligar o som' : 'Silenciar'} aria-label={soundPrefs().muted ? 'Ligar o som' : 'Silenciar'} aria-pressed={String(soundPrefs().muted) as 'true' | 'false'}
+        onClick={() => { unlockSound(); setSound({ muted: !soundPrefs().muted }) }}><Icon name={soundPrefs().muted ? 'mute' : 'volUp'} /></button>
+      <input type="range" min="0" max="1" step="0.1" value={soundPrefs().volume} aria-label="Volume do telão"
+        onInput={(e) => setSound({ volume: Number(e.currentTarget.value), muted: false })} />
     </div>
   )
 }
@@ -42,7 +64,7 @@ function Waiting(p: { found: (code: string) => void }) {
   return (
     <div class="tv-center">
       <Logo size={160} animated />
-      <h1>Jogos em família</h1>
+      <h1>🎲 Jogos em família 🎉</h1>
       <Show when={asks()} fallback={<p>Abra uma sala em <b>Jogos</b>, no painel do celular.</p>}>
         <p>Digite o código da sala</p>
         <input class="code" aria-label="Código da sala" placeholder="ABCD" autocomplete="off" autofocus
@@ -52,17 +74,49 @@ function Waiting(p: { found: (code: string) => void }) {
   )
 }
 
+/** Trilha e efeitos acompanham o estado da sala (sem nada pesado: só WebAudio). */
+function useSoundtrack(link: RoomLink) {
+  const s = () => link.state()
+  createEffect(() => (s() ? `${s()!.phase}:${s()!.game?.id ?? ''}` : ''), (key, prev) => {
+    if (!key) return
+    const [phase, game] = key.split(':')
+    music(phase === 'playing' ? game : phase === 'lobby' ? 'lobby' : null)
+    if (prev === undefined) return
+    if (phase === 'playing' && !prev.startsWith('playing')) sfx('start')
+    if (phase === 'over') sfx('win')
+  })
+  createEffect(() => s()?.players.reduce((n, x) => n + x.score, 0) ?? 0, (total, prev) => {
+    if (prev !== undefined && total > prev) sfx('point')
+  })
+  createEffect(() => s()?.players.length ?? 0, (n, prev) => {
+    if (prev !== undefined && n > prev) sfx('pop')
+  })
+  // tique-taque nos últimos 5 s
+  const t = setInterval(() => {
+    const left = secondsLeft(s()?.deadline, Date.now(), link.skew())
+    if (s()?.phase === 'playing' && left > 0 && left <= 5) sfx('tick')
+  }, 1000)
+  onCleanup(() => clearInterval(t))
+}
+
 function Screen(p: { code: string; done: () => void }) {
   const link = useRoom(p.code, true)
   const s = () => link.state()
+  useSoundtrack(link)
+  const look = () => lookOf(s()?.game?.id)
   return (
     <Show when={!link.closed()} fallback={<Closed text={link.closed()} done={p.done} />}>
       <Show when={s()} fallback={<div class="tv-center"><Logo size={160} animated /><p>Conectando à sala {p.code}…</p></div>}>
         <Switch>
           <Match when={s()!.phase === 'lobby'}><TvLobby link={link} /></Match>
           <Match when={s()!.phase === 'playing'}>
-            <div class="tv-game">
-              <header><b>{s()!.game?.name}</b><Timer deadline={s()!.deadline} skew={link.skew()} /><span>Sala {p.code}</span></header>
+            <div class="tv-game" style={{ '--accent': look().color }}>
+              <Floaties emoji={look().emoji} />
+              <header>
+                <b class="tv-title"><span class="tv-bubble" aria-hidden="true">{look().emoji}</span> {s()!.game?.name}</b>
+                <Timer deadline={s()!.deadline} skew={link.skew()} />
+                <span class="tv-room">Sala {p.code}</span>
+              </header>
               <main><Chunk><Show when={gameUIs[s()!.game?.id ?? '']} keyed>{(u) => <u.Tv room={s()!} link={link} />}</Show></Chunk></main>
               <aside><Scoreboard players={s()!.players} /></aside>
             </div>
@@ -71,6 +125,15 @@ function Screen(p: { code: string; done: () => void }) {
         </Switch>
       </Show>
     </Show>
+  )
+}
+
+/** Poucos emojis boiando ao fundo (só CSS; some com movimento reduzido). */
+function Floaties(p: { emoji: string }) {
+  return (
+    <div class="tv-floaties" aria-hidden="true">
+      <For each={[0, 1, 2, 3, 4]}>{(i) => <span style={{ '--i': String(i) }}>{i % 2 ? '✨' : p.emoji}</span>}</For>
+    </div>
   )
 }
 
@@ -84,17 +147,18 @@ function TvLobby(p: { link: RoomLink }) {
   const s = () => p.link.state()!
   return (
     <div class="tv-lobby">
+      <Floaties emoji="🎲" />
       <section class="tv-join">
-        <p>Aponte a câmera para entrar</p>
+        <p>📱 Aponte a câmera para entrar</p>
         <RoomQR code={s().code} />
         <strong data-testid="tv-code">{s().code}</strong>
       </section>
       <section>
-        <h1>Quem vai jogar?</h1>
+        <h1>Quem vai jogar? 🙌</h1>
         <ul class="tv-players" data-testid="tv-players">
           <For each={s().players}>{(x) => <li class={x.online ? '' : 'away'}><Avatar name={x.name} /> {x.name}</li>}</For>
         </ul>
-        <Show when={s().ranking?.length}><h2>Ranking da família</h2><Ranking list={s().ranking!.slice(0, 5)} /></Show>
+        <Show when={s().ranking?.length}><h2>🏅 Ranking da família</h2><Ranking list={s().ranking!.slice(0, 5)} /></Show>
       </section>
     </div>
   )
@@ -104,11 +168,12 @@ function TvOver(p: { link: RoomLink }) {
   const s = () => p.link.state()!
   const won = () => s().players.filter((x) => s().winners?.includes(x.id)).map((x) => x.name)
   return (
-    <div class="tv-lobby">
+    <div class="tv-lobby tv-party">
+      <div class="tv-confetti" aria-hidden="true"><For each={['🎉', '✨', '🎊', '⭐', '🎈', '🥳', '🎉', '✨']}>{(e, i) => <span style={{ '--i': String(i()) }}>{e}</span>}</For></div>
       <section class="tv-center">
         <span class="tv-cup" aria-hidden="true">🏆</span>
         <h1 data-testid="tv-winner">{won().length ? names(won()) : 'Ninguém pontuou'}</h1>
-        <p>{s().game?.name}</p>
+        <p>{lookOf(s().game?.id).emoji} {s().game?.name}</p>
       </section>
       <section><h2>Placar</h2><Scoreboard players={s().players} /></section>
     </div>

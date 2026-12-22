@@ -50,10 +50,14 @@ import link from '@tabler/icons/outline/link.svg?raw'
 import copyIc from '@tabler/icons/outline/copy.svg?raw'
 import shareIc from '@tabler/icons/outline/share.svg?raw'
 import stop from '@tabler/icons/outline/player-stop.svg?raw'
+import users from '@tabler/icons/outline/users.svg?raw'
+import qrcode from '@tabler/icons/outline/qrcode.svg?raw'
+import pencil from '@tabler/icons/outline/pencil.svg?raw'
 
 export const icons = {
   home, cast, activity, settings, back, mic, keyboard, volUp, volDown, mute, pause, clock: clockIc,
   up, down, left, right, power, bulbOff, close, gamepad, finger, menu, check, camera, backspace, enter, search, chat, dice, trophy, ghost, hdmi, wifi, bluetooth, apps: appsIc, sparkles,
   play, prev, next, back10, fwd10, screenShare, upload, link, copy: copyIc, share: shareIc, stop, ship, shuffle, target, loader,
+  users, qrcode, pencil,
 }
 export type IconName = keyof typeof icons

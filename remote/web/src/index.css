@@ -612,3 +612,91 @@ input[type="search"]::-webkit-search-cancel-button { filter: invert(.7); }
 .room-row { display: flex; gap: 8px; align-items: stretch; }
 .room-row .opt { flex: 1; min-width: 0; }
 .room-row .share-btns { margin-top: 0; }
+
+/* ---- Sala integrada ao painel (dentro da aba Jogos) ---- */
+.g-room { display: flex; flex-direction: column; gap: 12px; }
+.g-room.g-phone { gap: 0; }
+.g-roombar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.g-roombar h1 { margin: 0; font-size: 18px; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.g-roombar h1 small { font-weight: 400; color: var(--muted); font-size: 14px; }
+.g-roomemoji { font-size: 24px; line-height: 1; }
+.g-roomactions { display: flex; align-items: center; gap: 8px; }
+.g-project { padding: 8px 12px; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+.g-roombody { display: flex; flex-direction: column; gap: 12px; }
+.g-roombody > .card, .g-roombody > button { margin: 0; }
+.g-card { min-height: 96px; }
+.g-skel { min-height: 120px; } .g-skel.tall { min-height: 240px; }
+.g-gate { min-height: 180px; display: flex; flex-direction: column; gap: 10px; }
+.g-gate-skel { height: 96px; }
+.g-nick { display: flex; align-items: center; gap: 8px; margin: 4px 0 10px; min-height: 40px; }
+.g-nick input { flex: 1; min-width: 0; }
+.g-nick b { font-size: 16px; }
+.g-nick-edit { background: none; padding: 8px; display: inline-flex; color: var(--muted); }
+.g-games { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin-top: 8px; }
+.g-game { border-radius: 12px; background: var(--surface-2); border-left: 4px solid var(--accent, var(--lilac-bg)); }
+.g-game.on { grid-column: 1 / -1; }
+.g-game .opt { width: 100%; background: none; min-height: 72px; }
+.g-game .g-options { padding: 0 12px 12px; }
+.g-emoji { font-size: 30px; line-height: 1; flex: none; }
+.g-invite .g-qr svg { max-width: 220px; }
+.g-end { padding: 10px; }
+.g-over { text-align: center; }
+.g-cup { font-size: 56px; line-height: 1; display: block; }
+
+/* ---- Batata Quente e Quiz ---- */
+.bb-card.mine { outline: 2px solid #ff5f5f; }
+.bb-syl { letter-spacing: .12em; color: #ffd23f; }
+.bb-lives { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.bb-lives li { padding: 4px 10px; border-radius: 999px; background: var(--surface-3); font-size: .9em; }
+.bb-lives li.turn { background: #5a2a2a; outline: 2px solid #ff5f5f; }
+.bb-lives li.out { opacity: .4; text-decoration: line-through; }
+.bb-bomb { font-size: 5em; line-height: 1; animation: bb-shake .5s infinite; }
+.bb-bomb.boom { animation: bb-boom .6s ease-out; }
+.bb-typing { color: var(--muted); }
+.bb-words { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4em; justify-content: center; font-size: .8em; }
+.bb-words li.no b { text-decoration: line-through; color: #ff8f8f; }
+.qz-emoji { display: block; font-size: 56px; line-height: 1.2; text-align: center; margin: 8px 0; }
+.qz-emoji.tv { font-size: 5em; animation: tv-pop .5s cubic-bezier(.3, 1.6, .5, 1); }
+.qz-ok { text-align: center; color: #7be08f; }
+.qz-ready { font-size: 3em; animation: tv-pop .5s cubic-bezier(.3, 1.6, .5, 1); }
+.qz-hits { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4em; justify-content: center; }
+.qz-hits li { padding: .2em .7em; border-radius: 999px; background: var(--surface-3); animation: tv-pop .4s ease-out; }
+
+/* ---- Telão gamificado: cartoon, leve (só CSS, poucas animações ao mesmo tempo) ---- */
+.tv { position: relative; font-family: "Baloo 2", "Comic Neue", "Trebuchet MS", system-ui, sans-serif; }
+.tv h1 { text-shadow: 0 .08em 0 rgba(0, 0, 0, .45); }
+.tv-game { position: relative; }
+.tv-game header { position: relative; z-index: 1; }
+.tv-title { display: inline-flex; align-items: center; gap: .4em; font-size: 1.2em; }
+.tv-bubble { display: inline-grid; place-items: center; width: 1.8em; height: 1.8em; border-radius: 50%; background: var(--accent, #b68cff); box-shadow: 0 .12em 0 rgba(0, 0, 0, .35); animation: tv-bob 2.4s ease-in-out infinite; }
+.tv-room { padding: .2em .8em; border-radius: 999px; background: var(--surface-3); font-size: .8em; }
+.tv-game > main, .tv-game > aside { position: relative; z-index: 1; }
+.tv-game > aside .g-board li { border-radius: 1em; box-shadow: 0 .1em 0 rgba(0, 0, 0, .3); }
+.tv .g-timer { border: .12em solid var(--accent, #b68cff); }
+.tv .g-timer.hurry { animation: tv-pulse .5s ease-in-out infinite alternate; }
+.tv-word { text-shadow: 0 .06em 0 rgba(0, 0, 0, .5); }
+.tv-floaties { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+.tv-floaties span { position: absolute; bottom: -2em; left: calc(8% + var(--i) * 20%); font-size: 2em; opacity: .14; animation: tv-float calc(14s + var(--i) * 3s) linear infinite; animation-delay: calc(var(--i) * -4s); }
+.tv-lobby { position: relative; }
+.tv-lobby > section { position: relative; z-index: 1; }
+.tv-players li { box-shadow: 0 .1em 0 rgba(0, 0, 0, .3); }
+.tv-cup { animation: tv-bob 1.6s ease-in-out infinite; }
+.tv-confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.tv-confetti span { position: absolute; top: -2em; left: calc(4% + var(--i) * 12%); font-size: 2em; animation: tv-fall calc(3s + var(--i) * .4s) linear infinite; animation-delay: calc(var(--i) * -.7s); }
+.tv-sound { position: fixed; right: 1.2vw; bottom: 1.2vh; z-index: 5; display: flex; align-items: center; gap: .4em; font-size: 14px; opacity: .75; }
+.tv-sound button { padding: 8px; display: inline-flex; border-radius: 999px; }
+.tv-sound input { width: 90px; padding: 0; }
+.tv-sound-hint { padding: 4px 10px; border-radius: 999px; background: var(--surface-3); }
+@keyframes tv-bob { 50% { transform: translateY(-.12em) rotate(-4deg); } }
+@keyframes tv-pop { from { transform: scale(.4); opacity: 0; } }
+@keyframes tv-pulse { to { transform: scale(1.12); } }
+@keyframes tv-float { to { transform: translateY(-120vh) rotate(40deg); } }
+@keyframes tv-fall { to { transform: translateY(120vh) rotate(220deg); } }
+@keyframes bb-shake { 25% { transform: rotate(-6deg); } 75% { transform: rotate(6deg); } }
+@keyframes bb-boom { from { transform: scale(.5); } 60% { transform: scale(1.4); } }
+.tv.calm *, .tv.calm *::before { animation: none !important; transition: none !important; }
+.tv.calm .tv-floaties, .tv.calm .tv-confetti { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .tv *, .bb-bomb, .qz-emoji, .qz-hits li { animation: none !important; }
+  .tv-floaties, .tv-confetti { display: none; }
+}

@@ -101,3 +101,19 @@ func TestReachable(t *testing.T) {
 		t.Errorf("sem rede: %s", got)
 	}
 }
+
+func TestJogosProjetarSoAnfitriao(t *testing.T) {
+	s, f, _ := newTest(t)
+	h := s.Handler()
+	room := "/api/games/room/" + newRoom(t, h)
+	if code := anon(h, "POST", room+"/project", "").Code; code != 403 {
+		t.Fatalf("convidado projetou: %d", code)
+	}
+	rec := do(h, "POST", room+"/project", "")
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), "/tv?sala=") {
+		t.Fatalf("projetar: %d %s", rec.Code, rec.Body)
+	}
+	if h := strings.Join(f.History(), "\n"); !strings.Contains(h, "android.intent.action.VIEW") || !strings.Contains(h, "/tv?sala=") {
+		t.Fatalf("nao abriu o telao: %s", h)
+	}
+}
