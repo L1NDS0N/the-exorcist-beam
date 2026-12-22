@@ -16,6 +16,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/acmex"
@@ -162,6 +163,10 @@ func main() {
 		}
 	}()
 	srv.Sleep = func(ctx context.Context) error { return blackScreen(ctx, runner.Run) }
+	srv.Started = time.Now()
+	if !*fake {
+		srv.LocalPeer = apkOnly(runner, *localAddr)
+	}
 	if !*fake {
 		keepAwake()
 		go ensureBootTrigger(runner)
@@ -530,4 +535,40 @@ func blackOn(ctx context.Context, run func(context.Context, string, ...string) (
 		}
 	}
 	return false
+}
+
+// apkOnly: /admin do servidor local so atende o APK (ou root). O dono da conexao vem de /proc/net/tcp.
+func apkOnly(r device.Runner, localAddr string) func(*http.Request) bool {
+	_, sp, _ := net.SplitHostPort(localAddr)
+	serverPort, _ := strconv.Atoi(sp)
+	var apkUID atomic.Int64
+	apkUID.Store(-1)
+	return func(req *http.Request) bool {
+		_, cp, err := net.SplitHostPort(req.RemoteAddr)
+		clientPort, err2 := strconv.Atoi(cp)
+		if err != nil || err2 != nil {
+			return false
+		}
+		var table []byte
+		for _, f := range []string{"/proc/net/tcp", "/proc/net/tcp6"} {
+			b, _ := os.ReadFile(f)
+			table = append(table, b...)
+		}
+		uid, ok := api.PeerUID(string(table), clientPort, serverPort)
+		if !ok {
+			return false
+		}
+		if uid == 0 {
+			return true
+		}
+		if apkUID.Load() < 0 {
+			ctx, cancel := context.WithTimeout(req.Context(), 3*time.Second)
+			out, err := r.Run(ctx, "stat", "-c", "%u", "/data/data/io.hy300.painel")
+			cancel()
+			if n, e := strconv.Atoi(strings.TrimSpace(string(out))); err == nil && e == nil {
+				apkUID.Store(int64(n))
+			}
+		}
+		return apkUID.Load() > 0 && int64(uid) == apkUID.Load()
+	}
 }

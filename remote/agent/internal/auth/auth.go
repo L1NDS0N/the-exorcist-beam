@@ -60,6 +60,7 @@ type account struct {
 	Google  string    `json:"google,omitempty"` // sub da conta Google ligada (sem senha)
 	Email   string    `json:"email,omitempty"`
 	Picture string    `json:"picture,omitempty"` // foto do Google (so o endereco)
+	Blocked bool      `json:"blocked,omitempty"`
 }
 
 // Session e o que o cookie representa.
@@ -94,12 +95,14 @@ type Store struct {
 	ses  map[string]*Session // chave: sha256 do token
 	pair *Pairing
 	blk  map[string]string // sub Google bloqueado -> e-mail
+	hist []Access
 }
 
 type disk struct {
 	Users    []*account          `json:"users"`
 	Sessions map[string]*Session `json:"sessions"`
 	Blocked  map[string]string   `json:"blocked,omitempty"`
+	History  []Access            `json:"history,omitempty"`
 }
 
 // New carrega (ou cria) o arquivo de usuarios. path vazio = so memoria.
@@ -122,6 +125,7 @@ func New(path string, now func() time.Time) (*Store, error) {
 	for _, a := range d.Users {
 		s.acc[a.Name] = a
 	}
+	s.hist = d.History
 	for k, v := range d.Blocked {
 		s.blk[k] = v
 	}
@@ -137,7 +141,7 @@ func (s *Store) saveLocked() error {
 	if s.path == "" {
 		return nil
 	}
-	d := disk{Sessions: s.ses, Blocked: s.blk}
+	d := disk{Sessions: s.ses, Blocked: s.blk, History: s.hist}
 	for _, a := range s.acc {
 		d.Users = append(d.Users, a)
 	}
@@ -288,10 +292,10 @@ func (s *Store) Login(name, pass, agent string) (string, error) {
 	if !ok || subtle.ConstantTimeCompare([]byte(got), []byte(want)) != 1 {
 		return "", ErrBadLogin
 	}
-	return s.newSession(name, agent)
+	return s.newSession(name, agent, "senha")
 }
 
-func (s *Store) newSession(name, agent string) (string, error) {
+func (s *Store) newSession(name, agent, method string) (string, error) {
 	if len(agent) > 120 {
 		agent = agent[:120]
 	}
@@ -299,7 +303,11 @@ func (s *Store) newSession(name, agent string) (string, error) {
 	now := s.now()
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if a := s.acc[name]; a != nil && a.Blocked {
+		return "", ErrBlocked
+	}
 	s.ses[tokenKey(tok)] = &Session{User: name, Created: now, LastSeen: now, Agent: agent}
+	s.record(name, agent, method)
 	return tok, s.saveLocked()
 }
 
@@ -321,7 +329,7 @@ func (s *Store) Check(tok string) (UserInfo, bool) {
 		return UserInfo{}, false
 	}
 	a, ok := s.acc[v.User]
-	if !ok {
+	if !ok || a.Blocked {
 		delete(s.ses, k)
 		return UserInfo{}, false
 	}
@@ -417,7 +425,7 @@ func (s *Store) ClaimPairing(secret, code, name, newPass, agent string) (string,
 		return "", ErrPairing
 	}
 	s.CancelPairing()
-	return s.newSession(name, agent)
+	return s.newSession(name, agent, "qr")
 }
 
 // Verify confere a senha sem abrir sessao (ex.: trocar a propria senha).
@@ -491,5 +499,5 @@ func (s *Store) SessionFor(name, agent string) (string, error) {
 	if !ok {
 		return "", ErrBadLogin
 	}
-	return s.newSession(name, agent)
+	return s.newSession(name, agent, "google")
 }

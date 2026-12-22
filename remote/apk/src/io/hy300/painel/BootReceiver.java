@@ -21,7 +21,13 @@ public class BootReceiver extends BroadcastReceiver {
     static final int CNXN = 0x4e584e43, OPEN = 0x4e45504f, OKAY = 0x59414b4f, CLSE = 0x45534c43, AUTH = 0x48545541, WRTE = 0x45545257;
 
     @Override public void onReceive(Context ctx, Intent in) {
+        if (!bootEnabled(ctx)) return;
         new Thread(BootReceiver::startAgent).start();
+    }
+
+    /** Iniciar no boot (aba Servidor do app, #37). Padrao: ligado. */
+    static boolean bootEnabled(Context c) {
+        return c.getSharedPreferences("painel", Context.MODE_PRIVATE).getBoolean("boot", true);
     }
 
     /** Pede ao adbd local (root) para subir o agente; tenta por ~1 min enquanto o adbd liga. */

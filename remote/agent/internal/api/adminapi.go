@@ -1,0 +1,216 @@
+package api
+
+// Painel de administracao do app do projetor (issue #37). So no servidor local (127.0.0.1:8301)
+// e, no aparelho, so para o APK: o agente confere o dono da conexao em /proc/net/tcp.
+
+import (
+	"bufio"
+	"errors"
+	"net"
+	"net/http"
+	"os"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/auth"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/hub"
+	"rsc.io/qr"
+)
+
+// AdminStatus e o resumo do servidor para a aba Servidor.
+type AdminStatus struct {
+	Version   string  `json:"version"`
+	UptimeSec float64 `json:"uptimeSec"`
+	Port      string  `json:"port"`
+	HTTPS     bool    `json:"https"`
+	Root      string  `json:"root"`
+	Users     int     `json:"users"`
+	Online    int     `json:"online"`
+	Sessions  int     `json:"sessions"`
+}
+
+func (s *Server) adminRoutes(m *http.ServeMux) {
+	h := func(pat string, f http.HandlerFunc) { m.Handle(pat, s.adminOnly(f)) }
+	h("GET /admin/status", s.adminStatus)
+	h("GET /admin/online", s.adminOnline)
+	h("GET /admin/users", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, s.Auth.AdminUsers()) })
+	h("POST /admin/users/{name}/block", s.adminBlock)
+	h("POST /admin/users/{name}/disconnect", s.adminDisconnect)
+	h("GET /admin/sessions", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, s.Auth.Sessions()) })
+	h("DELETE /admin/sessions/{id}", s.adminRevoke)
+	h("POST /admin/sessions/revoke-all", func(w http.ResponseWriter, _ *http.Request) {
+		writeJSON(w, map[string]int{"revoked": s.Auth.RevokeAll()})
+	})
+	h("GET /admin/history", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, s.Auth.History()) })
+	h("POST /admin/root/password", s.adminRootPassword)
+	h("POST /admin/root/regenerate", s.adminRootRegenerate)
+	h("POST /admin/server/stop", s.adminStop)
+}
+
+// adminOnly barra quem nao e o APK (LocalPeer nil = sem conferencia, modo simulado e testes).
+func (s *Server) adminOnly(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if s.LocalPeer != nil && !s.LocalPeer(r) {
+			http.Error(w, "só o app do projetor", http.StatusForbidden)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func (s *Server) port() string {
+	if _, p, err := net.SplitHostPort(s.Addr); err == nil && p != "" {
+		return p
+	}
+	return "8300"
+}
+
+func (s *Server) adminStatus(w http.ResponseWriter, _ *http.Request) {
+	st := AdminStatus{Version: s.Version, Port: s.port(), HTTPS: s.TLS, Root: s.Auth.Root(),
+		Users: len(s.Auth.Users()), Sessions: len(s.Auth.Sessions())}
+	if !s.Started.IsZero() {
+		st.UptimeSec = s.Now().Sub(s.Started).Seconds()
+	}
+	if s.Hub != nil {
+		st.Online = len(s.Hub.List())
+	}
+	writeJSON(w, st)
+}
+
+func (s *Server) adminOnline(w http.ResponseWriter, _ *http.Request) {
+	out := []hub.Online{}
+	if s.Hub != nil {
+		out = append(out, s.Hub.List()...)
+	}
+	writeJSON(w, out)
+}
+
+func authErr(w http.ResponseWriter, err error) {
+	code := http.StatusBadRequest
+	if errors.Is(err, auth.ErrNotFound) {
+		code = http.StatusNotFound
+	}
+	http.Error(w, err.Error(), code)
+}
+
+func (s *Server) adminBlock(w http.ResponseWriter, r *http.Request) {
+	var b struct {
+		Blocked bool `json:"blocked"`
+	}
+	if !readJSON(w, r, &b) {
+		return
+	}
+	if err := s.Auth.SetBlocked(r.PathValue("name"), b.Blocked); err != nil {
+		authErr(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// adminDisconnect encerra as sessoes do usuario; o WebSocket cai no proximo sinal de vida.
+func (s *Server) adminDisconnect(w http.ResponseWriter, r *http.Request) {
+	n, err := s.Auth.RevokeUser(r.PathValue("name"))
+	if err != nil {
+		authErr(w, err)
+		return
+	}
+	writeJSON(w, map[string]int{"revoked": n})
+}
+
+func (s *Server) adminRevoke(w http.ResponseWriter, r *http.Request) {
+	if err := s.Auth.RevokeSession(r.PathValue("id")); err != nil {
+		authErr(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Server) adminRootPassword(w http.ResponseWriter, r *http.Request) {
+	var b struct {
+		Password string `json:"password"`
+	}
+	if !readJSON(w, r, &b) {
+		return
+	}
+	name, err := s.Auth.SetRootPassword(b.Password)
+	if err != nil {
+		authErr(w, err)
+		return
+	}
+	writeJSON(w, map[string]string{"name": name})
+}
+
+// adminRootRegenerate: senha aleatoria nova, mostrada uma unica vez na tela (com QR do texto).
+func (s *Server) adminRootRegenerate(w http.ResponseWriter, _ *http.Request) {
+	name, pass, err := s.Auth.RegenerateRoot()
+	if err != nil {
+		authErr(w, err)
+		return
+	}
+	rows, _ := qrRows("usuário: " + name + "\nsenha: " + pass)
+	writeJSON(w, map[string]string{"name": name, "password": pass, "qr": rows})
+}
+
+// adminStop desliga o agente (nunca o aparelho). O APK liga de novo pelo adbd local.
+func (s *Server) adminStop(w http.ResponseWriter, _ *http.Request) {
+	w.WriteHeader(http.StatusAccepted)
+	if f, ok := w.(http.Flusher); ok {
+		f.Flush()
+	}
+	exit := s.Exit
+	if exit == nil {
+		exit = func() { os.Exit(0) }
+	}
+	go func() { time.Sleep(300 * time.Millisecond); exit() }()
+}
+
+// qrRows codifica o texto como linhas da matriz ("0101,1100,...").
+func qrRows(text string) (string, error) {
+	code, err := qr.Encode(text, qr.M)
+	if err != nil {
+		return "", err
+	}
+	var b strings.Builder
+	for y := 0; y < code.Size; y++ {
+		if y > 0 {
+			b.WriteByte(',')
+		}
+		for x := 0; x < code.Size; x++ {
+			if code.Black(x, y) {
+				b.WriteByte('1')
+			} else {
+				b.WriteByte('0')
+			}
+		}
+	}
+	return b.String(), nil
+}
+
+// PeerUID acha o uid do dono da conexao vinda da porta remota (cliente) para a porta local
+// (servidor), lendo o formato de /proc/net/tcp e tcp6.
+func PeerUID(table string, clientPort, serverPort int) (int, bool) {
+	sc := bufio.NewScanner(strings.NewReader(table))
+	for sc.Scan() {
+		f := strings.Fields(sc.Text())
+		if len(f) < 8 || f[0] == "sl" {
+			continue
+		}
+		lp, ok1 := hexPort(f[1])
+		rp, ok2 := hexPort(f[2])
+		if ok1 && ok2 && lp == clientPort && rp == serverPort {
+			uid, err := strconv.Atoi(f[7])
+			return uid, err == nil
+		}
+	}
+	return 0, false
+}
+
+func hexPort(addr string) (int, bool) {
+	i := strings.LastIndexByte(addr, ':')
+	if i < 0 {
+		return 0, false
+	}
+	p, err := strconv.ParseUint(addr[i+1:], 16, 16)
+	return int(p), err == nil
+}
