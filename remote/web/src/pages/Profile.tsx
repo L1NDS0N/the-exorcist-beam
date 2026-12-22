@@ -5,7 +5,9 @@ import { CardHead } from '../components/CardHead'
 import { Icon } from '../components/Icon'
 import { authApi, refreshMe } from '../lib/auth'
 import { dicebear, diceStyles, photoError, profileApi, randomSeeds } from '../lib/profile'
-import { NOTO_CREDIT, NOTO_LICENSE, emojiCats, findEmojis, notoUrl } from '../lib/emoji'
+import { LazyAnim } from '../components/LazyAnim'
+import { NOTO_CREDIT, NOTO_LICENSE, emojiCats, findEmojis, notoStill, notoUrl } from '../lib/emoji'
+import { MEMEGEN_CREDIT, MEMEGEN_LICENSE, fetchMemes, findMemes, memeUrl } from '../lib/memes'
 import { notify } from '../lib/store'
 import { useSWR } from '../lib/swr'
 
@@ -40,7 +42,7 @@ export function Profile() {
         <CardHead title="Perfil" icon="user" info="Seu nome de exibição e sua foto aparecem para os outros no chat e em quem está online. O projetor guarda só o endereço da foto, nunca a imagem." />
         <Show when={u()} fallback={<div class="skeleton profile-head"><span class="sk sk-ic" /><span class="sk sk-line" /></div>}>
           <div class="profile-head">
-            <span class="avatar-lg"><Avatar name={curDisplay() || u()!.name} picture={err() ? undefined : curPhoto()} /></span>
+            <span class="avatar-lg"><Avatar name={curDisplay() || u()!.name} picture={err() ? undefined : curPhoto()} animate /></span>
             <span><b>{curDisplay() || u()!.name}</b><span class="hint">@{u()!.name} · {u()!.role === 'admin' ? 'administrador' : 'usuário'}</span></span>
           </div>
         </Show>
@@ -89,7 +91,7 @@ export function Profile() {
 
 /** Foto por URL (qualquer formato que o navegador abre) + fontes gratuitas, tudo pelo navegador. */
 function PhotoPicker(p: { value: string; error: string | null; onChange: (v: string) => void; name: string }) {
-  const [src, setSrc] = createSignal<'url' | 'avatar' | 'emoji'>('url')
+  const [src, setSrc] = createSignal<'url' | 'avatar' | 'emoji' | 'meme'>('url')
   const [style, setStyle] = createSignal<string>(diceStyles[0])
   const [seeds, setSeeds] = createSignal(randomSeeds(8))
   const [cat, setCat] = createSignal(emojiCats[0])
@@ -97,10 +99,11 @@ function PhotoPicker(p: { value: string; error: string | null; onChange: (v: str
   const [broken, setBroken] = createSignal(false)
   return (
     <div class="opts">
-      <div class="seg seg3" role="tablist" aria-label="Origem da foto">
+      <div class="seg seg4" role="tablist" aria-label="Origem da foto">
         <button role="tab" aria-selected={(src() === 'url') ? "true" : "false"} onClick={() => setSrc('url')}>Link</button>
         <button role="tab" aria-selected={(src() === 'avatar') ? "true" : "false"} onClick={() => setSrc('avatar')}>Avatares</button>
         <button role="tab" aria-selected={(src() === 'emoji') ? "true" : "false"} onClick={() => setSrc('emoji')}>Emojis animados</button>
+        <button role="tab" aria-selected={(src() === 'meme') ? "true" : "false"} onClick={() => setSrc('meme')}>Memes</button>
       </div>
       <Switch>
         <Match when={src() === 'url'}>
@@ -151,13 +154,16 @@ function PhotoPicker(p: { value: string; error: string | null; onChange: (v: str
             </label>
           </div>
           <div class="pick-grid emoji-grid" role="listbox" aria-label="Emojis animados" data-testid="emoji-grid">
-            <For each={findEmojis(q(), cat())} fallback={<p class="hint">Nenhum emoji com esse nome.</p>}>{(e) => (
+            <Paged items={findEmojis(q(), cat())} empty="Nenhum emoji com esse nome.">{(e) => (
               <button role="option" class="pick" aria-selected={(p.value === notoUrl(e.cp)) ? "true" : "false"} data-tip={e.name.split(' ')[0]} aria-label={e.name} onClick={() => p.onChange(notoUrl(e.cp))}>
-                <img src={notoUrl(e.cp)} alt="" loading="lazy" width="96" height="96" />
+                <LazyAnim still={notoStill(e.cp)} anim={notoUrl(e.cp)} active={p.value === notoUrl(e.cp)} size={96} />
               </button>
-            )}</For>
+            )}</Paged>
           </div>
           <p class="hint credit" style={{ margin: 0 }}><a href={NOTO_LICENSE} target="_blank" rel="noreferrer">{NOTO_CREDIT}</a></p>
+        </Match>
+        <Match when={src() === 'meme'}>
+          <MemePicker value={p.value} onChange={p.onChange} />
         </Match>
       </Switch>
     </div>
@@ -225,3 +231,61 @@ function PasswordForm(p: { hasPassword: boolean }) {
   )
 }
 
+
+/** Render incremental (#60): mostra aos poucos e carrega mais quando o fim da grade aparece. */
+function Paged<T>(p: { items: T[]; empty: string; step?: number; children: (it: T) => any }) {
+  const step = p.step ?? 48
+  const [n, setN] = createSignal(step)
+  let io: IntersectionObserver | undefined
+  const watch = (el: HTMLDivElement) => {
+    io?.disconnect()
+    if (typeof IntersectionObserver !== 'function') return
+    io = new IntersectionObserver(([e]) => { if (e.isIntersecting) setN((v) => v + step) })
+    io.observe(el)
+  }
+  onCleanup(() => io?.disconnect())
+  return (
+    <>
+      <For each={p.items.slice(0, n())} fallback={<p class="hint">{p.empty}</p>}>{(it) => p.children(it)}</For>
+      <Show when={p.items.length > n()}><div ref={watch} class="pick-more" aria-hidden="true" /></Show>
+    </>
+  )
+}
+
+/** memegen.link: modelo + texto em cima e embaixo; guarda só a URL do WebP (#62). */
+function MemePicker(p: { value: string; onChange: (v: string) => void }) {
+  const memes = useSWR('memegen', fetchMemes)
+  const [q, setQ] = createSignal('')
+  const [top, setTop] = createSignal('')
+  const [bottom, setBottom] = createSignal('')
+  const [pick, setPick] = createSignal<string | null>(null)
+  const apply = (id: string) => { setPick(id); p.onChange(memeUrl(id, top(), bottom())) }
+  return (
+    <>
+      <div class="form-cols">
+        <label class="field">Buscar modelo
+          <input value={q()} onInput={(e) => setQ(e.currentTarget.value)} placeholder="cat, doge, drake…" aria-label="Buscar meme" data-testid="meme-search" />
+        </label>
+        <label class="field">Texto de cima
+          <input value={top()} maxlength={60} onInput={(e) => { setTop(e.currentTarget.value); if (pick()) apply(pick()!) }} aria-label="Texto de cima" />
+        </label>
+        <label class="field">Texto de baixo
+          <input value={bottom()} maxlength={60} onInput={(e) => { setBottom(e.currentTarget.value); if (pick()) apply(pick()!) }} aria-label="Texto de baixo" />
+        </label>
+      </div>
+      <Show when={memes.data()} fallback={
+        <Show when={memes.error()} fallback={<div class="pick-grid skeleton" data-testid="meme-skeleton"><For each={[1, 2, 3, 4, 5, 6, 7, 8]}>{() => <span class="sk pick" />}</For></div>}>
+          <p class="error">Não deu para carregar os modelos do memegen.link.</p>
+        </Show>}>
+        <div class="pick-grid emoji-grid" role="listbox" aria-label="Memes" data-testid="meme-grid">
+          <Paged items={findMemes(memes.data()!, q())} empty="Nenhum modelo com esse nome." step={36}>{(m) => (
+            <button role="option" class="pick" aria-selected={(pick() === m.id || p.value.startsWith(memeUrl(m.id).replace('.webp', ''))) ? "true" : "false"} data-tip={m.name} aria-label={m.name} onClick={() => apply(m.id)}>
+              <LazyAnim still={memeUrl(m.id, '', '', 128).replace('.webp', '.jpg')} anim={memeUrl(m.id, '', '', 128)} active={m.animated && pick() === m.id} size={96} />
+            </button>
+          )}</Paged>
+        </div>
+      </Show>
+      <p class="hint credit" style={{ margin: 0 }}><a href={MEMEGEN_LICENSE} target="_blank" rel="noreferrer">{MEMEGEN_CREDIT}</a></p>
+    </>
+  )
+}
