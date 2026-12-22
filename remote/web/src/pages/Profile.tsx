@@ -4,7 +4,8 @@ import { Avatar } from '../components/Avatar'
 import { CardHead } from '../components/CardHead'
 import { Icon } from '../components/Icon'
 import { authApi, refreshMe } from '../lib/auth'
-import { dicebear, diceStyles, giphyKey, photoError, profileApi, randomSeeds, searchGiphy, setGiphyKey } from '../lib/profile'
+import { dicebear, diceStyles, photoError, profileApi, randomSeeds } from '../lib/profile'
+import { NOTO_CREDIT, NOTO_LICENSE, emojiCats, findEmojis, notoUrl } from '../lib/emoji'
 import { notify } from '../lib/store'
 import { useSWR } from '../lib/swr'
 
@@ -88,19 +89,18 @@ export function Profile() {
 
 /** Foto por URL (qualquer formato que o navegador abre) + fontes gratuitas, tudo pelo navegador. */
 function PhotoPicker(p: { value: string; error: string | null; onChange: (v: string) => void; name: string }) {
-  const [src, setSrc] = createSignal<'url' | 'avatar' | 'gif'>('url')
+  const [src, setSrc] = createSignal<'url' | 'avatar' | 'emoji'>('url')
   const [style, setStyle] = createSignal<string>(diceStyles[0])
   const [seeds, setSeeds] = createSignal(randomSeeds(8))
-  const [key, setKey] = createSignal(giphyKey())
+  const [cat, setCat] = createSignal(emojiCats[0])
   const [q, setQ] = createSignal('')
-  const [gifs, setGifs] = createSignal<{ id: string; title: string; thumb: string; url: string }[]>([])
   const [broken, setBroken] = createSignal(false)
   return (
     <div class="opts">
       <div class="seg seg3" role="tablist" aria-label="Origem da foto">
         <button role="tab" aria-selected={(src() === 'url') ? "true" : "false"} onClick={() => setSrc('url')}>Link</button>
         <button role="tab" aria-selected={(src() === 'avatar') ? "true" : "false"} onClick={() => setSrc('avatar')}>Avatares</button>
-        <button role="tab" aria-selected={(src() === 'gif') ? "true" : "false"} onClick={() => setSrc('gif')}>GIFs</button>
+        <button role="tab" aria-selected={(src() === 'emoji') ? "true" : "false"} onClick={() => setSrc('emoji')}>Emojis animados</button>
       </div>
       <Switch>
         <Match when={src() === 'url'}>
@@ -139,28 +139,25 @@ function PhotoPicker(p: { value: string; error: string | null; onChange: (v: str
             }}</For>
           </div>
         </Match>
-        <Match when={src() === 'gif'}>
-          <p class="hint" style={{ margin: 0 }}>Nenhum serviço grande de GIF tem busca grátis sem chave. Crie uma chave grátis em developers.giphy.com e cole aqui: ela fica só neste navegador, nunca vai para o projetor. Ou cole o link de qualquer GIF/WebP na aba Link.</p>
+        <Match when={src() === 'emoji'}>
           <div class="form-cols">
-            <label class="field">Chave do GIPHY (opcional)
-              <input type="password" autocomplete="off" value={key()} onInput={(e) => setKey(e.currentTarget.value)} onChange={(e) => setGiphyKey(e.currentTarget.value)} aria-label="Chave do GIPHY" />
+            <label class="field">Buscar
+              <input value={q()} onInput={(e) => setQ(e.currentTarget.value)} placeholder="fantasma, festa, gato…" aria-label="Buscar emoji" data-testid="emoji-search" />
             </label>
-            <form class="field" onSubmit={(e) => e.preventDefault()}>Buscar
-              <div style={{ display: 'flex', gap: '8px' }}>
-                <input value={q()} onInput={(e) => setQ(e.currentTarget.value)} placeholder="gato, ghost…" aria-label="Buscar GIF" style={{ flex: 1, 'min-width': 0 }} />
-                <AsyncButton tip="Buscar GIFs" disabled={!key() || !q().trim()} run={async () => {
-                  try { setGifs(await searchGiphy(q(), key())) } catch (e) { notify((e as Error).message) }
-                }}><Icon name="search" /></AsyncButton>
-              </div>
-            </form>
+            <label class="field">Categoria
+              <select value={cat()} disabled={!!q().trim()} onChange={(e) => setCat(e.currentTarget.value)} aria-label="Categoria de emoji">
+                <For each={emojiCats}>{(c) => <option value={c}>{c}</option>}</For>
+              </select>
+            </label>
           </div>
-          <div class="pick-grid" role="listbox" aria-label="GIFs">
-            <For each={gifs()}>{(g) => (
-              <button role="option" class="pick" aria-selected={(p.value === g.url) ? "true" : "false"} data-tip="Usar este GIF" aria-label={g.title || 'GIF'} onClick={() => p.onChange(g.url)}>
-                <img src={g.thumb} alt="" loading="lazy" referrerpolicy="no-referrer" />
+          <div class="pick-grid emoji-grid" role="listbox" aria-label="Emojis animados" data-testid="emoji-grid">
+            <For each={findEmojis(q(), cat())} fallback={<p class="hint">Nenhum emoji com esse nome.</p>}>{(e) => (
+              <button role="option" class="pick" aria-selected={(p.value === notoUrl(e.cp)) ? "true" : "false"} data-tip={e.name.split(' ')[0]} aria-label={e.name} onClick={() => p.onChange(notoUrl(e.cp))}>
+                <img src={notoUrl(e.cp)} alt="" loading="lazy" width="96" height="96" />
               </button>
             )}</For>
           </div>
+          <p class="hint credit" style={{ margin: 0 }}><a href={NOTO_LICENSE} target="_blank" rel="noreferrer">{NOTO_CREDIT}</a></p>
         </Match>
       </Switch>
     </div>

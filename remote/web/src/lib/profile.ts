@@ -39,24 +39,3 @@ export const diceStyles = ['adventurer', 'avataaars', 'bottts', 'fun-emoji', 'lo
 export const dicebear = (style: string, seed: string) => `https://api.dicebear.com/9.x/${style}/svg?seed=${encodeURIComponent(seed)}`
 export const randomSeeds = (n: number, rnd: () => number = Math.random) => Array.from({ length: n }, () => rnd().toString(36).slice(2, 10))
 
-/**
- * GIF/WebP: nenhum provedor grande tem busca gratuita sem chave (Tenor foi desligado em 2026;
- * GIPHY e KLIPY exigem chave grátis). A chave do GIPHY é opcional e fica só neste navegador.
- */
-const GKEY = 'hy300.giphyKey'
-export const giphyKey = () => localStorage.getItem(GKEY) ?? ''
-export const setGiphyKey = (k: string) => (k.trim() ? localStorage.setItem(GKEY, k.trim()) : localStorage.removeItem(GKEY))
-
-type GiphyItem = { id: string; title: string; images: { fixed_width_small?: { url: string; webp?: string }; original?: { url: string; webp?: string } } }
-export function giphyResults(data: { data?: GiphyItem[] }): { id: string; title: string; thumb: string; url: string }[] {
-  return (data.data ?? []).flatMap((g) => {
-    const o = g.images.original, t = g.images.fixed_width_small ?? o
-    const url = o?.webp || o?.url
-    return url && t ? [{ id: g.id, title: g.title, thumb: t.webp || t.url, url }] : []
-  })
-}
-export async function searchGiphy(q: string, key = giphyKey()) {
-  const r = await fetch(`https://api.giphy.com/v1/gifs/search?api_key=${encodeURIComponent(key)}&q=${encodeURIComponent(q)}&limit=12&rating=g`)
-  if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? 'Chave do GIPHY inválida' : `GIPHY: HTTP ${r.status}`)
-  return giphyResults(await r.json())
-}
