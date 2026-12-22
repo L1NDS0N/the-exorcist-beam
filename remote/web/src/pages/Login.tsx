@@ -1,15 +1,17 @@
 import { For, Match, Show, Switch, createSignal } from 'solid-js'
 import { GoogleLogin } from '../components/GoogleLogin'
+import { LoginApproval, pendingLogin, savePendingLogin } from '../components/LoginApproval'
 import { authApi, googleOn, needsSetup, refreshMe, takePairSecret, type PairRef, type UserInfo } from '../lib/auth'
 import { Icon } from '../components/Icon'
 import { Logo } from '../components/Logo'
 
-type Step = 'google' | 'start' | 'waiting' | 'choose' | 'setup' | 'password'
+type Step = 'google' | 'approval' | 'start' | 'waiting' | 'choose' | 'setup' | 'password'
 
 /** Tela de entrada: QR na tela do projetor (padrao), codigo de 6 digitos ou senha. */
 export function Login() {
   const secret = takePairSecret()
-  const [step, setStep] = createSignal<Step>('start')
+  const [asked, setAsked] = createSignal(secret ? null : pendingLogin())
+  const [step, setStep] = createSignal<Step>(secret || !pendingLogin() ? 'start' : 'approval')
   const [err, setErr] = createSignal('')
   const [busy, setBusy] = createSignal(false)
   const [users, setUsers] = createSignal<UserInfo[]>([])
@@ -40,7 +42,11 @@ export function Login() {
   let lName!: HTMLInputElement, lPass!: HTMLInputElement
   const login = (e: Event) => {
     e.preventDefault()
-    run(async () => { await authApi.login(lName.value.trim(), lPass.value); await refreshMe() })
+    run(async () => {
+      const wait = await authApi.login(lName.value.trim(), lPass.value)
+      if (!wait) return refreshMe()
+      savePendingLogin(wait.id); setAsked(wait.id); setStep('approval')
+    })
   }
 
   return (
@@ -62,6 +68,9 @@ export function Login() {
           </Match>
           <Match when={step() === 'google'}>
             <GoogleLogin onBack={() => setStep('start')} />
+          </Match>
+          <Match when={step() === 'approval' && asked()}>
+            <LoginApproval id={asked()!} onEnd={(m) => { setErr(m ?? ''); setStep('password') }} />
           </Match>
           <Match when={step() === 'waiting'}>
             <p>Escaneie o QR que apareceu no projetor com a câmera do celular.</p>
