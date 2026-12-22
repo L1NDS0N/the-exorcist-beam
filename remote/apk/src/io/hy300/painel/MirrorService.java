@@ -232,9 +232,18 @@ public class MirrorService extends Service {
         if (surface == null) throw new IOException("sem superficie");
         MediaFormat f = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, 1280, 720);
         f.setByteBuffer("csd-0", ByteBuffer.wrap(csd));
-        if (Build.VERSION.SDK_INT >= 30) f.setInteger(MediaFormat.KEY_LOW_LATENCY, 1);
-        final MediaCodec c = MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_VIDEO_AVC);
-        c.configure(f, surface, null, 0);
+        MediaCodec t = MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_VIDEO_AVC);
+        if (Build.VERSION.SDK_INT >= 30) {
+            f.setInteger(MediaFormat.KEY_LOW_LATENCY, 1);
+            try { t.configure(f, surface, null, 0); }
+            catch (RuntimeException e) { // o decoder da Rockchip recusa low-latency (-1010): refaz sem
+                t.release();
+                f.removeKey(MediaFormat.KEY_LOW_LATENCY);
+                t = MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_VIDEO_AVC);
+                t.configure(f, surface, null, 0);
+            }
+        } else t.configure(f, surface, null, 0);
+        final MediaCodec c = t;
         c.start();
         Thread drain = new Thread(() -> {
             MediaCodec.BufferInfo bi = new MediaCodec.BufferInfo();
