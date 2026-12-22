@@ -102,7 +102,7 @@ final class Panel {
         }
     }
 
-    private static String sha256(X509Certificate c) throws CertificateException {
+    static String sha256(X509Certificate c) throws CertificateException {
         try {
             byte[] d = MessageDigest.getInstance("SHA-256").digest(c.getEncoded());
             StringBuilder sb = new StringBuilder();

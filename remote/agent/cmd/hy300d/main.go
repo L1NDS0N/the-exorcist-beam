@@ -30,6 +30,7 @@ import (
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/guard"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/input"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/logbuf"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/mdns"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/media"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/metrics"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/mirror"
@@ -54,6 +55,7 @@ func main() {
 	useTLS := flag.String("tls", "auto", "HTTPS na mesma porta: on, off ou auto (on no aparelho, off no simulado)")
 	localAddr := flag.String("local", "127.0.0.1:8301", "servidor so-local (player e tela compartilhada do APK)")
 	acmeStaging := flag.Bool("acme-staging", false, "usar o ambiente de testes do Let's Encrypt")
+	mdnsName := flag.String("name", "Projetor HY300", "nome anunciado na rede local (mDNS, app do celular)")
 	dataDir := flag.String("data", "/data/local/tmp/hy300d-data", "pasta de dados (agendamento, estatisticas)")
 	flag.Parse()
 
@@ -211,12 +213,15 @@ func main() {
 		log.Fatal(err)
 	}
 	srv.Addr = *addr
+	txt := map[string]string{"version": version, "https": "0"}
 	if srv.TLS {
 		cert, err := tlsx.LoadOrCreate(file("cert.pem"), tlsx.LocalIPs(), time.Now())
 		if err != nil {
 			log.Fatal(err)
 		}
 		log.Printf("HTTPS ativo; impressao digital do certificado: %s", tlsx.Fingerprint(cert))
+		txt["https"] = "1"
+		txt["sha256"] = strings.ToLower(strings.ReplaceAll(tlsx.Fingerprint(cert), ":", ""))
 		cm := acmex.New(filepath.Dir(file("cert.pem")))
 		cm.Log = log.Printf
 		cm.Staging = *acmeStaging
@@ -237,6 +242,16 @@ func main() {
 			}
 			return &self, nil
 		}})
+	}
+	// anuncio na rede local para o app do celular achar o projetor sozinho (#4)
+	if _, p, err := net.SplitHostPort(ln.Addr().String()); err == nil && !*fake {
+		port, _ := strconv.Atoi(p)
+		ad := &mdns.Info{Name: *mdnsName, Host: "hy300", Port: port, TXT: txt, IPs: tlsx.LocalIPs}
+		go func() {
+			if err := ad.Run(context.Background()); err != nil {
+				log.Printf("mDNS desligado: %v", err)
+			}
+		}()
 	}
 	log.Printf("hy300d %s escutando em %s (simulado=%v, https=%v)", version, *addr, *fake, srv.TLS)
 	log.Fatal(http.Serve(ln, srv.Handler()))

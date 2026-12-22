@@ -147,3 +147,15 @@ export function phoneMirrorLink(origin: string, ticket: string): string {
   const q = `base=${encodeURIComponent(origin)}&t=${encodeURIComponent(ticket)}`
   return `intent://espelhar?${q}#Intent;scheme=exorcistbeam;package=io.exorcist.beam;S.browser_fallback_url=${encodeURIComponent(phoneApkUrl)};end`
 }
+
+/** Ponte injetada pelo app Exorcist Beam (WebView) so na origem do projetor. */
+type Bridge = { mirror(base: string, ticket: string): void }
+export const nativeBridge = (): Bridge | undefined => (globalThis as { ExorcistBeam?: Bridge }).ExorcistBeam
+export const inApp = () => !!nativeBridge() || (typeof navigator !== 'undefined' && / ExorcistBeam\//.test(navigator.userAgent))
+
+/** Dentro do app chama o espelhamento nativo direto; no navegador abre o app pelo intent. */
+export function openPhoneMirror(origin: string, ticket: string, go: (url: string) => void = (u) => { location.href = u }) {
+  const b = nativeBridge()
+  if (b) b.mirror(origin, ticket)
+  else go(phoneMirrorLink(origin, ticket))
+}
