@@ -1,7 +1,9 @@
 package api
 
 import (
+	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/auth"
@@ -33,5 +35,25 @@ func TestModoConvidadoEAvisos(t *testing.T) {
 	s.chatNotice("bia", "", "oi")
 	if m := <-got; m != "Chat|bia mandou mensagem" {
 		t.Errorf("aviso = %q", m)
+	}
+}
+
+// O painel esconde o que o modo convidado barra: /me diz se ele vale para esta pessoa.
+func TestMeDizSeOConvidadoVale(t *testing.T) {
+	s, _, _ := newTest(t)
+	h := s.Handler()
+	if err := s.Auth.AddUser("bia", "segredo2", auth.User, false); err != nil {
+		t.Fatal(err)
+	}
+	_ = s.Config.Update(func(v *settings.Values) { v.Server.Guest = true })
+	tok, _ := s.Auth.Login("bia", "segredo2", "")
+	for who, want := range map[string]string{testTok: `"guest":false`, tok: `"guest":true`} {
+		req := httptest.NewRequest("GET", "/api/auth/me", nil)
+		req.AddCookie(&http.Cookie{Name: cookieName, Value: who})
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		if !strings.Contains(rec.Body.String(), want) {
+			t.Errorf("queria %s: %s", want, rec.Body)
+		}
 	}
 }

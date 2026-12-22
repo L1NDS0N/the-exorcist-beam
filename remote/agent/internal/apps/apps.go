@@ -14,6 +14,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/disk"
 )
 
 // Dir e onde o APK (AppsReceiver) grava apps.json e icons/<pacote>.png.
@@ -91,7 +93,7 @@ func (u *Usage) Record(pkg string, w float64, now time.Time, minGap time.Duratio
 	u.m[pkg] = use{Score: decay(cur.Score, cur.At, now) + w, At: now}
 	if u.path != "" {
 		b, _ := json.Marshal(u.m)
-		_ = os.WriteFile(u.path, b, 0o600)
+		_ = disk.Write(u.path, b)
 	}
 }
 

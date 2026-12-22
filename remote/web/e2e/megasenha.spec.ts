@@ -15,6 +15,8 @@ test('Megasenha Royale: palavra secreta, dicas validadas, primeiro acerto pontua
   await page.getByLabel('Tema').selectOption('meu')
   await page.getByLabel('Voltas').selectOption('1')
   await page.getByLabel(/^Palavras/).fill('Girassol\nMaçã\nCachoeira\nTrovão\nDominó')
+  // página mais larga que a tela faz o toque cair no lugar errado no celular
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
   await page.getByRole('button', { name: 'Começar' }).click()
 
   // só o dealer vê a palavra

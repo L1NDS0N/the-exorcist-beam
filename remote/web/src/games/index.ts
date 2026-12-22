@@ -49,6 +49,8 @@ export const gameUIs: Record<string, GameUI> = {
   termometro: game(() => import('./Termometro').then((m) => m.termometro)),
   sequencia: game(() => import('./Sequencia').then((m) => m.sequencia)),
   letra: game(() => import('./Letra').then((m) => m.letra)),
+  memoria: game(() => import('./Memoria').then((m) => m.memoria)),
+  quebracabeca: game(() => import('./QuebraCabeca').then((m) => m.quebracabeca)),
   mentira: game(() => import('./Mentira').then((m) => m.mentira)),
   quemfamilia: game(() => import('./QuemFamilia').then((m) => m.quemfamilia)),
 }

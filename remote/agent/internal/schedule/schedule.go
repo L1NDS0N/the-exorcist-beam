@@ -7,6 +7,8 @@ import (
 	"os"
 	"sync"
 	"time"
+
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/disk"
 )
 
 // Acoes aceitas, executadas na ordem abaixo.
@@ -116,5 +118,5 @@ func (s *Scheduler) save() {
 		return
 	}
 	b, _ := json.Marshal(j)
-	_ = os.WriteFile(s.path, b, 0o600)
+	_ = disk.Write(s.path, b)
 }

@@ -1,0 +1,425 @@
+{
+ "schema": 1,
+ "versao": "9306682238",
+ "temas": [
+  {
+   "id": "fotos-animais",
+   "nome": "Fotos: animais",
+   "credit": "Wikimedia Commons (licenças livres, autor em cada carta)",
+   "itens": [
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bf/African_Elephant_%28Loxodonta_africana%29_male_%2817289351322%29.jpg/960px-African_Elephant_%28Loxodonta_africana%29_male_%2817289351322%29.jpg",
+     "label": "Elefante",
+     "credit": "Bernard DUPONT from FRANCE, CC BY-SA 2.0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5a/006_Toco_toucan_in_Encontro_das_%C3%81guas_State_Park_Photo_by_Giles_Laurent_%28cropped%29.jpg/960px-006_Toco_toucan_in_Encontro_das_%C3%81guas_State_Park_Photo_by_Giles_Laurent_%28cropped%29.jpg",
+     "label": "Tucano",
+     "credit": "Giles Laurent, CC BY-SA 4.0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/0/0a/Standing_jaguar.jpg",
+     "label": "Onça-pintada",
+     "credit": "USFWS, Public domain, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Capybaracropped.jpg/960px-Capybaracropped.jpg",
+     "label": "Capivara",
+     "credit": "Giles Laurent, CC BY-SA 4.0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/a/a3/Aptenodytes_forsteri_-Snow_Hill_Island%2C_Antarctica_-adults_and_juvenile-8.jpg",
+     "label": "Pinguim",
+     "credit": "Ian Duffy from UK, CC BY 2.0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/05/008_Hyacinth_macaw_couple_kissing_under_Pink_Ip%C3%AA_tree_in_Encontro_das_%C3%81guas_State_Park_Photo_by_Giles_Laurent.jpg/960px-008_Hyacinth_macaw_couple_kissing_under_Pink_Ip%C3%AA_tree_in_Encontro_das_%C3%81guas_State_Park_Photo_by_Giles_Laurent.jpg",
+     "label": "Arara-azul",
+     "credit": "Giles Laurent, CC BY-SA 4.0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/be/Bicho-pregui%C3%A7a_3.jpg/960px-Bicho-pregui%C3%A7a_3.jpg",
+     "label": "Bicho-preguiça",
+     "credit": "Daniella Maraschiello, CC BY-SA 4.0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Green_sea_turtle_%28Chelonia_mydas%29_Moorea.jpg/960px-Green_sea_turtle_%28Chelonia_mydas%29_Moorea.jpg",
+     "label": "Tartaruga",
+     "credit": "Charles J. Sharp, CC BY-SA 4.0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/57/Octopus2.jpg/960px-Octopus2.jpg",
+     "label": "Polvo",
+     "credit": "albert kok, CC BY-SA 3.0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/Equus_quagga_burchellii_-_Etosha%2C_2014.jpg/960px-Equus_quagga_burchellii_-_Etosha%2C_2014.jpg",
+     "label": "Zebra",
+     "credit": "Yathin S Krishnappa, CC BY-SA 3.0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/68/Yemen_Chameleon.jpg/960px-Yemen_Chameleon.jpg",
+     "label": "Camaleão",
+     "credit": "Kupos, CC BY-SA 3.0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/21/American_Flamingo_JG.jpg/960px-American_Flamingo_JG.jpg",
+     "label": "Flamingo",
+     "credit": "JeffreyGammon, CC BY 4.0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/3/3b/Myresluger2.jpg",
+     "label": "Tamanduá-bandeira",
+     "credit": "Malene Thyssen, CC BY-SA 3.0, via Wikimedia Commons"
+    }
+   ]
+  },
+  {
+   "id": "fotos-lugares",
+   "nome": "Fotos: lugares famosos",
+   "credit": "Wikimedia Commons (licenças livres, autor em cada carta)",
+   "itens": [
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4f/Christ_the_Redeemer_-_Cristo_Redentor.jpg/960px-Christ_the_Redeemer_-_Cristo_Redentor.jpg",
+     "label": "Cristo Redentor",
+     "credit": "Arne Müseler, CC BY-SA 3.0 de, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/85/Tour_Eiffel_Wikimedia_Commons_%28cropped%29.jpg/960px-Tour_Eiffel_Wikimedia_Commons_%28cropped%29.jpg",
+     "label": "Torre Eiffel",
+     "credit": "Benh LIEU SONG, Public domain, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/96/Pyramids_of_the_Giza_Necropolis.jpg/960px-Pyramids_of_the_Giza_Necropolis.jpg",
+     "label": "Pirâmides de Gizé",
+     "credit": "KennyOMG, CC BY-SA 4.0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/de/Colosseo_2020.jpg/960px-Colosseo_2020.jpg",
+     "label": "Coliseu",
+     "credit": "FeaturedPics, CC BY-SA 4.0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/89/Front_view_of_Statue_of_Liberty_%28cropped%29.jpg/960px-Front_view_of_Statue_of_Liberty_%28cropped%29.jpg",
+     "label": "Estátua da Liberdade",
+     "credit": "AskALotl, CC0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/The_Great_Wall_of_China_at_Jinshanling-edit.jpg/960px-The_Great_Wall_of_China_at_Jinshanling-edit.jpg",
+     "label": "Muralha da China",
+     "credit": "Severin.stalder, CC BY-SA 3.0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8d/P%C3%A3o_de_A%C3%A7ucar_-_Sugarloaf_Mountain_-_Zuckerhut_-_2022.jpg/960px-P%C3%A3o_de_A%C3%A7ucar_-_Sugarloaf_Mountain_-_Zuckerhut_-_2022.jpg",
+     "label": "Pão de Açúcar",
+     "credit": "Arne Müseler, CC BY-SA 3.0 de, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/91/Aerial_Foz_de_Igua%C3%A7u_26_Nov_2005.jpg/960px-Aerial_Foz_de_Igua%C3%A7u_26_Nov_2005.jpg",
+     "label": "Cataratas do Iguaçu",
+     "credit": "Mariordo (Mario Roberto Durán Ortiz), CC BY-SA 4.0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/05/Elizabeth_Tower_and_the_north_front_of_the_Palace_of_Westminster%2C_London.jpg/960px-Elizabeth_Tower_and_the_north_front_of_the_Palace_of_Westminster%2C_London.jpg",
+     "label": "Big Ben",
+     "credit": "Christian David, CC BY-SA 4.0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Taj_Mahal_%28Edited%29.jpeg/960px-Taj_Mahal_%28Edited%29.jpeg",
+     "label": "Taj Mahal",
+     "credit": "Yann; edited by Jim Carter, CC BY-SA 4.0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bb/Machu_Picchu%2C_2023_%28012%29.jpg/960px-Machu_Picchu%2C_2023_%28012%29.jpg",
+     "label": "Machu Picchu",
+     "credit": "Draceane, CC BY-SA 4.0, via Wikimedia Commons"
+    }
+   ]
+  },
+  {
+   "id": "fotos-mundo",
+   "nome": "Fotos: de tudo um pouco",
+   "credit": "Wikimedia Commons (licenças livres, autor em cada carta)",
+   "itens": [
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4f/Christ_the_Redeemer_-_Cristo_Redentor.jpg/960px-Christ_the_Redeemer_-_Cristo_Redentor.jpg",
+     "label": "Cristo Redentor",
+     "credit": "Arne Müseler, CC BY-SA 3.0 de, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/85/Tour_Eiffel_Wikimedia_Commons_%28cropped%29.jpg/960px-Tour_Eiffel_Wikimedia_Commons_%28cropped%29.jpg",
+     "label": "Torre Eiffel",
+     "credit": "Benh LIEU SONG, Public domain, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/96/Pyramids_of_the_Giza_Necropolis.jpg/960px-Pyramids_of_the_Giza_Necropolis.jpg",
+     "label": "Pirâmides de Gizé",
+     "credit": "KennyOMG, CC BY-SA 4.0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/de/Colosseo_2020.jpg/960px-Colosseo_2020.jpg",
+     "label": "Coliseu",
+     "credit": "FeaturedPics, CC BY-SA 4.0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/89/Front_view_of_Statue_of_Liberty_%28cropped%29.jpg/960px-Front_view_of_Statue_of_Liberty_%28cropped%29.jpg",
+     "label": "Estátua da Liberdade",
+     "credit": "AskALotl, CC0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/The_Great_Wall_of_China_at_Jinshanling-edit.jpg/960px-The_Great_Wall_of_China_at_Jinshanling-edit.jpg",
+     "label": "Muralha da China",
+     "credit": "Severin.stalder, CC BY-SA 3.0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8d/P%C3%A3o_de_A%C3%A7ucar_-_Sugarloaf_Mountain_-_Zuckerhut_-_2022.jpg/960px-P%C3%A3o_de_A%C3%A7ucar_-_Sugarloaf_Mountain_-_Zuckerhut_-_2022.jpg",
+     "label": "Pão de Açúcar",
+     "credit": "Arne Müseler, CC BY-SA 3.0 de, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/91/Aerial_Foz_de_Igua%C3%A7u_26_Nov_2005.jpg/960px-Aerial_Foz_de_Igua%C3%A7u_26_Nov_2005.jpg",
+     "label": "Cataratas do Iguaçu",
+     "credit": "Mariordo (Mario Roberto Durán Ortiz), CC BY-SA 4.0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/05/Elizabeth_Tower_and_the_north_front_of_the_Palace_of_Westminster%2C_London.jpg/960px-Elizabeth_Tower_and_the_north_front_of_the_Palace_of_Westminster%2C_London.jpg",
+     "label": "Big Ben",
+     "credit": "Christian David, CC BY-SA 4.0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Taj_Mahal_%28Edited%29.jpeg/960px-Taj_Mahal_%28Edited%29.jpeg",
+     "label": "Taj Mahal",
+     "credit": "Yann; edited by Jim Carter, CC BY-SA 4.0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bb/Machu_Picchu%2C_2023_%28012%29.jpg/960px-Machu_Picchu%2C_2023_%28012%29.jpg",
+     "label": "Machu Picchu",
+     "credit": "Draceane, CC BY-SA 4.0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bf/African_Elephant_%28Loxodonta_africana%29_male_%2817289351322%29.jpg/960px-African_Elephant_%28Loxodonta_africana%29_male_%2817289351322%29.jpg",
+     "label": "Elefante",
+     "credit": "Bernard DUPONT from FRANCE, CC BY-SA 2.0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5a/006_Toco_toucan_in_Encontro_das_%C3%81guas_State_Park_Photo_by_Giles_Laurent_%28cropped%29.jpg/960px-006_Toco_toucan_in_Encontro_das_%C3%81guas_State_Park_Photo_by_Giles_Laurent_%28cropped%29.jpg",
+     "label": "Tucano",
+     "credit": "Giles Laurent, CC BY-SA 4.0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/0/0a/Standing_jaguar.jpg",
+     "label": "Onça-pintada",
+     "credit": "USFWS, Public domain, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Capybaracropped.jpg/960px-Capybaracropped.jpg",
+     "label": "Capivara",
+     "credit": "Giles Laurent, CC BY-SA 4.0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/a/a3/Aptenodytes_forsteri_-Snow_Hill_Island%2C_Antarctica_-adults_and_juvenile-8.jpg",
+     "label": "Pinguim",
+     "credit": "Ian Duffy from UK, CC BY 2.0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/05/008_Hyacinth_macaw_couple_kissing_under_Pink_Ip%C3%AA_tree_in_Encontro_das_%C3%81guas_State_Park_Photo_by_Giles_Laurent.jpg/960px-008_Hyacinth_macaw_couple_kissing_under_Pink_Ip%C3%AA_tree_in_Encontro_das_%C3%81guas_State_Park_Photo_by_Giles_Laurent.jpg",
+     "label": "Arara-azul",
+     "credit": "Giles Laurent, CC BY-SA 4.0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/be/Bicho-pregui%C3%A7a_3.jpg/960px-Bicho-pregui%C3%A7a_3.jpg",
+     "label": "Bicho-preguiça",
+     "credit": "Daniella Maraschiello, CC BY-SA 4.0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Green_sea_turtle_%28Chelonia_mydas%29_Moorea.jpg/960px-Green_sea_turtle_%28Chelonia_mydas%29_Moorea.jpg",
+     "label": "Tartaruga",
+     "credit": "Charles J. Sharp, CC BY-SA 4.0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/57/Octopus2.jpg/960px-Octopus2.jpg",
+     "label": "Polvo",
+     "credit": "albert kok, CC BY-SA 3.0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/Equus_quagga_burchellii_-_Etosha%2C_2014.jpg/960px-Equus_quagga_burchellii_-_Etosha%2C_2014.jpg",
+     "label": "Zebra",
+     "credit": "Yathin S Krishnappa, CC BY-SA 3.0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/68/Yemen_Chameleon.jpg/960px-Yemen_Chameleon.jpg",
+     "label": "Camaleão",
+     "credit": "Kupos, CC BY-SA 3.0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/21/American_Flamingo_JG.jpg/960px-American_Flamingo_JG.jpg",
+     "label": "Flamingo",
+     "credit": "JeffreyGammon, CC BY 4.0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/3/3b/Myresluger2.jpg",
+     "label": "Tamanduá-bandeira",
+     "credit": "Malene Thyssen, CC BY-SA 3.0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/74/%E0%B4%95%E0%B5%88%E0%B4%A4%E0%B4%9A%E0%B5%8D%E0%B4%9A%E0%B4%95%E0%B5%8D%E0%B4%95.jpg/960px-%E0%B4%95%E0%B5%88%E0%B4%A4%E0%B4%9A%E0%B5%8D%E0%B4%9A%E0%B4%95%E0%B5%8D%E0%B4%95.jpg",
+     "label": "Abacaxi",
+     "credit": "Suniltg at Malayalam Wikipedia, CC BY 3.0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/47/Taiwan_2009_Tainan_City_Organic_Farm_Watermelon_FRD_7962.jpg/960px-Taiwan_2009_Tainan_City_Organic_Farm_Watermelon_FRD_7962.jpg",
+     "label": "Melancia",
+     "credit": "Fred Hsu (Wikipedia:User:Fred Hsu on en.wikipedia), CC BY-SA 3.0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/Brigadeiro.jpg/960px-Brigadeiro.jpg",
+     "label": "Brigadeiro",
+     "credit": "User Mayra (Maych) on Flickr, CC BY-SA 2.0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/Cheesebread.jpg/960px-Cheesebread.jpg",
+     "label": "Pão de queijo",
+     "credit": "Murilo manzini, CC BY-SA 4.0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/9/90/Feijoada_%C3%A0_transmontada.jpg",
+     "label": "Feijoada",
+     "credit": "Adrião, CC BY 3.0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ad/A%C3%A7a%C3%AD.jpg/960px-A%C3%A7a%C3%AD.jpg",
+     "label": "Açaí",
+     "credit": "Gervásio Baptista/ABr, CC BY 3.0 br, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d6/%282014-11-22%29_La_Donosti_-_Agudos_-_Coxinha_de_Leitoa_Romerito_Pontes_%2815870107515%29.jpg/960px-%282014-11-22%29_La_Donosti_-_Agudos_-_Coxinha_de_Leitoa_Romerito_Pontes_%2815870107515%29.jpg",
+     "label": "Coxinha",
+     "credit": "Romerito Pontes from São Carlos, CC BY 2.0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/41/Left_side_of_Flying_Pigeon.jpg/960px-Left_side_of_Flying_Pigeon.jpg",
+     "label": "Bicicleta",
+     "credit": "齐健 from Peking, People's Republic of China, CC BY 2.0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/Classical_Guitar_two_views2.png/960px-Classical_Guitar_two_views2.png",
+     "label": "Violão",
+     "credit": "User:Martin Möller, CC BY-SA 2.0 de, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a6/Aerial_photograph_60D_2012_05_13_8760_DxO_retusche.jpg/960px-Aerial_photograph_60D_2012_05_13_8760_DxO_retusche.jpg",
+     "label": "Farol",
+     "credit": "Walter Rademacher, derivative work Lämpel, CC BY-SA 3.0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8a/2006_Ojiya_balloon_festival_011.jpg/960px-2006_Ojiya_balloon_festival_011.jpg",
+     "label": "Balão de ar quente",
+     "credit": "Kropsoq, CC BY-SA 3.0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/01/Steinway_Vienna_002.JPG/960px-Steinway_Vienna_002.JPG",
+     "label": "Piano",
+     "credit": "Gryffindor, CC BY-SA 3.0, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5c/Double-alaskan-rainbow.jpg/960px-Double-alaskan-rainbow.jpg",
+     "label": "Arco-íris",
+     "credit": "Eric Rolph at English Wikipedia, CC BY-SA 2.5, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/48/Augustine_volcano_Jan_24_2006_-_Cyrus_Read.jpg/960px-Augustine_volcano_Jan_24_2006_-_Cyrus_Read.jpg",
+     "label": "Vulcão",
+     "credit": "Cyrus Read Geophysicist USGS, Alaska Volcano Observatory cread@usgs.go, Public domain, via Wikimedia Commons"
+    },
+    {
+     "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/Aurora_borealis_over_Eielson_Air_Force_Base%2C_Alaska.jpg/960px-Aurora_borealis_over_Eielson_Air_Force_Base%2C_Alaska.jpg",
+     "label": "Aurora boreal",
+     "credit": "United States Air Force photo by Senior Airman Joshua Strang, Public domain, via Wikimedia Commons"
+    }
+   ]
+  },
+  {
+   "id": "objetos-emoji",
+   "nome": "Objetos e transportes (emoji)",
+   "credit": "Noto Emoji, Google, CC BY 4.0",
+   "itens": [
+    {
+     "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f680/512.png",
+     "label": "Foguete"
+    },
+    {
+     "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f6f8/512.png",
+     "label": "Disco voador"
+    },
+    {
+     "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f3b8/512.png",
+     "label": "Guitarra"
+    },
+    {
+     "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f3b2/512.png",
+     "label": "Dado"
+    },
+    {
+     "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f3c6/512.png",
+     "label": "Troféu"
+    },
+    {
+     "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f381/512.png",
+     "label": "Presente"
+    },
+    {
+     "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f388/512.png",
+     "label": "Balão"
+    },
+    {
+     "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/26bd/512.png",
+     "label": "Bola de futebol"
+    },
+    {
+     "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f4a1/512.png",
+     "label": "Lâmpada"
+    },
+    {
+     "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f3e0/512.png",
+     "label": "Casa"
+    },
+    {
+     "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f697/512.png",
+     "label": "Carro"
+    },
+    {
+     "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/2708/512.png",
+     "label": "Avião"
+    },
+    {
+     "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f6b2/512.png",
+     "label": "Bicicleta"
+    },
+    {
+     "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f681/512.png",
+     "label": "Helicóptero"
+    },
+    {
+     "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/2693/512.png",
+     "label": "Âncora"
+    },
+    {
+     "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f511/512.png",
+     "label": "Chave"
+    },
+    {
+     "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/231a/512.png",
+     "label": "Relógio"
+    },
+    {
+     "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f453/512.png",
+     "label": "Óculos"
+    },
+    {
+     "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f451/512.png",
+     "label": "Coroa"
+    }
+   ]
+  }
+ ]
+}
