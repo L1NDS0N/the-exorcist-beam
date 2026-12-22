@@ -8,6 +8,7 @@ export type Sample = {
   on: boolean // luz acesa
   play: boolean // vídeo ou música tocando
   app?: string // pacote em primeiro plano
+  u?: string // quem mexeu no painel nos minutos anteriores
 }
 export type Range = { from: number; to: number } // unix (s)
 export type Preset = 'today' | 'week' | 'month'
@@ -100,6 +101,42 @@ export function usage(l: Sample[]): { app: string; sec: number }[] {
   return [...m].map(([app, sec]) => ({ app, sec })).filter((x) => x.sec > 0).sort((a, b) => b.sec - a.sec)
 }
 
+/** Tempo de luz acesa por pessoa que mexeu no painel; '' = ninguém logado mexeu. */
+export function whoUsed(l: Sample[]): { user: string; sec: number }[] {
+  const m = new Map<string, number>()
+  l.forEach((s, i) => { if (s.on) m.set(s.u ?? '', (m.get(s.u ?? '') ?? 0) + secs(l, i)) })
+  return [...m].map(([user, sec]) => ({ user, sec })).filter((x) => x.sec > 0).sort((a, b) => b.sec - a.sec)
+}
+
+/** Tempo de tela (luz acesa) por dia do período, no fuso do aparelho. No máximo 62 dias (os mais recentes). */
+export function screenDays(l: Sample[], r: Range): { t: number; sec: number }[] {
+  const out: { t: number; sec: number }[] = []
+  const end = new Date(Math.max(r.from, r.to - 1) * 1000)
+  for (let d = new Date(end.getFullYear(), end.getMonth(), end.getDate()); d.getTime() / 1000 + DAY > r.from && out.length < 62; d.setDate(d.getDate() - 1)) {
+    out.unshift({ t: d.getTime() / 1000, sec: 0 })
+  }
+  const idx = new Map(out.map((x, i) => [dayLabel(x.t), i]))
+  l.forEach((s, i) => {
+    const k = s.on ? idx.get(dayLabel(s.t)) : undefined
+    if (k !== undefined) out[k].sec += secs(l, i)
+  })
+  return out
+}
+
+/** Sessões de uso: trechos seguidos de luz acesa (falha maior que MAX_GAP ou luz apagada encerra). */
+export function sessions(l: Sample[]): { from: number; to: number; users: string[] }[] {
+  const out: { from: number; to: number; users: string[] }[] = []
+  let cur: { from: number; to: number; users: string[] } | null = null
+  for (let i = 0; i < l.length; i++) {
+    const s = l[i]
+    if (!s.on) { cur = null; continue }
+    if (!cur || s.t - cur.to > MAX_GAP) { cur = { from: s.t, to: s.t, users: [] }; out.push(cur) }
+    cur.to = s.t + secs(l, i)
+    if (s.u && !cur.users.includes(s.u)) cur.users.push(s.u)
+  }
+  return out.filter((x) => x.to > x.from)
+}
+
 /** Quanto a temperatura muda depois de 1 h de vídeo seguido (pausa de até 5 min não quebra a sessão). */
 export function heatAfterHour(l: Sample[]): { delta: number; n: number } | null {
   const v = l.filter((s) => s.play && s.c > 0)
@@ -172,10 +209,10 @@ export function timeTicks(r: Range): { t: number; label: string }[] {
 }
 
 // ---- Exportar e importar ----
-const COLS = ['data', 't', 'temperatura_c', 'cpu_pct', 'ram_livre_mb', 'swap_usada_mb', 'luz_acesa', 'tocando', 'app']
+const COLS = ['data', 't', 'temperatura_c', 'cpu_pct', 'ram_livre_mb', 'swap_usada_mb', 'luz_acesa', 'tocando', 'app', 'usuario']
 
 export function toCSV(l: Sample[]): string {
-  const rows = l.map((s) => [new Date(s.t * 1000).toISOString(), s.t, s.c || '', s.cpu, s.ram, s.swap, +s.on, +s.play, s.app ?? ''].join(','))
+  const rows = l.map((s) => [new Date(s.t * 1000).toISOString(), s.t, s.c || '', s.cpu, s.ram, s.swap, +s.on, +s.play, s.app ?? '', s.u ?? ''].join(','))
   return [COLS.join(','), ...rows].join('\n') + '\n'
 }
 
@@ -194,5 +231,6 @@ export function fromJSON(text: string): Sample[] {
       t: s.t as number, c: num(s.c, 200), cpu: num(s.cpu, 100), ram: num(s.ram, 65535), swap: num(s.swap, 65535),
       on: s.on === true, play: s.play === true,
       ...(typeof s.app === 'string' && /^[\w.]{1,150}$/.test(s.app) ? { app: s.app } : {}),
+      ...(typeof s.u === 'string' && s.u.length > 0 && s.u.length <= 64 && !/[\x00-\x1f,]/.test(s.u) ? { u: s.u } : {}),
     }))
 }

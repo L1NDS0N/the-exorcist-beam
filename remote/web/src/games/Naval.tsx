@@ -14,7 +14,7 @@ const fleetKey = (l: Ship[]) => l.map((s) => `${s.x},${s.y},${s.len},${s.v ? 1 :
 const res = { agua: 'Água', fogo: 'Fogo!', afundou: 'Afundou!' }
 
 /** Botão de ação assíncrona: desabilita e gira até o projetor responder. */
-function Busy(p: { busy: boolean; disabled?: boolean; tip: string; class?: string; onClick: () => void; children: JSX.Element }) {
+export function Busy(p: { busy: boolean; disabled?: boolean; tip: string; class?: string; onClick: () => void; children: JSX.Element }) {
   return (
     <button class={`nv-btn ${p.class ?? ''}`} data-tip={p.tip} disabled={p.busy || p.disabled} aria-busy={String(p.busy) as 'true' | 'false'} onClick={() => p.onClick()}>
       <Show when={p.busy}><span class="nv-spin"><Icon name="loader" /></span></Show>{p.children}
@@ -23,7 +23,7 @@ function Busy(p: { busy: boolean; disabled?: boolean; tip: string; class?: strin
 }
 
 /** busy() vira false quando done() muda ou depois de 5 s (erro chega como aviso). */
-function useBusy(done: () => unknown) {
+export function useBusy(done: () => unknown) {
   const [busy, setBusy] = createSignal(false)
   let t: number | undefined
   createEffect(done, () => { setBusy(false); clearTimeout(t) })
@@ -48,7 +48,7 @@ type GridProps = {
   onUp?: (x: number, y: number) => void
 }
 
-function Grid(p: GridProps) {
+export function Grid(p: GridProps) {
   let svg!: SVGSVGElement
   const at = (e: PointerEvent): [number, number] => {
     const r = svg.getBoundingClientRect()

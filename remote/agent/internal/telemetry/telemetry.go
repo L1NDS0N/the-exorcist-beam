@@ -17,6 +17,11 @@ const (
 	Cap = 2880
 	// MaxAge: amostra que ninguem buscou neste prazo e descartada.
 	MaxAge = 48 * time.Hour
+	// MaxDisk limita o espelho em disco: o armazenamento do projetor vive quase cheio.
+	// Passou disso, so as amostras mais novas que cabem vao para o arquivo.
+	MaxDisk = 256 << 10
+	// maxUsers limita os nomes guardados; passou disso, a amostra fica sem nome.
+	maxUsers = 32
 	// maxReaders limita os navegadores acompanhados ao mesmo tempo.
 	maxReaders = 16
 )
@@ -31,6 +36,17 @@ type Sample struct {
 	On   bool    `json:"on"`            // luz acesa
 	Play bool    `json:"play"`          // video ou musica tocando
 	App  string  `json:"app,omitempty"` // pacote em primeiro plano (so com a luz acesa)
+	User string  `json:"u,omitempty"`   // quem mexeu no painel nos ultimos minutos
+}
+
+// rec e a amostra como fica no ring: o nome de quem usou vira 1 byte (40 bytes no total).
+type rec struct {
+	T         int64
+	Temp      float32
+	CPU, Who  uint8 // Who: 1 + indice em users (0 = ninguem)
+	RAM, Swap uint16
+	On, Play  bool
+	App       string
 }
 
 type reader struct {
@@ -42,7 +58,8 @@ type reader struct {
 // amostra recebida; a numeracao comeca no relogio (ms), entao segue crescendo entre reinicios.
 type Buffer struct {
 	mu      sync.Mutex
-	ring    []Sample // alocado na primeira gravacao
+	ring    []rec // alocado na primeira gravacao
+	users   []string
 	head, n int
 	next    uint64
 	readers map[string]*reader
@@ -77,8 +94,10 @@ func New(path string) *Buffer {
 		}
 	}
 	if len(s.Samples) > 0 {
-		b.ring = make([]Sample, Cap)
-		b.n = copy(b.ring, s.Samples)
+		b.alloc()
+		for _, x := range s.Samples {
+			b.put(x)
+		}
 	}
 	return b
 }
@@ -88,7 +107,7 @@ func (b *Buffer) Add(s Sample) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	if b.ring == nil {
-		b.ring = make([]Sample, Cap)
+		b.alloc()
 	}
 	if b.next == 0 {
 		b.next = uint64(s.T) * 1000
@@ -102,18 +121,51 @@ func (b *Buffer) Add(s Sample) {
 	if b.n == Cap {
 		b.drop(1)
 	}
-	*b.at(b.n) = s
-	b.n++
+	b.put(s)
 	b.next++
 	b.dirty = true
 	b.trim(time.Unix(s.T, 0))
 }
 
-func (b *Buffer) at(i int) *Sample { return &b.ring[(b.head+i+Cap)%Cap] }
+func (b *Buffer) at(i int) *rec { return &b.ring[(b.head+i+Cap)%Cap] }
+
+func (b *Buffer) alloc() { b.ring = make([]rec, Cap) }
+
+// put grava no fim do ring; o nome de quem usou vira um indice de 1 byte.
+func (b *Buffer) put(s Sample) {
+	if b.n == 0 {
+		b.users = b.users[:0] // buffer vazio: os nomes antigos nao servem mais
+	}
+	r := rec{T: s.T, Temp: s.Temp, CPU: s.CPU, RAM: s.RAM, Swap: s.Swap, On: s.On, Play: s.Play, App: s.App}
+	if s.User != "" {
+		i := 0
+		for i < len(b.users) && b.users[i] != s.User {
+			i++
+		}
+		if i == len(b.users) && i < maxUsers {
+			b.users = append(b.users, strings.Clone(s.User))
+		}
+		if i < len(b.users) {
+			r.Who = uint8(i + 1)
+		}
+	}
+	*b.at(b.n) = r
+	b.n++
+}
+
+// get devolve a amostra i com o nome de quem usou.
+func (b *Buffer) get(i int) Sample {
+	r := b.at(i)
+	s := Sample{T: r.T, Temp: r.Temp, CPU: r.CPU, RAM: r.RAM, Swap: r.Swap, On: r.On, Play: r.Play, App: r.App}
+	if r.Who > 0 {
+		s.User = b.users[r.Who-1]
+	}
+	return s
+}
 
 func (b *Buffer) drop(k int) {
 	for i := range k {
-		*b.at(i) = Sample{}
+		*b.at(i) = rec{}
 	}
 	b.head = (b.head + k) % Cap
 	b.n -= k
@@ -188,7 +240,7 @@ func (b *Buffer) Read(id string, since uint64, now time.Time) ([]Sample, uint64)
 		i = int(since-first) + 1
 	}
 	for ; i < b.n; i++ {
-		out = append(out, *b.at(i))
+		out = append(out, b.get(i))
 	}
 	return out, b.next - 1
 }
@@ -226,9 +278,13 @@ func (b *Buffer) Sync(on bool) error {
 	}
 	s := saved{Next: b.next, Samples: make([]Sample, b.n), Readers: b.readers}
 	for i := range b.n {
-		s.Samples[i] = *b.at(i)
+		s.Samples[i] = b.get(i)
 	}
 	raw, err := json.Marshal(s)
+	for err == nil && len(raw) > MaxDisk && len(s.Samples) > 0 {
+		s.Samples = s.Samples[len(s.Samples)/4+1:]
+		raw, err = json.Marshal(s)
+	}
 	if err != nil {
 		return err
 	}

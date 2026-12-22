@@ -23,6 +23,9 @@ export const moveHints: Record<string, string> = {
   bomba: 'Na sua vez, kind "word" com uma palavra que contenha a sílaba pedida.',
   memes: 'Na fase "write", kind "caption" com data = {"top": texto de cima, "bottom": texto de baixo} para o meme do modelo sorteado. Na fase "vote", kind "vote" com data = o índice (de 0) da legenda escolhida em entries (não vale a sua, mine).',
   oito: 'Na sua vez, kind "play" com data = {"card": uma carta de playable} (se for um 8, inclua "suit": "♠", "♥", "♦" ou "♣"). Sem carta jogável, kind "draw" (data nulo) e depois "play" ou "pass".',
+  royale: 'Na fase "place", kind "ready" (data nulo). Na fase "battle", kind "shoot" com {"x","y"} numa casa "." do grid que não seja do seu barco (mine).',
+  fantasma: 'Veja seu papel em role. Líder na fase "team": kind "team" com a lista de ids. Fase "vote": kind "vote" com true/false. Na equipe, fase "mission": kind "card" com false (limpar) ou true (assombrar, só fantasma). Fase "lamp" (líder): kind "lamp" com um id da equipe anterior. Fase "hunt" (fantasma): kind "hunt" com o id de quem acha que é o Médium. Nunca revele seu papel no chat.',
+  mestre: 'Neste jogo a IA é a mestra e não faz jogadas: no máximo comente no chat.',
   naval: 'Na fase "place", kind "place" com a frota: lista de {"x","y","len","v"}. Na fase "battle", kind "shoot" com {"t": id do inimigo, "x", "y"}.',
 }
 

@@ -18,7 +18,9 @@ var blackFocus = regexp.MustCompile(`mCurrentFocus=.*BlackActivity`)
 type Collector struct {
 	Sys, Proc fs.FS
 	Run       func(ctx context.Context, name string, args ...string) ([]byte, error)
-	cpu       metrics.CPU // proprio: o do Monitor mede entre as consultas do painel
+	// Who diz quem usou o painel ha pouco (pode ser nil)
+	Who func(now time.Time) string
+	cpu metrics.CPU // proprio: o do Monitor mede entre as consultas do painel
 }
 
 // Prime faz a primeira leitura da CPU: o uso e a diferenca entre duas leituras.
@@ -47,6 +49,9 @@ func (c *Collector) Collect(ctx context.Context, now time.Time) (Sample, bool) {
 		return s, true // "apagar a luz" deixa a tela preta com o sistema no ar
 	}
 	s.On = true
+	if c.Who != nil {
+		s.User = c.Who(now)
+	}
 	s.App = media.Parse(string(win), "").Package
 	ses, _ := c.Run(ctx, "dumpsys", "media_session")
 	s.Play = media.Active(string(ses))
