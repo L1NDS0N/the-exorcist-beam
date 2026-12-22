@@ -30,7 +30,7 @@ func (s *Store) Picture(name string) string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if a, ok := s.acc[name]; ok {
-		return a.Picture
+		return a.picture()
 	}
 	return ""
 }

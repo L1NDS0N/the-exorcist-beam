@@ -10,6 +10,7 @@ func (s *Server) wsRoutes(m *http.ServeMux) {
 	if s.Hub == nil {
 		s.Hub = hub.New(s.Now)
 	}
+	s.Hub.Exists = s.Auth.Exists
 	m.HandleFunc("GET /api/ws", s.ws)
 }
 
@@ -21,7 +22,7 @@ func (s *Server) ws(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	u, p := userFrom(r), hub.NewPeer()
-	if !s.Hub.Join(p, hub.Online{Name: u.Name, Device: hub.Device(r.UserAgent()), Picture: s.Auth.Picture(u.Name)}) {
+	if !s.Hub.Join(p, hub.Online{Name: u.Name, Device: hub.Device(r.UserAgent()), Picture: u.Picture, Display: u.Display}) {
 		sock.Close()
 		return
 	}

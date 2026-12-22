@@ -49,9 +49,20 @@ import upload from '@tabler/icons/outline/upload.svg?raw'
 import link from '@tabler/icons/outline/link.svg?raw'
 import stop from '@tabler/icons/outline/player-stop.svg?raw'
 
+import user from '@tabler/icons/outline/user.svg?raw'
+import logout from '@tabler/icons/outline/logout.svg?raw'
+import send from '@tabler/icons/outline/send.svg?raw'
+import refresh from '@tabler/icons/outline/refresh.svg?raw'
+import google from '@tabler/icons/outline/brand-google.svg?raw'
+import arrowLeft from '@tabler/icons/outline/arrow-left.svg?raw'
+import plus from '@tabler/icons/outline/plus.svg?raw'
+import photo from '@tabler/icons/outline/photo.svg?raw'
+import lock from '@tabler/icons/outline/lock.svg?raw'
+
 export const icons = {
   home, cast, activity, settings, back, mic, keyboard, volUp, volDown, mute, pause, clock: clockIc,
   up, down, left, right, power, bulbOff, close, gamepad, finger, menu, check, camera, backspace, enter, search, chat, dice, trophy, ghost, hdmi, wifi, bluetooth, apps: appsIc, sparkles,
   play, prev, next, back10, fwd10, screenShare, upload, link, stop, ship, shuffle, target, loader,
+  user, logout, send, refresh, google, arrowLeft, plus, photo, lock,
 }
 export type IconName = keyof typeof icons

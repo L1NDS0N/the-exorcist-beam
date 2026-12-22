@@ -1,7 +1,7 @@
 import { createSignal } from 'solid-js'
 
 export type Role = 'admin' | 'user'
-export type UserInfo = { name: string; role: Role; qr: boolean; email?: string }
+export type UserInfo = { name: string; role: Role; qr: boolean; email?: string; display?: string; picture?: string; google?: boolean; password?: boolean }
 
 /** undefined = verificando; null = deslogado. */
 export const [me, setMe] = createSignal<UserInfo | null | undefined>(undefined)

@@ -98,6 +98,7 @@ func (s *Server) Handler() http.Handler {
 	m := http.NewServeMux()
 	s.authRoutes(m)
 	s.wsRoutes(m)
+	s.profileRoutes(m)
 	s.gamesRoutes(m)
 	m.HandleFunc("GET /api/health", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, map[string]any{"status": "ok", "version": s.Version})
