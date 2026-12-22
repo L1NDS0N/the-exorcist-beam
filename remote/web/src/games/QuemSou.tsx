@@ -4,6 +4,8 @@ import type { RoomLink } from '../lib/room'
 import { Icon } from '../components/Icon'
 import type { GameUI } from '.'
 import { Spot } from '../components/games/Telao'
+import { AsyncButton } from '../components/AsyncButton'
+import { drawCards, levelChoices } from '../lib/decks'
 
 type Answer = 'sim' | 'nao' | 'talvez'
 type View = {
@@ -25,9 +27,9 @@ const view = (p: P) => p.room.view as View
 const nameOf = (p: P, id?: string) => p.room.players.find((x) => x.id === id)?.name ?? ''
 const answers: [Answer, string][] = [['sim', 'Sim'], ['nao', 'Não'], ['talvez', 'Talvez']]
 
-const decks: [string, string][] = [['', 'Todos'], ['famosos', 'Famosos'], ['personagens', 'Personagens'], ['animais', 'Animais'], ['objetos', 'Objetos'], ['profissoes', 'Profissões']]
+const decks: [string, string][] = [['', 'Todos'], ['famosos', 'Famosos'], ['personagens', 'Personagens'], ['filmes', 'Filmes e séries'], ['animais', 'Animais'], ['objetos', 'Objetos'], ['profissoes', 'Profissões']]
 const SAVED = 'hy300.quemsou'
-const defaults = { deck: '', seconds: 60, laps: 1 }
+const defaults = { deck: '', level: '', seconds: 60, laps: 1 }
 
 function Options(p: { start: (o: unknown) => void }) {
   let saved = defaults
@@ -40,16 +42,22 @@ function Options(p: { start: (o: unknown) => void }) {
       </select>
     </label>
   )
-  const go = () => { localStorage.setItem(SAVED, JSON.stringify(o())); p.start(o()) }
+  const go = async () => {
+    localStorage.setItem(SAVED, JSON.stringify(o()))
+    const deck = o().deck === 'objetos' ? 'coisas' : o().deck
+    // 'filmes' nao existe no baralho embutido do agente: sem rede, cai em todos.
+    p.start({ ...o(), deck: deck === 'filmes' ? '' : o().deck, cards: await drawCards('quemsou', deck ? [deck] : [], o().level) })
+  }
   return (
     <div class="g-options">
-      {pick('Categoria', 'deck', decks)}
       <div class="g-two">
+        {pick('Categoria', 'deck', decks)}
+        {pick('Dificuldade', 'level', levelChoices)}
         {pick('Tempo por vez', 'seconds', [[30, '30 s'], [60, '60 s'], [90, '90 s'], [120, '2 min']])}
         {pick('Voltas', 'laps', [1, 2, 3].map((n) => [n, n === 1 ? '1 volta' : `${n} voltas`]))}
       </div>
       <p class="hint" style={{ margin: 0 }}>Na sua vez, fique de costas para o telão e faça perguntas de sim ou não. Acertou ou passou, vem o próximo até o tempo acabar.</p>
-      <button class="primary" onClick={go}>Começar</button>
+      <AsyncButton class="primary" run={go}>Começar</AsyncButton>
     </div>
   )
 }

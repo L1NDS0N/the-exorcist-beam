@@ -1,0 +1,528 @@
+{
+ "schema": 1,
+ "generated": "2026-12-22",
+ "decks": [
+  {
+   "id": "animais",
+   "title": "Animais",
+   "games": [
+    "megasenha",
+    "duplas",
+    "infiltrado",
+    "rabisco",
+    "cadeia",
+    "quemsou"
+   ],
+   "path": "animais.json",
+   "count": 407,
+   "levels": [
+    82,
+    159,
+    166
+   ],
+   "hash": "a20fdeb6d61f973e",
+   "note": "abaixo da meta de 500: curadoria em andamento"
+  },
+  {
+   "id": "comida",
+   "title": "Comida e bebida",
+   "games": [
+    "megasenha",
+    "duplas",
+    "infiltrado",
+    "rabisco",
+    "cadeia",
+    "quemsou"
+   ],
+   "path": "comida.json",
+   "count": 450,
+   "levels": [
+    119,
+    186,
+    145
+   ],
+   "hash": "6f09a3b529f12f31",
+   "note": "abaixo da meta de 500: curadoria em andamento"
+  },
+  {
+   "id": "frutas",
+   "title": "Frutas, verduras e legumes",
+   "games": [
+    "megasenha",
+    "duplas",
+    "infiltrado",
+    "rabisco",
+    "cadeia",
+    "quemsou"
+   ],
+   "path": "frutas.json",
+   "count": 226,
+   "levels": [
+    69,
+    92,
+    65
+   ],
+   "hash": "d2429ebe70d63fc0",
+   "note": "abaixo da meta de 500: curadoria em andamento"
+  },
+  {
+   "id": "casa",
+   "title": "Casa",
+   "games": [
+    "megasenha",
+    "duplas",
+    "infiltrado",
+    "rabisco",
+    "cadeia",
+    "quemsou"
+   ],
+   "path": "casa.json",
+   "count": 252,
+   "levels": [
+    103,
+    89,
+    60
+   ],
+   "hash": "38be6992dfcd9c71",
+   "note": "abaixo da meta de 500: curadoria em andamento"
+  },
+  {
+   "id": "coisas",
+   "title": "Coisas e objetos",
+   "games": [
+    "megasenha",
+    "duplas",
+    "infiltrado",
+    "rabisco",
+    "cadeia",
+    "quemsou"
+   ],
+   "path": "coisas.json",
+   "count": 234,
+   "levels": [
+    95,
+    83,
+    56
+   ],
+   "hash": "86eec581f5c55411",
+   "note": "abaixo da meta de 500: curadoria em andamento"
+  },
+  {
+   "id": "lugares",
+   "title": "Lugares",
+   "games": [
+    "megasenha",
+    "duplas",
+    "infiltrado",
+    "rabisco",
+    "cadeia",
+    "quemsou"
+   ],
+   "path": "lugares.json",
+   "count": 280,
+   "levels": [
+    80,
+    128,
+    72
+   ],
+   "hash": "ff07606565a917c2",
+   "note": "abaixo da meta de 500: curadoria em andamento"
+  },
+  {
+   "id": "profissoes",
+   "title": "Profissões",
+   "games": [
+    "megasenha",
+    "duplas",
+    "infiltrado",
+    "rabisco",
+    "cadeia",
+    "quemsou"
+   ],
+   "path": "profissoes.json",
+   "count": 342,
+   "levels": [
+    93,
+    140,
+    109
+   ],
+   "hash": "fb8bba614f153818",
+   "note": "abaixo da meta de 500: curadoria em andamento"
+  },
+  {
+   "id": "natureza",
+   "title": "Natureza",
+   "games": [
+    "megasenha",
+    "duplas",
+    "infiltrado",
+    "rabisco",
+    "cadeia",
+    "quemsou"
+   ],
+   "path": "natureza.json",
+   "count": 279,
+   "levels": [
+    87,
+    104,
+    88
+   ],
+   "hash": "169f2340ed2198e7",
+   "note": "abaixo da meta de 500: curadoria em andamento"
+  },
+  {
+   "id": "corpo",
+   "title": "Corpo e saúde",
+   "games": [
+    "megasenha",
+    "duplas",
+    "infiltrado",
+    "rabisco",
+    "cadeia",
+    "quemsou"
+   ],
+   "path": "corpo.json",
+   "count": 295,
+   "levels": [
+    83,
+    108,
+    104
+   ],
+   "hash": "edc75f204405a21f",
+   "note": "abaixo da meta de 500: curadoria em andamento"
+  },
+  {
+   "id": "festa",
+   "title": "Festa e sentimentos",
+   "games": [
+    "megasenha",
+    "duplas",
+    "infiltrado",
+    "rabisco",
+    "cadeia",
+    "quemsou"
+   ],
+   "path": "festa.json",
+   "count": 269,
+   "levels": [
+    81,
+    107,
+    81
+   ],
+   "hash": "69e73a84373f4aad",
+   "note": "abaixo da meta de 500: curadoria em andamento"
+  },
+  {
+   "id": "acoes",
+   "title": "Ações",
+   "games": [
+    "megasenha",
+    "duplas",
+    "rabisco",
+    "cadeia"
+   ],
+   "path": "acoes.json",
+   "count": 270,
+   "levels": [
+    92,
+    103,
+    75
+   ],
+   "hash": "ced5a395ae404ec8",
+   "note": "abaixo da meta de 500: curadoria em andamento"
+  },
+  {
+   "id": "esportes",
+   "title": "Esportes e lazer",
+   "games": [
+    "megasenha",
+    "duplas",
+    "infiltrado",
+    "rabisco",
+    "cadeia",
+    "quemsou"
+   ],
+   "path": "esportes.json",
+   "count": 284,
+   "levels": [
+    88,
+    110,
+    86
+   ],
+   "hash": "9ee05e940d3cfa28",
+   "note": "abaixo da meta de 500: curadoria em andamento"
+  },
+  {
+   "id": "escola",
+   "title": "Escola e escritório",
+   "games": [
+    "megasenha",
+    "duplas",
+    "infiltrado",
+    "rabisco",
+    "cadeia",
+    "quemsou"
+   ],
+   "path": "escola.json",
+   "count": 252,
+   "levels": [
+    83,
+    90,
+    79
+   ],
+   "hash": "eb3c4bbe56c32715",
+   "note": "abaixo da meta de 500: curadoria em andamento"
+  },
+  {
+   "id": "roupas",
+   "title": "Roupas e acessórios",
+   "games": [
+    "megasenha",
+    "duplas",
+    "infiltrado",
+    "rabisco",
+    "cadeia",
+    "quemsou"
+   ],
+   "path": "roupas.json",
+   "count": 236,
+   "levels": [
+    75,
+    86,
+    75
+   ],
+   "hash": "40556f0ad503b0ae",
+   "note": "abaixo da meta de 500: curadoria em andamento"
+  },
+  {
+   "id": "transportes",
+   "title": "Transportes",
+   "games": [
+    "megasenha",
+    "duplas",
+    "infiltrado",
+    "rabisco",
+    "cadeia",
+    "quemsou"
+   ],
+   "path": "transportes.json",
+   "count": 246,
+   "levels": [
+    71,
+    96,
+    79
+   ],
+   "hash": "10fd9346c96b334a",
+   "note": "abaixo da meta de 500: curadoria em andamento"
+  },
+  {
+   "id": "musica",
+   "title": "Música e instrumentos",
+   "games": [
+    "megasenha",
+    "duplas",
+    "infiltrado",
+    "rabisco",
+    "cadeia",
+    "quemsou"
+   ],
+   "path": "musica.json",
+   "count": 282,
+   "levels": [
+    66,
+    115,
+    101
+   ],
+   "hash": "2f2b1f123b8c7752",
+   "note": "abaixo da meta de 500: curadoria em andamento"
+  },
+  {
+   "id": "tecnologia",
+   "title": "Tecnologia",
+   "games": [
+    "megasenha",
+    "duplas",
+    "infiltrado",
+    "rabisco",
+    "cadeia",
+    "quemsou"
+   ],
+   "path": "tecnologia.json",
+   "count": 240,
+   "levels": [
+    69,
+    93,
+    78
+   ],
+   "hash": "f69082a8ea20c3a7",
+   "note": "abaixo da meta de 500: curadoria em andamento"
+  },
+  {
+   "id": "fantasia",
+   "title": "Fantasia e folclore",
+   "games": [
+    "megasenha",
+    "duplas",
+    "infiltrado",
+    "rabisco",
+    "cadeia",
+    "quemsou"
+   ],
+   "path": "fantasia.json",
+   "count": 264,
+   "levels": [
+    78,
+    101,
+    85
+   ],
+   "hash": "a9120bb335b42d31",
+   "note": "abaixo da meta de 500: curadoria em andamento"
+  },
+  {
+   "id": "brasil",
+   "title": "Coisas do Brasil",
+   "games": [
+    "megasenha",
+    "duplas",
+    "infiltrado",
+    "rabisco",
+    "cadeia",
+    "quemsou"
+   ],
+   "path": "brasil.json",
+   "count": 269,
+   "levels": [
+    80,
+    110,
+    79
+   ],
+   "hash": "34f069d089cbd56a",
+   "note": "abaixo da meta de 500: curadoria em andamento"
+  },
+  {
+   "id": "paises",
+   "title": "Países",
+   "games": [
+    "megasenha",
+    "duplas",
+    "infiltrado",
+    "rabisco",
+    "cadeia",
+    "quemsou"
+   ],
+   "path": "paises.json",
+   "count": 165,
+   "levels": [
+    55,
+    55,
+    55
+   ],
+   "hash": "bf42f439c23aac55",
+   "note": "abaixo da meta de 500: curadoria em andamento"
+  },
+  {
+   "id": "cidades",
+   "title": "Cidades do Brasil",
+   "games": [
+    "megasenha",
+    "duplas",
+    "infiltrado",
+    "adedanha"
+   ],
+   "path": "cidades.json",
+   "count": 898,
+   "levels": [
+    16,
+    297,
+    585
+   ],
+   "hash": "b4bbf5f09df5345f"
+  },
+  {
+   "id": "famosos",
+   "title": "Famosos",
+   "games": [
+    "quemsou",
+    "megasenha",
+    "duplas"
+   ],
+   "path": "famosos.json",
+   "count": 385,
+   "levels": [
+    120,
+    132,
+    133
+   ],
+   "hash": "9b7ff95c6c0adbf7",
+   "note": "abaixo da meta de 500: curadoria em andamento"
+  },
+  {
+   "id": "personagens",
+   "title": "Personagens",
+   "games": [
+    "quemsou",
+    "megasenha",
+    "duplas",
+    "rabisco"
+   ],
+   "path": "personagens.json",
+   "count": 336,
+   "levels": [
+    106,
+    123,
+    107
+   ],
+   "hash": "8cb202ebbe706886",
+   "note": "abaixo da meta de 500: curadoria em andamento"
+  },
+  {
+   "id": "filmes",
+   "title": "Filmes e séries",
+   "games": [
+    "quemsou",
+    "megasenha",
+    "duplas"
+   ],
+   "path": "filmes.json",
+   "count": 295,
+   "levels": [
+    94,
+    109,
+    92
+   ],
+   "hash": "db8d50ce89ee37e1",
+   "note": "abaixo da meta de 500: curadoria em andamento"
+  },
+  {
+   "id": "bomba",
+   "title": "Palavras válidas (Bomba)",
+   "games": [
+    "bomba"
+   ],
+   "path": "bomba.json",
+   "count": 4061,
+   "levels": [
+    1166,
+    1588,
+    1307
+   ],
+   "hash": "e7ead740b6d7b4be"
+  },
+  {
+   "id": "quiz",
+   "title": "Enigmas de emoji",
+   "games": [
+    "quiz"
+   ],
+   "path": "quiz.json",
+   "count": 298,
+   "levels": [
+    0,
+    298,
+    0
+   ],
+   "hash": "ee783864ada52b17"
+  }
+ ],
+ "version": "87c1e1140f3d65d2"
+}
