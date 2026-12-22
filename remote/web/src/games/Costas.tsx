@@ -1,10 +1,9 @@
-import { For, Match, Show, Switch, createSignal } from 'solid-js'
+import { For, Match, Show, Switch } from 'solid-js'
 import type { RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import type { GameUI } from '.'
 import { Spot } from '../components/games/Telao'
-import { AsyncButton } from '../components/AsyncButton'
-import { levelChoices, withDeck, wordThemes } from '../lib/decks'
+import { withDeck } from '../lib/decks'
 import { teamNames, useLeft } from './Mimica'
 
 type View = {
@@ -27,39 +26,6 @@ type P = { room: RoomState; link: RoomLink }
 const view = (p: P) => p.room.view as View
 const nameOf = (p: P, id?: string) => p.room.players.find((x) => x.id === id)?.name ?? ''
 
-const SAVED = 'hy300.costas'
-const defaults = { theme: '', level: 'facil', seconds: 60, mode: 'solo', laps: 1, skips: 3 }
-
-function Options(p: { start: (o: unknown) => void }) {
-  let saved = defaults
-  try { saved = { ...defaults, ...JSON.parse(localStorage.getItem(SAVED) ?? '{}') } } catch { /* usa o padrão */ }
-  const [o, setO] = createSignal(saved)
-  const pick = (label: string, key: keyof typeof defaults, list: [string | number, string][]) => (
-    <label class="field">{label}
-      <select value={String(saved[key])} onChange={(e) => setO((x) => ({ ...x, [key]: typeof defaults[key] === 'number' ? Number(e.currentTarget.value) : e.currentTarget.value }))}>
-        <For each={list}>{(x) => <option value={String(x[0])}>{x[1]}</option>}</For>
-      </select>
-    </label>
-  )
-  const go = async () => {
-    localStorage.setItem(SAVED, JSON.stringify(o()))
-    p.start(await withDeck('megasenha', o()))
-  }
-  return (
-    <div class="g-options">
-      <div class="g-two">
-        {pick('Modo', 'mode', [['solo', 'Cada um por si'], ['times', 'Dois times']])}
-        {pick('Tempo por vez', 'seconds', [[45, '45 s'], [60, '60 s'], [90, '90 s']])}
-        {pick('Tema', 'theme', wordThemes)}
-        {pick('Dificuldade', 'level', levelChoices)}
-        {pick('Voltas', 'laps', [1, 2, 3, 4].map((n) => [n, n === 1 ? '1 volta' : `${n} voltas`]))}
-        {pick('Pulos por vez', 'skips', [0, 1, 3, 5, 9].map((n) => [n, n ? `${n}` : 'Sem pulo']))}
-      </div>
-      <p class="hint" style={{ margin: 0 }}>Quem adivinha fica de costas para o telão. A sala vê a palavra e só pode fazer sons e gestos: nada de falar a palavra! Quem está de frente marca o acerto. Dá para jogar com um celular só (o do anfitrião).</p>
-      <AsyncButton class="primary" run={go}>Começar</AsyncButton>
-    </div>
-  )
-}
 
 function Words(p: P) {
   return (
@@ -142,4 +108,7 @@ function Tv(p: P) {
   )
 }
 
-export const costas: GameUI = { Phone, Tv, Options }
+/** Monte do repertório estático; sem rede, o agente usa o embutido. */
+const prepare = (o: Record<string, unknown>) => withDeck('megasenha', o)
+
+export const costas: GameUI = { Phone, Tv, prepare }

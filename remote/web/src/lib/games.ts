@@ -13,6 +13,12 @@ export type Player = {
   ai?: boolean
   /** Silenciado pelo anfitrião (sem chat nem reações). */
   muted?: boolean
+  /** Sem celular (#104): cadastrado pelo anfitrião, com emoji e cor. */
+  manual?: boolean
+  emoji?: string
+  color?: string
+  /** Id do celular que joga por ele (vazio = anfitrião). */
+  holder?: string
 }
 /** Mensagem do chat da sala. */
 export type ChatLine = { id: number; from: string; text: string; at: number }
@@ -21,7 +27,33 @@ export type Reaction = { from: string; name: string; picture?: string; kind: 'im
 export type AIMood = 'zoeira' | 'narrador' | 'dificil'
 /** Linha do ranking de um jogo nesta sala (a noite). */
 export type NightRank = { id: string; wins: number; points: number }
-export type GameDef = { id: string; name: string; about: string; min: number }
+/** Parâmetro de um jogo (#104), declarado no agente. */
+export type GameOpt = {
+  key: string; label: string
+  type: 'choice' | 'toggle' | 'multi' | 'list' | 'text' | 'line'
+  default: unknown
+  min?: number; max?: number
+  choices?: { value: unknown; label: string }[]
+  /** Lista completada pelo navegador (themes, levels, wordcats...). */
+  source?: string
+  advanced?: boolean
+  help?: string
+  when?: Record<string, unknown[]>
+  unless?: Record<string, unknown[]>
+}
+export type GameMode = 'own' | 'shared' | 'manual'
+export type GameDef = {
+  id: string; name: string; about: string; min: number
+  max?: number
+  modes?: GameMode[]
+  rules?: string[]
+  examples?: string[]
+  options?: GameOpt[]
+  /** Respostas digitadas: o anfitrião pode aceitar, recusar e dar o mais perto. */
+  judge?: boolean
+}
+/** Jogador sem celular por quem este celular joga (celular revezando). */
+export type Seat = { id: string; view?: unknown }
 export type Rank = { name: string; guest?: boolean; points: number; wins: number; matches: number }
 export type RoomState = {
   code: string
@@ -43,6 +75,8 @@ export type RoomState = {
   aiId?: string
   /** O que a IA vê do jogo (só no anfitrião, que joga por ela). */
   aiView?: unknown
+  /** Jogadores sem celular por quem este celular joga agora. */
+  seats?: Seat[]
   games?: GameDef[]
   ranking?: Rank[]
   /** Ranking do jogo que acabou, nesta sala. */

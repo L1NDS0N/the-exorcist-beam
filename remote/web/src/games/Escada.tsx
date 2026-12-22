@@ -1,11 +1,11 @@
-import { For, Match, Show, Switch, createEffect, createSignal } from 'solid-js'
+import { For, Match, Show, Switch, createEffect } from 'solid-js'
 import type { RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import { sfx } from '../lib/sound'
 import type { GameUI } from '.'
 import { useAnswered } from '../components/games/Telao'
 import { useFeeder } from '../components/games/Feeder'
-import { allQuestions, ladderPick, quizIndex, type Category } from '../lib/quizdata'
+import { allQuestions, ladderPick } from '../lib/quizdata'
 import { LETTERS, QImage } from './Bandeiras'
 
 type Row = { id: string; playing: boolean; answered: boolean; out: boolean; prize: number; done: boolean; climbed: number; used: Record<string, boolean>; result?: string }
@@ -39,45 +39,6 @@ export const prize = (k: number) => (k >= 1000 ? `${k / 1000} milhão` : `${k} m
 const RESULT: Record<string, string> = { sobe: '⬆️ subiu', pulou: '⏭️ pulou', errou: '💀 caiu', tempo: '⏰ caiu (tempo)', parou: '🛑 parou', topo: '👑 chegou ao topo!' }
 const LIVES: [string, string, string][] = [['pular', '⏭️', 'Pular'], ['eliminar', '✂️', 'Eliminar 2'], ['sala', '🗳️', 'Consultar a sala']]
 
-const SAVED = 'hy300.escada'
-const defaults = { seconds: 30, mode: 'todos', categories: [] as string[] }
-
-function Options(p: { start: (o: unknown) => void }) {
-  let saved = defaults
-  try { saved = { ...defaults, ...JSON.parse(localStorage.getItem(SAVED) ?? '{}') } } catch { /* usa o padrão */ }
-  const [o, setO] = createSignal(saved)
-  const [cats, setCats] = createSignal<Category[] | null | 'erro'>(null)
-  quizIndex().then((i) => setCats(i.perguntas), () => setCats('erro'))
-  const go = () => { localStorage.setItem(SAVED, JSON.stringify(o())); p.start(o()) }
-  const toggle = (id: string) => setO((x) => ({ ...x, categories: x.categories.includes(id) ? x.categories.filter((c) => c !== id) : [...x.categories, id] }))
-  return (
-    <div class="g-options">
-      <div class="g-two">
-        <label class="field">Modo
-          <select value={saved.mode} onChange={(e) => setO((x) => ({ ...x, mode: e.currentTarget.value }))}>
-            <option value="todos">Todos respondem juntos</option>
-            <option value="vez">Um de cada vez na cadeira</option>
-          </select>
-        </label>
-        <label class="field">Tempo por pergunta
-          <select value={String(saved.seconds)} onChange={(e) => setO((x) => ({ ...x, seconds: Number(e.currentTarget.value) }))}>
-            <For each={[20, 30, 45, 60]}>{(n) => <option value={String(n)}>{n} s</option>}</For>
-          </select>
-        </label>
-      </div>
-      <fieldset class="qz-chips">
-        <legend>Categorias (nenhuma = todas)</legend>
-        <Show when={Array.isArray(cats())} fallback={<span class="hint">{cats() === 'erro' ? 'Sem conexão com o repertório agora.' : 'Carregando categorias…'}</span>}>
-          <For each={cats() as Category[]}>{(c) => (
-            <label class="chip"><input type="checkbox" checked={saved.categories.includes(c.id)} onChange={() => toggle(c.id)} /> {c.nome}</label>
-          )}</For>
-        </Show>
-      </fieldset>
-      <p class="hint" style={{ margin: 0 }}>12 degraus, do fácil ao cabeludo. Errou, caiu: fica com o último patamar seguro. Ajudas: pular, eliminar 2 e consultar a sala.</p>
-      <button class="primary" onClick={go}>Começar</button>
-    </div>
-  )
-}
 
 function useLadderFeeder(p: P) {
   useFeeder(p, () => (view(p).phase === 'load' ? view(p).n : null), async (n, skip) => {
@@ -196,4 +157,4 @@ function Tv(p: P) {
   )
 }
 
-export const escada: GameUI = { Phone, Tv, Options }
+export const escada: GameUI = { Phone, Tv }

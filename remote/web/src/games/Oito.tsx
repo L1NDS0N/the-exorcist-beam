@@ -31,25 +31,6 @@ const SUITS = ['♠', '♥', '♦', '♣']
 const suitName: Record<string, string> = { '♠': 'espadas', '♥': 'copas', '♦': 'ouros', '♣': 'paus' }
 const red = (c: string) => c.endsWith('♥') || c.endsWith('♦')
 
-const SAVED = 'hy300.oito'
-
-function Options(p: { start: (o: unknown) => void }) {
-  let saved = { rounds: 1 }
-  try { saved = { ...saved, ...JSON.parse(localStorage.getItem(SAVED) ?? '{}') } } catch { /* usa o padrão */ }
-  const [rounds, setRounds] = createSignal(saved.rounds)
-  const go = () => { const o = { rounds: rounds() }; localStorage.setItem(SAVED, JSON.stringify(o)); p.start(o) }
-  return (
-    <div class="g-options">
-      <label class="field">Rodadas
-        <select value={String(saved.rounds)} onChange={(e) => setRounds(Number(e.currentTarget.value))}>
-          <For each={[1, 2, 3, 5]}>{(n) => <option value={String(n)}>{n === 1 ? '1 rodada' : `${n} rodadas`}</option>}</For>
-        </select>
-      </label>
-      <p class="hint" style={{ margin: 0 }}>Jogue uma carta do mesmo naipe ou do mesmo valor da mesa. O 8 vale sempre e você escolhe o naipe. Sem jogada, compre uma. Quem esvaziar a mão primeiro ganha os pontos das cartas dos outros.</p>
-      <button class="primary" onClick={go}>Começar</button>
-    </div>
-  )
-}
 
 function Card(p: { c: string; big?: boolean }) {
   return <span class={`oc-card ${red(p.c) ? 'red' : ''} ${p.big ? 'big' : ''}`}>{p.c}</span>
@@ -121,4 +102,4 @@ function Tv(p: P) {
   )
 }
 
-export const oito: GameUI = { Phone, Tv, Options }
+export const oito: GameUI = { Phone, Tv }

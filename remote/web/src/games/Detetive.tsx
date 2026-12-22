@@ -1,4 +1,4 @@
-import { For, Show, createSignal } from 'solid-js'
+import { For, Show } from 'solid-js'
 import type { RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import type { GameUI } from '.'
@@ -29,21 +29,6 @@ type P = { room: RoomState; link: RoomLink }
 const view = (p: P) => p.room.view as View
 const nameOf = (p: P, id?: string) => p.room.players.find((x) => x.id === id)?.name ?? ''
 const roleLabel: Record<Role, string> = { assassino: '🔪 Assassino', detetive: '🕵️ Detetive', cidadao: '🏡 Cidadão' }
-
-function Options(p: { start: (o: unknown) => void }) {
-  const [s, setS] = createSignal(120)
-  return (
-    <div class="g-options">
-      <label class="field">Tempo de discussão de dia
-        <select value="120" onChange={(e) => setS(Number(e.currentTarget.value))}>
-          <For each={[60, 120, 180, 300]}>{(n) => <option value={String(n)}>{n / 60 >= 1 ? `${n / 60} min` : `${n} s`}</option>}</For>
-        </select>
-      </label>
-      <p class="hint" style={{ margin: 0 }}>De 4 a 12. Cada papel aparece só no seu celular. De noite o assassino escolhe a vítima da piscadela e o detetive investiga alguém. De dia, todos discutem e votam quem expulsar. Com 8 ou mais, são 2 assassinos.</p>
-      <button class="primary" onClick={() => p.start({ seconds: s() })}>Começar</button>
-    </div>
-  )
-}
 
 /** Lista de pessoas para escolher (vítima, investigado ou voto). */
 function Choose(p: P & { ids: string[]; label: string; kind: string; none?: boolean }) {
@@ -134,4 +119,4 @@ function Tv(p: P) {
   )
 }
 
-export const detetive: GameUI = { Phone, Tv, Options }
+export const detetive: GameUI = { Phone, Tv }

@@ -52,6 +52,8 @@ type Def struct {
 	Name  string `json:"name"`
 	About string `json:"about"`
 	Min   int    `json:"min"` // jogadores para comecar
+	// Setup (#104): modos aceitos, regras, exemplos e as opcoes com padroes.
+	Setup
 	// New valida as opcoes vindas do celular e cria a partida.
 	New func(options json.RawMessage) (Game, error) `json:"-"`
 }

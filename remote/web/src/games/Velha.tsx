@@ -1,4 +1,4 @@
-import { For, Show, createSignal } from 'solid-js'
+import { For, Show } from 'solid-js'
 import type { RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import type { GameUI } from '.'
@@ -28,37 +28,6 @@ const nameOf = (p: P, id?: string) => p.room.players.find((x) => x.id === id)?.n
 const who = (p: P, m: string) => nameOf(p, m === 'X' ? view(p).x : view(p).o)
 const N9 = [0, 1, 2, 3, 4, 5, 6, 7, 8]
 
-const SAVED = 'hy300.velha'
-
-function Options(p: { start: (o: unknown) => void }) {
-  let saved = { mode: 'facil', rounds: 1 }
-  try { saved = { ...saved, ...JSON.parse(localStorage.getItem(SAVED) ?? '{}') } } catch { /* usa o padrão */ }
-  const [mode, setMode] = createSignal(saved.mode)
-  const [rounds, setRounds] = createSignal(saved.rounds)
-  const go = () => { const o = { mode: mode(), rounds: rounds() }; localStorage.setItem(SAVED, JSON.stringify(o)); p.start(o) }
-  const seg = (v: string, label: string, tip: string) => (
-    <button type="button" aria-pressed={String(mode() === v) as 'true' | 'false'} data-tip={tip} onClick={() => setMode(v)}>{label}</button>
-  )
-  return (
-    <div class="g-options">
-      <div class="seg" role="group" aria-label="Dificuldade">
-        {seg('facil', 'Fácil', 'Jogo da velha clássico, 3 por 3')}
-        {seg('dificil', 'Difícil', '9 tabuleiros num só: a casa jogada decide onde o outro joga')}
-      </div>
-      <label class="field">Partidas
-        <select value={String(saved.rounds)} onChange={(e) => setRounds(Number(e.currentTarget.value))}>
-          <For each={[1, 3, 5]}>{(n) => <option value={String(n)}>{n === 1 ? '1 partida' : `Melhor de ${n}`}</option>}</For>
-        </select>
-      </label>
-      <p class="hint" style={{ margin: 0 }}>
-        {mode() === 'dificil'
-          ? 'A casa que você joga manda o adversário para o tabuleiro pequeno do mesmo lugar. Ganha quem fechar 3 tabuleiros em linha.'
-          : 'Os dois primeiros da sala jogam; os outros assistem. Quem começa alterna a cada partida.'}
-      </p>
-      <button class="primary" onClick={go}>Começar</button>
-    </div>
-  )
-}
 
 /** Tabuleiro (grande, no difícil). Com `play`, as casas livres e permitidas viram botões. */
 function Board(p: P & { play?: (b: number, c: number) => void; mine?: string }) {
@@ -136,4 +105,4 @@ function Tv(p: P) {
   )
 }
 
-export const velha: GameUI = { Phone, Tv, Options }
+export const velha: GameUI = { Phone, Tv }

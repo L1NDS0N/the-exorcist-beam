@@ -1,10 +1,9 @@
-import { For, Match, Show, Switch, createEffect, createSignal } from 'solid-js'
+import { For, Match, Show, Switch, createEffect } from 'solid-js'
 import type { RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import { sfx } from '../lib/sound'
 import type { GameUI } from '.'
 import { Spot, useAnswered } from '../components/games/Telao'
-import { AsyncButton } from '../components/AsyncButton'
 import { drawCards } from '../lib/decks'
 
 type Hit = { who: string; points: number }
@@ -23,37 +22,6 @@ type P = { room: RoomState; link: RoomLink }
 const view = (p: P) => p.room.view as View
 const nameOf = (p: P, id?: string) => p.room.players.find((x) => x.id === id)?.name ?? ''
 
-const SAVED = 'hy300.quiz'
-const defaults = { questions: 10, seconds: 25 }
-
-function Options(p: { start: (o: unknown) => void }) {
-  let saved = defaults
-  try { saved = { ...defaults, ...JSON.parse(localStorage.getItem(SAVED) ?? '{}') } } catch { /* usa o padrão */ }
-  const [o, setO] = createSignal(saved)
-  const go = async () => {
-    localStorage.setItem(SAVED, JSON.stringify(o()))
-    // Enigmas do repertório estático (300+); sem rede, o agente usa os embutidos.
-    p.start({ ...o(), cards: await drawCards('quiz', ['quiz'], '', { max: 200 }) })
-  }
-  return (
-    <div class="g-options">
-      <div class="g-two">
-        <label class="field">Perguntas
-          <select value={String(saved.questions)} onChange={(e) => setO((x) => ({ ...x, questions: Number(e.currentTarget.value) }))}>
-            <For each={[5, 10, 15, 20]}>{(n) => <option value={String(n)}>{n}</option>}</For>
-          </select>
-        </label>
-        <label class="field">Tempo
-          <select value={String(saved.seconds)} onChange={(e) => setO((x) => ({ ...x, seconds: Number(e.currentTarget.value) }))}>
-            <For each={[15, 25, 40]}>{(n) => <option value={String(n)}>{n} s</option>}</For>
-          </select>
-        </label>
-      </div>
-      <p class="hint" style={{ margin: 0 }}>O telão mostra um enigma de emojis. Todos digitam ao mesmo tempo: quem acerta mais rápido leva mais pontos.</p>
-      <AsyncButton class="primary" run={go}>Começar</AsyncButton>
-    </div>
-  )
-}
 
 function Hits(p: P) {
   return (
@@ -124,4 +92,7 @@ function Tv(p: P) {
   )
 }
 
-export const quiz: GameUI = { Phone, Tv, Options }
+/** Enigmas do repertório estático (300+); sem rede, o agente usa os embutidos. */
+const prepare = async (o: Record<string, unknown>) => ({ ...o, cards: await drawCards('quiz', ['quiz'], '', { max: 200 }) })
+
+export const quiz: GameUI = { Phone, Tv, prepare }

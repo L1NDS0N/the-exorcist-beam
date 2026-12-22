@@ -32,40 +32,6 @@ export const PADS = [
 ]
 const play = (i: number, ms: number) => note(PADS[i].semi, Math.min(0.5, ms / 1000 * 0.8), 'triangle')
 
-const SAVED = 'hy300.sequencia'
-const defaults = { mode: 'all', lives: 2, start: 3 }
-
-function Options(p: { start: (o: unknown) => void }) {
-  let saved = defaults
-  try { saved = { ...defaults, ...JSON.parse(localStorage.getItem(SAVED) ?? '{}') } } catch { /* usa o padrão */ }
-  const [o, setO] = createSignal(saved)
-  const set = (v: Partial<typeof defaults>) => setO((x) => ({ ...x, ...v }))
-  const go = () => { localStorage.setItem(SAVED, JSON.stringify(o())); p.start(o()) }
-  return (
-    <div class="g-options">
-      <div class="seg" role="group" aria-label="Modo">
-        <button type="button" aria-pressed={String(o().mode === 'all') as 'true' | 'false'} data-tip="Todos repetem juntos, cada um no seu celular; errou, está fora" onClick={() => set({ mode: 'all' })}>Todos juntos</button>
-        <button type="button" aria-pressed={String(o().mode === 'turn') as 'true' | 'false'} data-tip="Um de cada vez; dá para revezar um celular só" onClick={() => set({ mode: 'turn' })}>Um de cada vez</button>
-      </div>
-      <div class="g-two">
-        <label class="field">Começa com
-          <select value={String(saved.start)} onChange={(e) => set({ start: Number(e.currentTarget.value) })}>
-            <For each={[1, 3, 5]}>{(n) => <option value={String(n)}>{n === 1 ? '1 cor' : `${n} cores`}</option>}</For>
-          </select>
-        </label>
-        <Show when={o().mode === 'turn'}>
-          <label class="field">Vidas
-            <select value={String(saved.lives)} onChange={(e) => set({ lives: Number(e.currentTarget.value) })}>
-              <For each={[1, 2, 3]}>{(n) => <option value={String(n)}>{n === 1 ? '1 vida' : `${n} vidas`}</option>}</For>
-            </select>
-          </label>
-        </Show>
-      </div>
-      <p class="hint" style={{ margin: 0 }}>Olhe e escute o telão: os botões acendem numa sequência que cresce e acelera a cada rodada. Depois, repita no celular. {o().mode === 'all' ? 'Errou ou demorou, está fora; o último de pé ganha.' : 'Acertou, a sequência cresce para o próximo; errou, perde uma vida.'}</p>
-      <button class="primary" onClick={go}>Começar</button>
-    </div>
-  )
-}
 
 /** Toca a exibição quando ela começa: devolve o botão aceso agora (ou -1). */
 function useShow(p: P, sound: boolean) {
@@ -163,4 +129,4 @@ function Tv(p: P) {
   )
 }
 
-export const sequencia: GameUI = { Phone, Tv, Options }
+export const sequencia: GameUI = { Phone, Tv }

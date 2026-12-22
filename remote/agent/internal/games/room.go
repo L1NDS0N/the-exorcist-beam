@@ -40,6 +40,14 @@ type Player struct {
 	AI bool
 	// Muted: o anfitriao silenciou (sem chat nem reacoes).
 	Muted bool
+	// Manual: sem celular (#104), cadastrado pelo anfitriao. Emoji/Color: a cara dele.
+	// Holder: id do celular que joga por ele ("" = anfitriao). Acts: o jogo atual deixa
+	// esse celular jogar por ele (senao o anfitriao marca os pontos).
+	Manual bool
+	Emoji  string
+	Color  string
+	Holder string
+	Acts   bool
 
 	peers  []*hub.Peer // uma por aba aberta
 	msgs   []time.Time
@@ -47,7 +55,7 @@ type Player struct {
 	reacts []time.Time
 }
 
-func (p *Player) online() bool { return len(p.peers) > 0 || p.AI }
+func (p *Player) online() bool { return len(p.peers) > 0 || p.AI || p.Manual && p.Acts }
 
 // Shown e o nome que aparece nas telas: o apelido de jogo, se houver.
 func (p *Player) Shown() string {
@@ -458,10 +466,10 @@ func (r *Room) removeLocked(p *Player) {
 	}
 	if r.host == p && len(r.players) > 0 { // passa a sala adiante: de preferencia, a quem tem conta
 		r.host = r.players[0]
-		if i := slices.IndexFunc(r.players, func(x *Player) bool { return !x.AI }); i >= 0 {
+		if i := slices.IndexFunc(r.players, func(x *Player) bool { return !x.AI && !x.Manual }); i >= 0 {
 			r.host = r.players[i]
 		}
-		if i := slices.IndexFunc(r.players, func(x *Player) bool { return !x.Guest }); i >= 0 {
+		if i := slices.IndexFunc(r.players, func(x *Player) bool { return !x.Guest && !x.Manual }); i >= 0 {
 			r.host = r.players[i]
 		}
 	}
@@ -478,7 +486,7 @@ func (r *Room) controls(p *Player) bool {
 // ---- mensagens do celular ----
 
 type message struct {
-	Type    string          `json:"type"` // start | lobby | end | leave | kick | act | nick | again | chat | react | mute | ai | as_ai
+	Type    string          `json:"type"` // start | lobby | end | leave | kick | act | nick | again | chat | react | mute | ai | as_ai | manual | seat | as | adjust
 	Game    string          `json:"game"`
 	Options json.RawMessage `json:"options"`
 	ID      string          `json:"id"`
@@ -511,7 +519,7 @@ func (r *Room) Handle(p *Player, c *hub.Peer, raw []byte) {
 	p.msgs = append(p.msgs, now)
 	end := false
 	err := func() error {
-		if !slices.Contains([]string{"act", "leave", "nick", "again", "chat", "react"}, m.Type) && !r.controls(p) {
+		if !slices.Contains([]string{"act", "leave", "nick", "again", "chat", "react", "as"}, m.Type) && !r.controls(p) {
 			return errHostOnly
 		}
 		switch m.Type {
@@ -542,6 +550,14 @@ func (r *Room) Handle(p *Player, c *hub.Peer, raw []byte) {
 				return nil // jogada atrasada: a partida ja acabou
 			}
 			return r.game.Act(r, p, m.Kind, m.Data)
+		case "manual":
+			return r.manualLocked(m.Data)
+		case "seat":
+			return r.seatLocked(m.ID, m.Data)
+		case "as":
+			return r.asLocked(p, m.ID, m.Kind, m.Data)
+		case "adjust":
+			return r.adjustLocked(p, m.ID, m.Data)
 		case "chat":
 			return r.chatLocked(p, m.Text)
 		case "react":
@@ -582,6 +598,12 @@ func (r *Room) startLocked(id string, options json.RawMessage) error {
 	if len(r.players) < d.Min {
 		return errors.New(d.Name + " precisa de pelo menos " + strconv.Itoa(d.Min) + " jogadores")
 	}
+	if d.Max > 0 && len(r.players) > d.Max {
+		return errors.New(d.Name + " aceita até " + strconv.Itoa(d.Max) + " jogadores")
+	}
+	if err := r.checkModesLocked(d); err != nil {
+		return err
+	}
 	g, err := d.New(options)
 	if err != nil {
 		return err
@@ -593,6 +615,7 @@ func (r *Room) startLocked(id string, options json.RawMessage) error {
 	}
 	for _, p := range r.players {
 		p.Score, p.Again = 0, false
+		p.Acts = p.Manual && d.HasMode(ModeShared)
 	}
 	r.def, r.game, r.phase, r.winners = d, g, playing, nil
 	g.Start(r)
@@ -613,6 +636,10 @@ type playerView struct {
 	Again   bool   `json:"again,omitempty"`
 	AI      bool   `json:"ai,omitempty"`
 	Muted   bool   `json:"muted,omitempty"`
+	Manual  bool   `json:"manual,omitempty"`
+	Emoji   string `json:"emoji,omitempty"`
+	Color   string `json:"color,omitempty"`
+	Holder  string `json:"holder,omitempty"`
 }
 
 type snapshot struct {
@@ -638,6 +665,8 @@ type snapshot struct {
 	// AIView: o que a IA ve do jogo; so vai ao anfitriao, cujo navegador joga por ela.
 	AIView any    `json:"aiView,omitempty"`
 	AIID   string `json:"aiId,omitempty"`
+	// Seats: jogadores sem celular por quem este celular joga agora (celular revezando).
+	Seats []seatView `json:"seats,omitempty"`
 }
 
 func (r *Room) snapshotLocked(p *Player) snapshot {
@@ -649,7 +678,7 @@ func (r *Room) snapshotLocked(p *Player) snapshot {
 		s.You, s.Control = p.ID, r.controls(p)
 	}
 	for _, x := range r.players {
-		s.Players = append(s.Players, playerView{x.ID, x.Shown(), x.Guest, x.online(), x.Score, x.Picture, r.streak[x.ID], x.Again, x.AI, x.Muted})
+		s.Players = append(s.Players, playerView{x.ID, x.Shown(), x.Guest, x.online(), x.Score, x.Picture, r.streak[x.ID], x.Again, x.AI, x.Muted, x.Manual, x.Emoji, x.Color, x.Holder})
 	}
 	s.Chat = r.chat
 	if ai := r.aiPlayerLocked(); ai != nil {
@@ -664,6 +693,7 @@ func (r *Room) snapshotLocked(p *Player) snapshot {
 	}
 	if r.game != nil {
 		s.View = r.game.View(r, p)
+		s.Seats = r.seatsLocked(p)
 	}
 	if r.phase != playing {
 		s.Games, s.Ranking = r.m.defs, r.m.Scores.Top(8)

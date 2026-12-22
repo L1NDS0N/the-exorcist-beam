@@ -27,34 +27,6 @@ const view = (p: P) => p.room.view as View
 const nameOf = (p: P, id?: string) => p.room.players.find((x) => x.id === id)?.name ?? ''
 const hearts = (n: number, max: number) => '❤️'.repeat(Math.max(0, n)) + '🖤'.repeat(Math.max(0, max - n))
 
-const SAVED = 'hy300.letra'
-const defaults = { seconds: 20, lives: 2 }
-
-function Options(p: { start: (o: unknown) => void }) {
-  let saved = defaults
-  try { saved = { ...defaults, ...JSON.parse(localStorage.getItem(SAVED) ?? '{}') } } catch { /* usa o padrão */ }
-  const [o, setO] = createSignal(saved)
-  void knownWords() // já vai baixando a lista para conferir as palavras
-  const go = () => { localStorage.setItem(SAVED, JSON.stringify(o())); p.start(o()) }
-  return (
-    <div class="g-options">
-      <div class="g-two">
-        <label class="field">Tempo por vez
-          <select value={String(saved.seconds)} onChange={(e) => setO((x) => ({ ...x, seconds: Number(e.currentTarget.value) }))}>
-            <For each={[[12, '12 s'], [20, '20 s'], [30, '30 s'], [45, '45 s']]}>{(x) => <option value={String(x[0])}>{x[1]}</option>}</For>
-          </select>
-        </label>
-        <label class="field">Vidas
-          <select value={String(saved.lives)} onChange={(e) => setO((x) => ({ ...x, lives: Number(e.currentTarget.value) }))}>
-            <For each={[1, 2, 3]}>{(n) => <option value={String(n)}>{n === 1 ? '1 vida' : `${n} vidas`}</option>}</For>
-          </select>
-        </label>
-      </div>
-      <p class="hint" style={{ margin: 0 }}>Na sua vez, ponha uma letra no fim. Quem fechar uma palavra de 4 letras ou mais, ou travar, perde uma vida. Acha que o anterior está blefando? Desafie: ele tem de mostrar a palavra. O celular do anfitrião confere no dicionário e o anfitrião tem a palavra final.</p>
-      <button class="primary" onClick={go}>Começar</button>
-    </div>
-  )
-}
 
 function Lives(p: P) {
   const v = () => view(p)
@@ -186,4 +158,7 @@ function Tv(p: P) {
   )
 }
 
-export const letra: GameUI = { Phone, Tv, Options }
+/** Já vai baixando a lista para conferir as palavras. */
+const prepare = (o: Record<string, unknown>) => { void knownWords(); return o }
+
+export const letra: GameUI = { Phone, Tv, prepare }

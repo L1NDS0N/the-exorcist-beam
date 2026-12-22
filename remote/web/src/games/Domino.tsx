@@ -1,4 +1,4 @@
-import { For, Show, createEffect, createSignal } from 'solid-js'
+import { For, Show, createEffect } from 'solid-js'
 import type { RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import { sfx } from '../lib/sound'
@@ -24,31 +24,6 @@ const view = (p: P) => p.room.view as View
 const nameOf = (p: P, id?: string) => p.room.players.find((x) => x.id === id)?.name ?? ''
 const DECKS = ['bomba', 'animais', 'comida', 'frutas', 'coisas', 'casa', 'lugares', 'profissoes']
 
-const SAVED = 'hy300.domino'
-const defaults = { seconds: 15, start: '' }
-
-function Options(p: { start: (o: unknown) => void }) {
-  let saved = defaults
-  try { saved = { ...defaults, ...JSON.parse(localStorage.getItem(SAVED) ?? '{}') } } catch { /* usa o padrão */ }
-  const [o, setO] = createSignal(saved)
-  const go = () => { localStorage.setItem(SAVED, JSON.stringify(o())); p.start(o()) }
-  return (
-    <div class="g-options">
-      <div class="g-two">
-        <label class="field">Tempo por vez
-          <select value={String(saved.seconds)} onChange={(e) => setO((x) => ({ ...x, seconds: Number(e.currentTarget.value) }))}>
-            <For each={[[8, '8 s (rápido)'], [15, '15 s'], [25, '25 s'], [40, '40 s (calmo)']]}>{(x) => <option value={String(x[0])}>{x[1]}</option>}</For>
-          </select>
-        </label>
-        <label class="field">Primeira palavra
-          <input value={saved.start} maxlength={24} placeholder="Sorteada" onInput={(e) => setO((x) => ({ ...x, start: e.currentTarget.value }))} />
-        </label>
-      </div>
-      <p class="hint" style={{ margin: 0 }}>Cada palavra começa com a última sílaba da anterior: casa → sapato → tomate. Travou, repetiu ou o anfitrião disse "não vale", sai. Palavra fora da lista aparece com "?" para a sala julgar.</p>
-      <button class="primary" onClick={go}>Começar</button>
-    </div>
-  )
-}
 
 function Chain(p: P) {
   return (
@@ -116,4 +91,4 @@ function Tv(p: P) {
   )
 }
 
-export const domino: GameUI = { Phone, Tv, Options }
+export const domino: GameUI = { Phone, Tv }
