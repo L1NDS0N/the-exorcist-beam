@@ -97,6 +97,7 @@ func (s *Server) Handler() http.Handler {
 	s.lim.fails = map[string][]time.Time{}
 	m := http.NewServeMux()
 	s.authRoutes(m)
+	s.webAdminRoutes(m)
 	s.wsRoutes(m)
 	s.gamesRoutes(m)
 	m.HandleFunc("GET /api/health", func(w http.ResponseWriter, _ *http.Request) {
