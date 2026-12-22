@@ -16,6 +16,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/disk"
 )
 
 var pkgRe = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$`)
@@ -164,10 +166,14 @@ func Save(dir, name string, r io.Reader) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	n, err := io.Copy(f, io.LimitReader(r, MaxAPK+1))
+	// o Android copia o APK para instalar: precisa caber duas vezes
+	room := disk.Room(dir) / 2
+	n, err := io.Copy(f, io.LimitReader(r, min(MaxAPK, room)+1))
 	f.Close()
 	if err == nil && n > MaxAPK {
 		err = fmt.Errorf("APK maior que %d MB", MaxAPK>>20)
+	} else if err == nil && n > room {
+		err = errors.New("sem espaço no projetor para este app; desinstale algum que não usa")
 	}
 	if err == nil && n < 1024 {
 		err = errors.New("arquivo vazio ou inválido")

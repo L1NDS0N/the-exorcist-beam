@@ -18,6 +18,8 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/disk"
 )
 
 const Player = "io.hy300.painel/.PlayerActivity"
@@ -63,10 +65,18 @@ type Caster struct {
 	State    string // caminho do player.json escrito pelo APK
 	Run      Runner
 	MaxBytes int64
+	Room     func(dir string) int64 // quanto ainda cabe; nil = disk.Room
 
 	mu    sync.Mutex
 	queue []Item
 	cur   int
+}
+
+func (c *Caster) room() int64 {
+	if c.Room != nil {
+		return c.Room(c.Dir)
+	}
+	return disk.Room(c.Dir)
 }
 
 func randID() string {
@@ -92,10 +102,13 @@ func (c *Caster) Upload(name string, r io.Reader) (Item, error) {
 	if err != nil {
 		return Item{}, err
 	}
-	n, err := io.Copy(f, io.LimitReader(r, c.MaxBytes+1))
+	room := c.room()
+	n, err := io.Copy(f, io.LimitReader(r, min(c.MaxBytes, room)+1))
 	f.Close()
 	if err == nil && n > c.MaxBytes {
 		err = fmt.Errorf("arquivo maior que %d MB", c.MaxBytes>>20)
+	} else if err == nil && n > room {
+		err = errors.New("sem espaço no projetor para este arquivo; tire itens da fila ou apps que não usa")
 	}
 	if err != nil {
 		os.Remove(file)
