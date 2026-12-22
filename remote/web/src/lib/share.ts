@@ -70,3 +70,13 @@ export async function startShare() {
     down: () => { setShareState('waiting'); return true },
   })
 }
+
+/** Celular Android: o navegador nao captura a tela, entao o app emissor (io.exorcist.beam) faz isso. */
+export const isAndroid = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent)
+export const phoneApkUrl = 'https://github.com/L1NDS0N/the-exorcist-beam/releases/latest/download/exorcist-beam-espelho.apk'
+
+/** Link que abre o app emissor com um ticket de uso unico; sem o app, o Chrome cai no download do APK. */
+export function phoneMirrorLink(origin: string, ticket: string): string {
+  const q = `base=${encodeURIComponent(origin)}&t=${encodeURIComponent(ticket)}`
+  return `intent://espelhar?${q}#Intent;scheme=exorcistbeam;package=io.exorcist.beam;S.browser_fallback_url=${encodeURIComponent(phoneApkUrl)};end`
+}

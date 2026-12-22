@@ -106,6 +106,7 @@ func (s *Server) authRoutes(m *http.ServeMux) {
 	m.HandleFunc("POST /api/auth/pair/start", s.pairStart)
 	m.HandleFunc("POST /api/auth/pair/users", s.pairUsers)
 	m.HandleFunc("POST /api/auth/pair/claim", s.pairClaim)
+	m.HandleFunc("POST /api/auth/phone/claim", s.phoneClaim)
 	if s.Google != nil && s.Ask != nil {
 		m.HandleFunc("POST /api/auth/google/start", s.googleStart)
 		m.HandleFunc("GET /api/auth/google/{id}", s.googleStatus)

@@ -51,6 +51,7 @@ export type CastState = { queue: CastItem[]; current: number; status: PlayerStat
 export type AppInfo = { package: string; label: string; score: number }
 
 export const api = {
+  phoneTicket: () => req<{ ticket: string; ttl: number }>('POST', '/api/phone/ticket'),
   assistantTools: () => req<ToolDef[]>('GET', '/api/assistant/tools'),
   assistantTool: (name: string, args: unknown) => req<ToolResult>('POST', '/api/assistant/tool', { name, args }),
   cert: () => req<CertStatus>('GET', '/api/cert'),

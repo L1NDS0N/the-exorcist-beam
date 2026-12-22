@@ -72,14 +72,23 @@ jobs:
           fi
           bash build.sh
           cp build/hy300-painel.apk ../../dist/the-exorcist-beam.apk
+          echo "KEYSTORE=$KEYSTORE" >> "$GITHUB_ENV"
+
+      - name: APK emissor (espelho do celular)
+        working-directory: remote/phone
+        env:
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+        run: |
+          bash build.sh
+          cp build/exorcist-beam-espelho.apk ../../dist/exorcist-beam-espelho.apk
 
       - name: Checksums
         working-directory: dist
-        run: sha256sum hy300d the-exorcist-beam.apk > SHA256SUMS
+        run: sha256sum hy300d the-exorcist-beam.apk exorcist-beam-espelho.apk > SHA256SUMS
 
       - name: Publicar release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "The Exorcist Beam $TAG" --generate-notes
-          gh release upload "$TAG" dist/hy300d dist/the-exorcist-beam.apk dist/SHA256SUMS --clobber
+          gh release upload "$TAG" dist/hy300d dist/the-exorcist-beam.apk dist/exorcist-beam-espelho.apk dist/SHA256SUMS --clobber

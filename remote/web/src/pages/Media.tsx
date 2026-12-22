@@ -3,7 +3,8 @@ import { api, type CastState } from '../lib/api'
 import { notify } from '../lib/store'
 import { Icon } from '../components/Icon'
 import type { IconName } from '../lib/icons'
-import { canShare, shareMsg, shareState, startShare, stopShare } from '../lib/share'
+import { canShare, isAndroid, phoneApkUrl, phoneMirrorLink, shareMsg, shareState, startShare, stopShare } from '../lib/share'
+import { AsyncButton } from '../components/AsyncButton'
 
 const fmt = (ms: number) => {
   const s = Math.max(0, Math.floor(ms / 1000))
@@ -36,6 +37,24 @@ function Seg(p: { label: string; items: [string, string][]; value: string; onPic
   )
 }
 
+/** Celular Android: o app emissor (Beam Espelho) manda tela + som; o painel so entrega o ticket. */
+function PhoneMirror() {
+  const go = async () => {
+    try {
+      const { ticket } = await api.phoneTicket()
+      location.href = phoneMirrorLink(location.origin, ticket)
+    } catch (e) { notify((e as Error).message) }
+  }
+  return (
+    <>
+      <AsyncButton class="primary" run={go} tip="Abre o app Beam Espelho para mandar a tela e o som do celular ao projetor" testid="phone-mirror">
+        <Icon name="screenShare" /> Espelhar a tela do celular
+      </AsyncButton>
+      <p class="hint" style={{ margin: 0 }}>Precisa do app <b>Beam Espelho</b> (Android 10+); sem ele, o botão leva ao download. <a href={phoneApkUrl} data-tip="Baixar o app emissor (APK)">Baixar o app</a></p>
+    </>
+  )
+}
+
 function ShareCard() {
   return (
     <section class="card">
@@ -43,8 +62,8 @@ function ShareCard() {
         <h2>Compartilhar tela</h2>
         <span class="info" tabindex="0" aria-label="Sobre o compartilhamento" data-tip="Como no Meet: escolha a tela inteira, uma janela ou uma aba do navegador. O vídeo vai direto para o projetor pela rede local, sem passar pela internet. Abas compartilham o som também.">i</span>
       </div>
-      <Show when={canShare} fallback={
-        <p class="hint" style={{ margin: 0 }}>O navegador do celular não permite compartilhar a tela. Use num computador (Chrome, Edge ou Firefox) ou envie fotos e vídeos abaixo.</p>
+      <Show when={canShare && !isAndroid} fallback={isAndroid ? <PhoneMirror /> :
+        <p class="hint" style={{ margin: 0 }}>O navegador do celular não permite compartilhar a tela. Use num computador (Chrome, Edge ou Firefox), o app Beam Espelho num Android, ou envie fotos e vídeos abaixo.</p>
       }>
         <Switch>
           <Match when={shareState() === 'off' || shareState() === 'error'}>
