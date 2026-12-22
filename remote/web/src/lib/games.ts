@@ -117,6 +117,8 @@ export const gameLook: Record<string, Look> = {
   bingo: { emoji: '🎱', color: '#ff7ad9', rays: ['#8a1f6b', '#6a1752'] },
   mimica: { emoji: '🤸', color: '#ff9ad5', rays: ['#e8590c', '#c2410c'] },
   grade: { emoji: '🔮', color: '#d0a8ff', rays: ['#4a2a7a', '#b8860b'] },
+  memoria: { emoji: '🎴', color: '#8ce99a', rays: ['#2b6a4a', '#1f5038'] },
+  quebracabeca: { emoji: '🧩', color: '#ffd43b', rays: ['#7a4a12', '#5c370d'] },
   mentira: { emoji: '🤥', color: '#ffb3a1', rays: ['#8f2d1f', '#6e2217'] },
   quemfamilia: { emoji: '👪', color: '#ffd98a', rays: ['#a8562a', '#84421f'] },
 }

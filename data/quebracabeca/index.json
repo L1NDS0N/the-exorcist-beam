@@ -1,0 +1,884 @@
+{
+ "schema": 1,
+ "versao": "8bc71e9f01",
+ "categorias": {
+  "lugares": "Lugares famosos",
+  "animais": "Animais",
+  "comidas": "Comidas",
+  "objetos": "Objetos",
+  "natureza": "Natureza",
+  "emojis": "Figurinhas (emoji)"
+ },
+ "itens": [
+  {
+   "id": "cristo-redentor",
+   "n": "Cristo Redentor",
+   "alt": [
+    "cristo"
+   ],
+   "cat": "lugares",
+   "d": 1,
+   "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4f/Christ_the_Redeemer_-_Cristo_Redentor.jpg/960px-Christ_the_Redeemer_-_Cristo_Redentor.jpg",
+   "credit": "Arne Müseler, CC BY-SA 3.0 de, via Wikimedia Commons"
+  },
+  {
+   "id": "torre-eiffel",
+   "n": "Torre Eiffel",
+   "alt": [
+    "torre eifel"
+   ],
+   "cat": "lugares",
+   "d": 1,
+   "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/85/Tour_Eiffel_Wikimedia_Commons_%28cropped%29.jpg/960px-Tour_Eiffel_Wikimedia_Commons_%28cropped%29.jpg",
+   "credit": "Benh LIEU SONG, Public domain, via Wikimedia Commons"
+  },
+  {
+   "id": "piramides",
+   "n": "Pirâmides de Gizé",
+   "alt": [
+    "piramides",
+    "piramide",
+    "piramides do egito"
+   ],
+   "cat": "lugares",
+   "d": 1,
+   "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/96/Pyramids_of_the_Giza_Necropolis.jpg/960px-Pyramids_of_the_Giza_Necropolis.jpg",
+   "credit": "KennyOMG, CC BY-SA 4.0, via Wikimedia Commons"
+  },
+  {
+   "id": "coliseu",
+   "n": "Coliseu",
+   "alt": [
+    "coliseu de roma",
+    "coliseum"
+   ],
+   "cat": "lugares",
+   "d": 2,
+   "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/de/Colosseo_2020.jpg/960px-Colosseo_2020.jpg",
+   "credit": "FeaturedPics, CC BY-SA 4.0, via Wikimedia Commons"
+  },
+  {
+   "id": "estatua-liberdade",
+   "n": "Estátua da Liberdade",
+   "alt": [
+    "estatua da liberdade"
+   ],
+   "cat": "lugares",
+   "d": 1,
+   "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/89/Front_view_of_Statue_of_Liberty_%28cropped%29.jpg/960px-Front_view_of_Statue_of_Liberty_%28cropped%29.jpg",
+   "credit": "AskALotl, CC0, via Wikimedia Commons"
+  },
+  {
+   "id": "muralha-china",
+   "n": "Muralha da China",
+   "alt": [
+    "grande muralha",
+    "muralha"
+   ],
+   "cat": "lugares",
+   "d": 2,
+   "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/The_Great_Wall_of_China_at_Jinshanling-edit.jpg/960px-The_Great_Wall_of_China_at_Jinshanling-edit.jpg",
+   "credit": "Severin.stalder, CC BY-SA 3.0, via Wikimedia Commons"
+  },
+  {
+   "id": "pao-de-acucar",
+   "n": "Pão de Açúcar",
+   "alt": [
+    "pao de acucar"
+   ],
+   "cat": "lugares",
+   "d": 2,
+   "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8d/P%C3%A3o_de_A%C3%A7ucar_-_Sugarloaf_Mountain_-_Zuckerhut_-_2022.jpg/960px-P%C3%A3o_de_A%C3%A7ucar_-_Sugarloaf_Mountain_-_Zuckerhut_-_2022.jpg",
+   "credit": "Arne Müseler, CC BY-SA 3.0 de, via Wikimedia Commons"
+  },
+  {
+   "id": "cataratas-iguacu",
+   "n": "Cataratas do Iguaçu",
+   "alt": [
+    "foz do iguacu",
+    "cataratas"
+   ],
+   "cat": "lugares",
+   "d": 2,
+   "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/91/Aerial_Foz_de_Igua%C3%A7u_26_Nov_2005.jpg/960px-Aerial_Foz_de_Igua%C3%A7u_26_Nov_2005.jpg",
+   "credit": "Mariordo (Mario Roberto Durán Ortiz), CC BY-SA 4.0, via Wikimedia Commons"
+  },
+  {
+   "id": "big-ben",
+   "n": "Big Ben",
+   "alt": [
+    "torre do relogio"
+   ],
+   "cat": "lugares",
+   "d": 2,
+   "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/05/Elizabeth_Tower_and_the_north_front_of_the_Palace_of_Westminster%2C_London.jpg/960px-Elizabeth_Tower_and_the_north_front_of_the_Palace_of_Westminster%2C_London.jpg",
+   "credit": "Christian David, CC BY-SA 4.0, via Wikimedia Commons"
+  },
+  {
+   "id": "taj-mahal",
+   "n": "Taj Mahal",
+   "cat": "lugares",
+   "d": 2,
+   "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Taj_Mahal_%28Edited%29.jpeg/960px-Taj_Mahal_%28Edited%29.jpeg",
+   "credit": "Yann; edited by Jim Carter, CC BY-SA 4.0, via Wikimedia Commons"
+  },
+  {
+   "id": "machu-picchu",
+   "n": "Machu Picchu",
+   "cat": "lugares",
+   "d": 3,
+   "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bb/Machu_Picchu%2C_2023_%28012%29.jpg/960px-Machu_Picchu%2C_2023_%28012%29.jpg",
+   "credit": "Draceane, CC BY-SA 4.0, via Wikimedia Commons"
+  },
+  {
+   "id": "elefante",
+   "n": "Elefante",
+   "cat": "animais",
+   "d": 1,
+   "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bf/African_Elephant_%28Loxodonta_africana%29_male_%2817289351322%29.jpg/960px-African_Elephant_%28Loxodonta_africana%29_male_%2817289351322%29.jpg",
+   "credit": "Bernard DUPONT from FRANCE, CC BY-SA 2.0, via Wikimedia Commons"
+  },
+  {
+   "id": "tucano",
+   "n": "Tucano",
+   "cat": "animais",
+   "d": 1,
+   "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5a/006_Toco_toucan_in_Encontro_das_%C3%81guas_State_Park_Photo_by_Giles_Laurent_%28cropped%29.jpg/960px-006_Toco_toucan_in_Encontro_das_%C3%81guas_State_Park_Photo_by_Giles_Laurent_%28cropped%29.jpg",
+   "credit": "Giles Laurent, CC BY-SA 4.0, via Wikimedia Commons"
+  },
+  {
+   "id": "onca",
+   "n": "Onça-pintada",
+   "alt": [
+    "onca",
+    "onca pintada",
+    "jaguar"
+   ],
+   "cat": "animais",
+   "d": 2,
+   "img": "https://upload.wikimedia.org/wikipedia/commons/0/0a/Standing_jaguar.jpg",
+   "credit": "USFWS, Public domain, via Wikimedia Commons"
+  },
+  {
+   "id": "capivara",
+   "n": "Capivara",
+   "cat": "animais",
+   "d": 1,
+   "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Capybaracropped.jpg/960px-Capybaracropped.jpg",
+   "credit": "Giles Laurent, CC BY-SA 4.0, via Wikimedia Commons"
+  },
+  {
+   "id": "pinguim",
+   "n": "Pinguim",
+   "alt": [
+    "pinguim imperador"
+   ],
+   "cat": "animais",
+   "d": 1,
+   "img": "https://upload.wikimedia.org/wikipedia/commons/a/a3/Aptenodytes_forsteri_-Snow_Hill_Island%2C_Antarctica_-adults_and_juvenile-8.jpg",
+   "credit": "Ian Duffy from UK, CC BY 2.0, via Wikimedia Commons"
+  },
+  {
+   "id": "arara",
+   "n": "Arara-azul",
+   "alt": [
+    "arara",
+    "arara azul"
+   ],
+   "cat": "animais",
+   "d": 2,
+   "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/05/008_Hyacinth_macaw_couple_kissing_under_Pink_Ip%C3%AA_tree_in_Encontro_das_%C3%81guas_State_Park_Photo_by_Giles_Laurent.jpg/960px-008_Hyacinth_macaw_couple_kissing_under_Pink_Ip%C3%AA_tree_in_Encontro_das_%C3%81guas_State_Park_Photo_by_Giles_Laurent.jpg",
+   "credit": "Giles Laurent, CC BY-SA 4.0, via Wikimedia Commons"
+  },
+  {
+   "id": "preguica",
+   "n": "Bicho-preguiça",
+   "alt": [
+    "preguica",
+    "bicho preguica"
+   ],
+   "cat": "animais",
+   "d": 2,
+   "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/be/Bicho-pregui%C3%A7a_3.jpg/960px-Bicho-pregui%C3%A7a_3.jpg",
+   "credit": "Daniella Maraschiello, CC BY-SA 4.0, via Wikimedia Commons"
+  },
+  {
+   "id": "tartaruga",
+   "n": "Tartaruga",
+   "alt": [
+    "tartaruga marinha"
+   ],
+   "cat": "animais",
+   "d": 1,
+   "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Green_sea_turtle_%28Chelonia_mydas%29_Moorea.jpg/960px-Green_sea_turtle_%28Chelonia_mydas%29_Moorea.jpg",
+   "credit": "Charles J. Sharp, CC BY-SA 4.0, via Wikimedia Commons"
+  },
+  {
+   "id": "polvo",
+   "n": "Polvo",
+   "cat": "animais",
+   "d": 2,
+   "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/57/Octopus2.jpg/960px-Octopus2.jpg",
+   "credit": "albert kok, CC BY-SA 3.0, via Wikimedia Commons"
+  },
+  {
+   "id": "zebra",
+   "n": "Zebra",
+   "cat": "animais",
+   "d": 1,
+   "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/Equus_quagga_burchellii_-_Etosha%2C_2014.jpg/960px-Equus_quagga_burchellii_-_Etosha%2C_2014.jpg",
+   "credit": "Yathin S Krishnappa, CC BY-SA 3.0, via Wikimedia Commons"
+  },
+  {
+   "id": "camaleao",
+   "n": "Camaleão",
+   "cat": "animais",
+   "d": 2,
+   "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/68/Yemen_Chameleon.jpg/960px-Yemen_Chameleon.jpg",
+   "credit": "Kupos, CC BY-SA 3.0, via Wikimedia Commons"
+  },
+  {
+   "id": "flamingo",
+   "n": "Flamingo",
+   "cat": "animais",
+   "d": 1,
+   "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/21/American_Flamingo_JG.jpg/960px-American_Flamingo_JG.jpg",
+   "credit": "JeffreyGammon, CC BY 4.0, via Wikimedia Commons"
+  },
+  {
+   "id": "tamandua",
+   "n": "Tamanduá-bandeira",
+   "alt": [
+    "tamandua"
+   ],
+   "cat": "animais",
+   "d": 3,
+   "img": "https://upload.wikimedia.org/wikipedia/commons/3/3b/Myresluger2.jpg",
+   "credit": "Malene Thyssen, CC BY-SA 3.0, via Wikimedia Commons"
+  },
+  {
+   "id": "abacaxi",
+   "n": "Abacaxi",
+   "cat": "comidas",
+   "d": 1,
+   "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/74/%E0%B4%95%E0%B5%88%E0%B4%A4%E0%B4%9A%E0%B5%8D%E0%B4%9A%E0%B4%95%E0%B5%8D%E0%B4%95.jpg/960px-%E0%B4%95%E0%B5%88%E0%B4%A4%E0%B4%9A%E0%B5%8D%E0%B4%9A%E0%B4%95%E0%B5%8D%E0%B4%95.jpg",
+   "credit": "Suniltg at Malayalam Wikipedia, CC BY 3.0, via Wikimedia Commons"
+  },
+  {
+   "id": "melancia",
+   "n": "Melancia",
+   "cat": "comidas",
+   "d": 1,
+   "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/47/Taiwan_2009_Tainan_City_Organic_Farm_Watermelon_FRD_7962.jpg/960px-Taiwan_2009_Tainan_City_Organic_Farm_Watermelon_FRD_7962.jpg",
+   "credit": "Fred Hsu (Wikipedia:User:Fred Hsu on en.wikipedia), CC BY-SA 3.0, via Wikimedia Commons"
+  },
+  {
+   "id": "brigadeiro",
+   "n": "Brigadeiro",
+   "cat": "comidas",
+   "d": 2,
+   "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/Brigadeiro.jpg/960px-Brigadeiro.jpg",
+   "credit": "User Mayra (Maych) on Flickr, CC BY-SA 2.0, via Wikimedia Commons"
+  },
+  {
+   "id": "pao-de-queijo",
+   "n": "Pão de queijo",
+   "cat": "comidas",
+   "d": 2,
+   "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/Cheesebread.jpg/960px-Cheesebread.jpg",
+   "credit": "Murilo manzini, CC BY-SA 4.0, via Wikimedia Commons"
+  },
+  {
+   "id": "feijoada",
+   "n": "Feijoada",
+   "cat": "comidas",
+   "d": 2,
+   "img": "https://upload.wikimedia.org/wikipedia/commons/9/90/Feijoada_%C3%A0_transmontada.jpg",
+   "credit": "Adrião, CC BY 3.0, via Wikimedia Commons"
+  },
+  {
+   "id": "acai",
+   "n": "Açaí",
+   "alt": [
+    "acai na tigela"
+   ],
+   "cat": "comidas",
+   "d": 2,
+   "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ad/A%C3%A7a%C3%AD.jpg/960px-A%C3%A7a%C3%AD.jpg",
+   "credit": "Gervásio Baptista/ABr, CC BY 3.0 br, via Wikimedia Commons"
+  },
+  {
+   "id": "coxinha",
+   "n": "Coxinha",
+   "cat": "comidas",
+   "d": 2,
+   "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d6/%282014-11-22%29_La_Donosti_-_Agudos_-_Coxinha_de_Leitoa_Romerito_Pontes_%2815870107515%29.jpg/960px-%282014-11-22%29_La_Donosti_-_Agudos_-_Coxinha_de_Leitoa_Romerito_Pontes_%2815870107515%29.jpg",
+   "credit": "Romerito Pontes from São Carlos, CC BY 2.0, via Wikimedia Commons"
+  },
+  {
+   "id": "bicicleta",
+   "n": "Bicicleta",
+   "alt": [
+    "bike"
+   ],
+   "cat": "objetos",
+   "d": 1,
+   "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/41/Left_side_of_Flying_Pigeon.jpg/960px-Left_side_of_Flying_Pigeon.jpg",
+   "credit": "齐健 from Peking, People's Republic of China, CC BY 2.0, via Wikimedia Commons"
+  },
+  {
+   "id": "violao",
+   "n": "Violão",
+   "alt": [
+    "viola"
+   ],
+   "cat": "objetos",
+   "d": 1,
+   "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/Classical_Guitar_two_views2.png/960px-Classical_Guitar_two_views2.png",
+   "credit": "User:Martin Möller, CC BY-SA 2.0 de, via Wikimedia Commons"
+  },
+  {
+   "id": "farol",
+   "n": "Farol",
+   "cat": "objetos",
+   "d": 2,
+   "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a6/Aerial_photograph_60D_2012_05_13_8760_DxO_retusche.jpg/960px-Aerial_photograph_60D_2012_05_13_8760_DxO_retusche.jpg",
+   "credit": "Walter Rademacher, derivative work Lämpel, CC BY-SA 3.0, via Wikimedia Commons"
+  },
+  {
+   "id": "balao",
+   "n": "Balão de ar quente",
+   "alt": [
+    "balao"
+   ],
+   "cat": "objetos",
+   "d": 2,
+   "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8a/2006_Ojiya_balloon_festival_011.jpg/960px-2006_Ojiya_balloon_festival_011.jpg",
+   "credit": "Kropsoq, CC BY-SA 3.0, via Wikimedia Commons"
+  },
+  {
+   "id": "piano",
+   "n": "Piano",
+   "cat": "objetos",
+   "d": 1,
+   "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/01/Steinway_Vienna_002.JPG/960px-Steinway_Vienna_002.JPG",
+   "credit": "Gryffindor, CC BY-SA 3.0, via Wikimedia Commons"
+  },
+  {
+   "id": "arco-iris",
+   "n": "Arco-íris",
+   "alt": [
+    "arco iris"
+   ],
+   "cat": "natureza",
+   "d": 1,
+   "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5c/Double-alaskan-rainbow.jpg/960px-Double-alaskan-rainbow.jpg",
+   "credit": "Eric Rolph at English Wikipedia, CC BY-SA 2.5, via Wikimedia Commons"
+  },
+  {
+   "id": "vulcao",
+   "n": "Vulcão",
+   "cat": "natureza",
+   "d": 2,
+   "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/48/Augustine_volcano_Jan_24_2006_-_Cyrus_Read.jpg/960px-Augustine_volcano_Jan_24_2006_-_Cyrus_Read.jpg",
+   "credit": "Cyrus Read Geophysicist USGS, Alaska Volcano Observatory cread@usgs.go, Public domain, via Wikimedia Commons"
+  },
+  {
+   "id": "aurora",
+   "n": "Aurora boreal",
+   "alt": [
+    "aurora"
+   ],
+   "cat": "natureza",
+   "d": 3,
+   "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/Aurora_borealis_over_Eielson_Air_Force_Base%2C_Alaska.jpg/960px-Aurora_borealis_over_Eielson_Air_Force_Base%2C_Alaska.jpg",
+   "credit": "United States Air Force photo by Senior Airman Joshua Strang, Public domain, via Wikimedia Commons"
+  },
+  {
+   "id": "emoji-1f431",
+   "n": "Gato",
+   "cat": "emojis",
+   "d": 1,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f431/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f981",
+   "n": "Leão",
+   "cat": "emojis",
+   "d": 1,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f981/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f984",
+   "n": "Unicórnio",
+   "cat": "emojis",
+   "d": 1,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f984/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f42e",
+   "n": "Vaca",
+   "cat": "emojis",
+   "d": 1,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f42e/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f427",
+   "n": "Pinguim",
+   "cat": "emojis",
+   "d": 1,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f427/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f989",
+   "n": "Coruja",
+   "cat": "emojis",
+   "d": 1,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f989/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f438",
+   "n": "Sapo",
+   "cat": "emojis",
+   "d": 1,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f438/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f422",
+   "n": "Tartaruga",
+   "cat": "emojis",
+   "d": 1,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f422/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f40d",
+   "n": "Cobra",
+   "cat": "emojis",
+   "d": 1,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f40d/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f996",
+   "n": "Dinossauro",
+   "alt": [
+    "tiranossauro",
+    "t rex"
+   ],
+   "cat": "emojis",
+   "d": 1,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f996/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f433",
+   "n": "Baleia",
+   "cat": "emojis",
+   "d": 1,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f433/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f42c",
+   "n": "Golfinho",
+   "cat": "emojis",
+   "d": 1,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f42c/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f419",
+   "n": "Polvo",
+   "cat": "emojis",
+   "d": 1,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f419/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f980",
+   "n": "Caranguejo",
+   "alt": [
+    "siri"
+   ],
+   "cat": "emojis",
+   "d": 1,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f980/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f40c",
+   "n": "Caracol",
+   "alt": [
+    "lesma"
+   ],
+   "cat": "emojis",
+   "d": 2,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f40c/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f98b",
+   "n": "Borboleta",
+   "cat": "emojis",
+   "d": 1,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f98b/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f41d",
+   "n": "Abelha",
+   "cat": "emojis",
+   "d": 1,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f41d/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f41e",
+   "n": "Joaninha",
+   "cat": "emojis",
+   "d": 2,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f41e/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f43c",
+   "n": "Panda",
+   "cat": "emojis",
+   "d": 1,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f43c/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f98a",
+   "n": "Raposa",
+   "cat": "emojis",
+   "d": 2,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f98a/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f34e",
+   "n": "Maçã",
+   "cat": "emojis",
+   "d": 1,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f34e/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f349",
+   "n": "Melancia",
+   "cat": "emojis",
+   "d": 1,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f349/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f347",
+   "n": "Uva",
+   "alt": [
+    "uvas"
+   ],
+   "cat": "emojis",
+   "d": 1,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f347/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f353",
+   "n": "Morango",
+   "cat": "emojis",
+   "d": 1,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f353/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f34d",
+   "n": "Abacaxi",
+   "cat": "emojis",
+   "d": 1,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f34d/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f951",
+   "n": "Abacate",
+   "cat": "emojis",
+   "d": 1,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f951/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f33d",
+   "n": "Milho",
+   "alt": [
+    "espiga de milho"
+   ],
+   "cat": "emojis",
+   "d": 1,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f33d/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f354",
+   "n": "Hambúrguer",
+   "alt": [
+    "sanduiche"
+   ],
+   "cat": "emojis",
+   "d": 1,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f354/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f355",
+   "n": "Pizza",
+   "cat": "emojis",
+   "d": 1,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f355/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f32d",
+   "n": "Cachorro-quente",
+   "alt": [
+    "hot dog"
+   ],
+   "cat": "emojis",
+   "d": 1,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f32d/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f37f",
+   "n": "Pipoca",
+   "cat": "emojis",
+   "d": 1,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f37f/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f369",
+   "n": "Rosquinha",
+   "alt": [
+    "donut",
+    "sonho"
+   ],
+   "cat": "emojis",
+   "d": 2,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f369/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f382",
+   "n": "Bolo de aniversário",
+   "alt": [
+    "bolo"
+   ],
+   "cat": "emojis",
+   "d": 1,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f382/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f680",
+   "n": "Foguete",
+   "cat": "emojis",
+   "d": 1,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f680/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f6f8",
+   "n": "Disco voador",
+   "alt": [
+    "ovni",
+    "nave espacial"
+   ],
+   "cat": "emojis",
+   "d": 2,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f6f8/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f308",
+   "n": "Arco-íris",
+   "cat": "emojis",
+   "d": 1,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f308/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-26c4",
+   "n": "Boneco de neve",
+   "cat": "emojis",
+   "d": 2,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/26c4/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f383",
+   "n": "Abóbora",
+   "alt": [
+    "abobora de halloween"
+   ],
+   "cat": "emojis",
+   "d": 2,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f383/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f3b8",
+   "n": "Guitarra",
+   "cat": "emojis",
+   "d": 1,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f3b8/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f3b2",
+   "n": "Dado",
+   "cat": "emojis",
+   "d": 2,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f3b2/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f3c6",
+   "n": "Troféu",
+   "alt": [
+    "taça"
+   ],
+   "cat": "emojis",
+   "d": 2,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f3c6/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f381",
+   "n": "Presente",
+   "cat": "emojis",
+   "d": 1,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f381/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f388",
+   "n": "Balão",
+   "alt": [
+    "bexiga"
+   ],
+   "cat": "emojis",
+   "d": 1,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f388/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-26bd",
+   "n": "Bola de futebol",
+   "alt": [
+    "bola",
+    "futebol"
+   ],
+   "cat": "emojis",
+   "d": 1,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/26bd/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f4a1",
+   "n": "Lâmpada",
+   "cat": "emojis",
+   "d": 2,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f4a1/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f3e0",
+   "n": "Casa",
+   "cat": "emojis",
+   "d": 1,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f3e0/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f697",
+   "n": "Carro",
+   "cat": "emojis",
+   "d": 1,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f697/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-2708",
+   "n": "Avião",
+   "cat": "emojis",
+   "d": 1,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/2708/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f6b2",
+   "n": "Bicicleta",
+   "cat": "emojis",
+   "d": 1,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f6b2/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f681",
+   "n": "Helicóptero",
+   "cat": "emojis",
+   "d": 2,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f681/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-2693",
+   "n": "Âncora",
+   "cat": "emojis",
+   "d": 3,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/2693/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f511",
+   "n": "Chave",
+   "cat": "emojis",
+   "d": 2,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f511/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-231a",
+   "n": "Relógio",
+   "cat": "emojis",
+   "d": 2,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/231a/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f453",
+   "n": "Óculos",
+   "cat": "emojis",
+   "d": 2,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f453/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  },
+  {
+   "id": "emoji-1f451",
+   "n": "Coroa",
+   "cat": "emojis",
+   "d": 2,
+   "img": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f451/512.png",
+   "credit": "Noto Emoji, Google, CC BY 4.0"
+  }
+ ]
+}
