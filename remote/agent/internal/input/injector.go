@@ -29,7 +29,7 @@ func (in *Injector) Key(ctx context.Context, name string) error {
 	if !ok {
 		return fmt.Errorf("%w: %q", ErrUnknownKey, name)
 	}
-	if in.Dev != nil {
+	if in.Dev != nil && k.Linux != 0 {
 		if err := in.Dev.Tap(k.Linux); err == nil {
 			return nil
 		}
