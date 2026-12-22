@@ -19,3 +19,12 @@ export function countdown(sec: number): string {
 export function clock(d: Date): string {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
+
+/** Tamanho legível: 0 B, 512 B, 1,5 KB, 12 MB, 3,2 GB. */
+export function bytes(n: number): string {
+  const u = ['B', 'KB', 'MB', 'GB', 'TB']
+  let i = 0
+  while (n >= 1024 && i < u.length - 1) { n /= 1024; i++ }
+  const v = i === 0 || n >= 10 ? Math.round(n).toString() : n.toFixed(1).replace('.', ',')
+  return `${v} ${u[i]}`
+}

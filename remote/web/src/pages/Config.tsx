@@ -9,6 +9,7 @@ import { SecureAddress } from '../components/SecureAddress'
 import { IdleLight, Overheat } from '../components/Protection'
 import { MyAccount, OnlineCard, UsersCard } from '../components/Account'
 import { TelemetryConfig } from '../components/TelemetryConfig'
+import { DevLogsCard } from '../components/DevLogsCard'
 import { AssistantSettings } from '../components/AssistantSettings'
 import { PageSkeleton } from '../components/Lazy'
 import { Tabs, useTab, type TabItem } from '../components/Tabs'
@@ -17,7 +18,7 @@ import { SoundProfile } from '../components/SoundProfile'
 import { ambientOn, setAmbientOn } from '../lib/store'
 
 type Tab = 'remote' | 'projector' | 'panel' | 'network' | 'account' | 'ai'
-type ProjectorTab = 'light' | 'heat' | 'telemetry' | 'talk' | 'sound'
+type ProjectorTab = 'light' | 'heat' | 'telemetry' | 'talk' | 'sound' | 'logs'
 type AccountTab = 'me' | 'online' | 'users'
 type P = { cfg: Settings; admin: boolean; save: (v: Settings) => void }
 
@@ -54,11 +55,11 @@ export function Config() {
 }
 
 function Projector(p: P) {
-  const items: TabItem<ProjectorTab>[] = [['light', 'Luz'], ['heat', 'Temperatura'], ['telemetry', 'Telemetria'], ['talk', 'Falar'], ['sound', 'Som']]
-  const [tab, go] = useTab<ProjectorTab>('hy300.configProjectorTab', () => items)
+  const items = (): TabItem<ProjectorTab>[] => [['light', 'Luz'], ['heat', 'Temperatura'], ['telemetry', 'Telemetria'], ['talk', 'Falar'], ['sound', 'Som'], ...(p.admin ? [['logs', 'Logs'] as TabItem<ProjectorTab>] : [])]
+  const [tab, go] = useTab<ProjectorTab>('hy300.configProjectorTab', items)
   return (
     <>
-      <Tabs sub label="Seção do projetor" items={items} value={tab()} onPick={go} />
+      <Tabs sub label="Seção do projetor" items={items()} value={tab()} onPick={go} />
       <Switch>
         <Match when={tab() === 'light'}>
           <IdleLight {...p} />
@@ -74,6 +75,7 @@ function Projector(p: P) {
         <Match when={tab() === 'heat'}><Overheat {...p} /></Match>
         <Match when={tab() === 'telemetry'}><TelemetryConfig {...p} /></Match>
         <Match when={tab() === 'sound'}><SoundProfile admin={p.admin} /></Match>
+        <Match when={tab() === 'logs' && p.admin}><DevLogsCard /></Match>
         <Match when={tab() === 'talk'}>
           <section class="card">
             <CardHead title='Falar no projetor' info='Quem pode segurar o botão Falar (Mídia) e sair ao vivo no alto-falante, sem confirmação. Administradores sempre podem.' />

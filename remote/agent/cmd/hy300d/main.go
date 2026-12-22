@@ -20,18 +20,19 @@ import (
 	"time"
 
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/acmex"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/adbwifi"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/api"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/appmgr"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/apps"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/auth"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/cast"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/device"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/devlogs"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/gauth"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/guard"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/input"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/logbuf"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/mdns"
-	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/adbwifi"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/media"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/metrics"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/mirror"
@@ -102,6 +103,16 @@ func main() {
 		srv.Input = inj
 		srv.Mirror = mirror.New(streamOf("screenrecord")) // encoder H.264 por hardware
 		srv.Logcat = streamOf("logcat")
+		devlogs.AppendStdout(devlogs.AgentLog)
+		srv.DevLogs = devlogs.Android(func(ctx context.Context) { _, _ = runner.Run(ctx, "logcat", "-c") })
+		go func() { // o log do agente nao cresce sem limite
+			for {
+				if devlogs.Cap(devlogs.AgentLog, 5<<20) {
+					log.Print("hy300d.log passou de 5 MB; zerado")
+				}
+				time.Sleep(10 * time.Minute)
+			}
+		}()
 	}
 	srv.Runner = runner
 	st, err := auth.New(file("users.json"), time.Now)

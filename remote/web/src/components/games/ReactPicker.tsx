@@ -153,7 +153,7 @@ function Imgflip(p: { pick: (url: string, label: string) => void }) {
   return (
     <>
       <input value={q()} onInput={(e) => setQ(e.currentTarget.value)} placeholder="drake, distracted, buttons…" aria-label="Buscar no Imgflip" />
-      <PicGrid label="Imgflip" data={list()} error={res.error()} pick={p.pick} empty="Nenhum modelo com esse nome." />
+      <PicGrid label="Imgflip" data={list()} error={res.error() ?? undefined} pick={p.pick} empty="Nenhum modelo com esse nome." />
       <p class="hint credit"><a href={IMGFLIP_URL} target="_blank" rel="noreferrer">{IMGFLIP_CREDIT}</a></p>
     </>
   )
@@ -170,7 +170,7 @@ function CommonsGifs(p: { pick: (url: string, label: string) => void }) {
         onInput={(e) => { setQ(e.currentTarget.value); clearTimeout(t); t = setTimeout(() => setKey(q().trim()), 450) }} />
       <Show when={{ q: key() }} keyed>{(k) => {
         const res = useSWR(`commons:${k.q}`, () => fetchCommonsGifs(k.q))
-        return <PicGrid label="GIFs" data={res.data()} error={res.error()} pick={p.pick} empty="Nenhum GIF com esse nome." />
+        return <PicGrid label="GIFs" data={res.data()} error={res.error() ?? undefined} pick={p.pick} empty="Nenhum GIF com esse nome." />
       }}</Show>
       <p class="hint credit"><a href={COMMONS_URL} target="_blank" rel="noreferrer">{COMMONS_CREDIT}</a></p>
     </>
