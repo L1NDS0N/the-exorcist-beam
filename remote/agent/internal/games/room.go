@@ -114,6 +114,19 @@ type Room struct {
 	chatID int
 	// aiMood: personalidade da IA (zoeira | narrador | dificil).
 	aiMood string
+	// memo: lembrancas dos jogos entre partidas da sala (ex.: quem ja foi mestre).
+	memo map[string][]string
+}
+
+// Memo devolve o que um jogo guardou nesta sala em partidas anteriores.
+func (r *Room) Memo(key string) []string { return r.memo[key] }
+
+// SetMemo guarda algo para as proximas partidas da sala (so na memoria).
+func (r *Room) SetMemo(key string, v []string) {
+	if r.memo == nil {
+		r.memo = map[string][]string{}
+	}
+	r.memo[key] = v
 }
 
 // NightRank e a linha de alguem no ranking de um jogo nesta sala.

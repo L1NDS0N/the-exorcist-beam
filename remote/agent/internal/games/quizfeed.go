@@ -127,7 +127,7 @@ func (r *Room) fresh(id string) bool {
 		r.drawn = map[string]bool{}
 	}
 	r.drawn[key] = true
-	r.seen().Add(key)
+	r.seen().Add("quiz", id)
 	return true
 }
 

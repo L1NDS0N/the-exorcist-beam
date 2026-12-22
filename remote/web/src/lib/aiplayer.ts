@@ -35,6 +35,8 @@ export const moveHints: Record<string, string> = {
   detetive: 'Veja seu papel em role (nunca o revele no chat). Fase "night": se assassino, kind "kill" com o id de um vivo de alive (não comparsa, mates); se detetive, kind "inspect" com o id de outro vivo (seen guarda o que já descobriu). Fase "day": kind "vote" com o id de quem expulsar ("" = ninguém). Morto (isDead) não joga.',
   fuga: 'Grade n x n, x e y de 0 a n-1, walls são prédios. Veja role e me (sua posição). Ladrão, fase "thief": kind "move" com {"x","y"} a 1 casa (ou a própria, para ficar), longe dos cops. Polícia, fase "police": kind "move" com {"x","y"} até 2 casas, indo para perto da última posição em seen.',
   naval: 'Na fase "place", kind "place" com a frota: lista de {"x","y","len","v"}. Na fase "battle", kind "shoot" com {"t": id do inimigo, "x", "y"}.',
+  mimica: 'Você não faz mímica (sua vez é pulada) e não vê o ator: não jogue nada; no máximo torça ou comente no chat, sem tentar adivinhar a palavra.',
+  grade: 'Grade 5x5 em cells (índice 0 a 24); kind: 0 lilás, 1 dourado, 2 neutra, 3 maldita, -1 = você não sabe. Seu time é team; a vez é de turn. Fase "teams": nada. Se você é mestre (master true) e masters[turn] é o seu id, na fase "clue" kind "clue" com data = {"word": UMA palavra que ligue várias palavras do seu time e que não seja nem contenha nenhuma palavra da grade, "n": quantas ela cobre (1 a 9)}, longe da maldita (kind 3) e das do outro time. Se team == turn, você não é o mestre e a fase é "guess", kind "vote" com data = índice de uma casa fechada (open false) que combine com clue.word; ou -1 para passar a vez (só depois de um acerto nesta pista). Mestre nunca revela cores no chat.',
 }
 
 export function systemFor(mood: AIMood): string {
