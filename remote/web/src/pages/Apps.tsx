@@ -63,7 +63,7 @@ function SkeletonGrid(p: { n: number }) {
 }
 
 function Installed() {
-  const apps = useSWR('apps.manage', api.manageApps)
+  const apps = useSWR('apps.manage', api.manageApps, { persist: true })
   const [open, setOpen] = createSignal<string | null>(null)
   const [ver, setVer] = createSignal('')
   const [system, setSystem] = createSignal(false)
