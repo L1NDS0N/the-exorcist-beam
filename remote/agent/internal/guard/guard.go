@@ -24,6 +24,10 @@ type Alert struct {
 	TTL     int      // segundos ate a acao padrao
 	Square  bool     // imagem quadrada sem recorte (QR)
 	NoFocus bool     // nao rouba o foco do app em primeiro plano
+	Anim    string   // arquivo de imagem animada (WebP/GIF) mostrada grande (#57)
+	Sound   string   // URL de um som curto tocado junto (#57)
+	Big     bool     // texto da mensagem grande (#57)
+	From    string   // quem enviou (#57)
 }
 
 // Result e a resposta do usuario na tela.

@@ -43,12 +43,14 @@ type event struct {
 type Hub struct {
 	// Exists (opcional) confere se o destinatario de um DM e uma conta de verdade.
 	Exists func(name string) bool
-	now   func() time.Time
-	mu    sync.Mutex
-	peers map[*Peer]Online
-	sent  map[string][]time.Time // envios do ultimo segundo, por usuario
-	convs map[string]*ring
-	seq   int64
+	// OnChat (opcional) recebe cada mensagem aceita, para o aviso na tela do projetor.
+	OnChat func(from, to, text string)
+	now    func() time.Time
+	mu     sync.Mutex
+	peers  map[*Peer]Online
+	sent   map[string][]time.Time // envios do ultimo segundo, por usuario
+	convs  map[string]*ring
+	seq    int64
 }
 
 func New(now func() time.Time) *Hub {
@@ -169,6 +171,9 @@ func (h *Hub) Handle(p *Peer, raw []byte) {
 		h.seq++
 		e.ID = h.seq
 		h.storeLocked(Msg{ID: e.ID, From: e.From, To: e.To, Text: e.Text, At: e.At})
+		if h.OnChat != nil {
+			go h.OnChat(e.From, e.To, e.Text)
+		}
 	}
 	if m.To == "" {
 		h.sendLocked(e)
@@ -213,4 +218,6 @@ func Device(userAgent string) string {
 	return "pc"
 }
 
-func slicesSortByID(m []Msg) { slices.SortFunc(m, func(a, b Msg) int { return cmp.Compare(a.ID, b.ID) }) }
+func slicesSortByID(m []Msg) {
+	slices.SortFunc(m, func(a, b Msg) int { return cmp.Compare(a.ID, b.ID) })
+}

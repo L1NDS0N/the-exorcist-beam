@@ -123,7 +123,7 @@ func (u *Updater) Install(ctx context.Context, rel Release) error {
 	if rel.assets[asset] == "" || rel.assets[sums] == "" {
 		return fmt.Errorf("a release %s não tem %s e %s", rel.Tag, asset, sums)
 	}
-	want, err := u.checksum(ctx, rel.assets[sums])
+	want, err := u.checksum(ctx, rel.assets[sums], asset)
 	if err != nil {
 		return err
 	}
@@ -150,7 +150,7 @@ func (u *Updater) Install(ctx context.Context, rel Release) error {
 	return nil
 }
 
-func (u *Updater) checksum(ctx context.Context, url string) (string, error) {
+func (u *Updater) checksum(ctx context.Context, url, name string) (string, error) {
 	b, err := u.get(ctx, url)
 	if err != nil {
 		return "", err
@@ -158,11 +158,11 @@ func (u *Updater) checksum(ctx context.Context, url string) (string, error) {
 	defer b.Close()
 	sc := bufio.NewScanner(io.LimitReader(b, 64<<10))
 	for sc.Scan() {
-		if f := strings.Fields(sc.Text()); len(f) == 2 && strings.TrimPrefix(f[1], "*") == asset {
+		if f := strings.Fields(sc.Text()); len(f) == 2 && strings.TrimPrefix(f[1], "*") == name {
 			return strings.ToLower(f[0]), nil
 		}
 	}
-	return "", errors.New("SHA256SUMS sem o hy300d")
+	return "", fmt.Errorf("SHA256SUMS sem o %s", name)
 }
 
 func (u *Updater) download(ctx context.Context, url, path, want string) error {
@@ -192,4 +192,40 @@ func (u *Updater) download(ctx context.Context, url, path, want string) error {
 		return err
 	}
 	return f.Sync()
+}
+
+// APK e o app do projetor publicado junto com o agente.
+const APK = "the-exorcist-beam.apk"
+
+// FetchAPK baixa o APK da release para dst e confere com o SHA256SUMS. Devolve o hash.
+func (u *Updater) FetchAPK(ctx context.Context, rel Release, dst string) (string, error) {
+	if rel.assets[APK] == "" || rel.assets[sums] == "" {
+		return "", fmt.Errorf("a release %s não tem %s e %s", rel.Tag, APK, sums)
+	}
+	want, err := u.checksum(ctx, rel.assets[sums], APK)
+	if err != nil {
+		return "", err
+	}
+	b, err := u.get(ctx, rel.assets[APK])
+	if err != nil {
+		return "", err
+	}
+	defer b.Close()
+	f, err := os.OpenFile(dst, os.O_CREATE|os.O_TRUNC|os.O_RDWR, 0o644)
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+	h := sha256.New()
+	n, err := io.Copy(io.MultiWriter(f, h), io.LimitReader(b, maxSize+1))
+	if err != nil {
+		os.Remove(dst)
+		return "", fmt.Errorf("download interrompido: %w", err)
+	}
+	head := make([]byte, 2)
+	if _, rerr := f.ReadAt(head, 0); n > maxSize || hex.EncodeToString(h.Sum(nil)) != want || rerr != nil || string(head) != "PK" {
+		os.Remove(dst)
+		return "", errors.New("o APK baixado não confere com o SHA256SUMS")
+	}
+	return want, f.Sync()
 }

@@ -45,7 +45,7 @@ function More<T>(p: { items: T[]; step: number; children: (it: T) => unknown }) 
   )
 }
 
-function Emojis(p: { pick: (url: string, label: string) => void }) {
+export function Emojis(p: { pick: (url: string, label: string) => void }) {
   const [cat, setCat] = createSignal(emojiCats[0])
   const [q, setQ] = createSignal('')
   return (
@@ -65,7 +65,7 @@ function Emojis(p: { pick: (url: string, label: string) => void }) {
 }
 
 /** memegen.link em duas abas: os animados (tocam quando visíveis, são poucos) e os parados. */
-function Memes(p: { animated: boolean; pick: (url: string, label: string) => void }) {
+export function Memes(p: { animated?: boolean; pick: (url: string, label: string) => void }) {
   const memes = useSWR('memegen', fetchMemes)
   const [q, setQ] = createSignal('')
   return (
@@ -76,7 +76,7 @@ function Memes(p: { animated: boolean; pick: (url: string, label: string) => voi
           <p class="error">Não deu para carregar os memes do memegen.link.</p>
         </Show>}>
         <div class="pick-grid emoji-grid" role="listbox" aria-label="Memes">
-          <More items={findMemes(memes.data()!.filter((m) => m.animated === p.animated), q())} step={24}>{(m) => (
+          <More items={findMemes(memes.data()!.filter((m) => p.animated === undefined || m.animated === p.animated), q())} step={24}>{(m) => (
             <button role="option" class="pick" data-tip={m.name} aria-label={m.name} onClick={() => p.pick(memeUrl(m.id, '', '', 256), m.name)}>
               <LazyAnim still={memeUrl(m.id, '', '', 128).replace('.webp', '.jpg')} anim={memeUrl(m.id, '', '', 128)} active={p.animated} size={80} />
             </button>
