@@ -15,6 +15,7 @@ type world struct {
 	awake   bool
 	idle    time.Duration
 	playing bool
+	sound   bool
 	panel   time.Time
 	shown   []Alert
 	result  map[string]Result
@@ -28,7 +29,7 @@ func newWorld() (*world, *Guard) {
 		Settings: func() settings.Values { return w.v },
 		SetDND:   func() { w.v.Thermal.DND = true },
 		TempC:    func() (float64, bool) { return w.temp, true },
-		Power:    func(context.Context) (bool, time.Duration, error) { return w.awake, w.idle, nil },
+		Power:    func(context.Context) (Power, error) { return Power{Awake: w.awake, Idle: w.idle, Sound: w.sound}, nil },
 		Playing:  func(context.Context) bool { return w.playing },
 		Panel:    func() time.Time { return w.panel },
 		Show:     func(_ context.Context, a Alert) error { w.shown = append(w.shown, a); return nil },
@@ -188,5 +189,24 @@ func TestTocouHaPoucoNaoAvisa(t *testing.T) {
 	g.Tick(ctx)
 	if len(w.shown) != 1 {
 		t.Fatal("parado ha mais que a janela: deveria avisar")
+	}
+}
+
+func TestSomNoComecoDaJanelaContaAteOFim(t *testing.T) {
+	w, g := newWorld()
+	limit := time.Duration(w.v.Idle.Minutes) * time.Minute
+	w.idle = limit / 4
+	w.sound = true
+	g.Tick(ctx) // primeira metade: so a leitura barata
+	w.sound = false
+	w.adv(limit * 3 / 4)
+	g.Tick(ctx)
+	if len(w.shown) != 0 {
+		t.Fatal("houve som dentro da janela: nao deveria avisar")
+	}
+	w.adv(limit / 4)
+	g.Tick(ctx)
+	if len(w.shown) != 1 {
+		t.Fatal("janela inteira em silencio: deveria avisar")
 	}
 }

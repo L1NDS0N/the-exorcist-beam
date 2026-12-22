@@ -86,8 +86,9 @@ func Active(sessions string) bool {
 	return false
 }
 
-var reAudioPlayer = regexp.MustCompile(`(?m)^\s*AudioPlaybackConfiguration .*state:started.*usage=(USAGE_MEDIA|USAGE_GAME)\b`)
+var reAudioPlayer = regexp.MustCompile(`(?m)^\s*AudioPlaybackConfiguration .*state:started.*usage=(USAGE_MEDIA|USAGE_GAME|USAGE_UNKNOWN)\b`)
 
 // AudioPlaying le `dumpsys audio`: algum player de midia/jogo com state:started.
-// Pega apps que tocam sem publicar sessao de midia.
+// Pega apps que tocam sem publicar sessao de midia. USAGE_UNKNOWN conta: players nativos
+// (OpenSL ES, comum em apps de TV) muitas vezes nao dizem para que servem.
 func AudioPlaying(audio string) bool { return reAudioPlayer.MatchString(audio) }

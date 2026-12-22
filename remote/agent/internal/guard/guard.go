@@ -36,13 +36,20 @@ type Deps struct {
 	Settings func() settings.Values
 	SetDND   func()
 	TempC    func() (float64, bool) // maior temperatura
-	Power    func(ctx context.Context) (awake bool, idle time.Duration, err error)
-	Playing  func(ctx context.Context) bool // video/audio tocando
+	Power    func(ctx context.Context) (Power, error)
+	Playing  func(ctx context.Context) bool // video/audio tocando (conferencia completa, mais cara)
 	Panel    func() time.Time               // ultimo acesso ao painel web
 	Show     func(ctx context.Context, a Alert) error
 	Poll     func(ctx context.Context, id string) (Result, bool)
 	Sleep    func(ctx context.Context) error // apagar a luz
 	Log      func(format string, a ...any)
+}
+
+// Power e o que uma leitura de `dumpsys power` diz a cada ciclo.
+type Power struct {
+	Awake bool
+	Idle  time.Duration // desde o ultimo toque
+	Sound bool          // som saindo do aparelho
 }
 
 type pending struct {
@@ -79,15 +86,15 @@ func (g *Guard) Tick(ctx context.Context) {
 		g.checkPending(ctx, now)
 		return
 	}
-	awake, idle, err := g.d.Power(ctx)
-	if err != nil || !awake {
+	pw, err := g.d.Power(ctx)
+	if err != nil || !pw.Awake {
 		return // luz apagada: ja esta descansando, nada a fazer (e nao acende para avisar)
 	}
 	if v.Thermal.Enabled && g.thermal(ctx, v.Thermal, now) {
 		return
 	}
 	if v.Idle.Enabled {
-		g.idle(ctx, v.Idle, now, idle)
+		g.idle(ctx, v.Idle, now, pw)
 	}
 }
 
@@ -144,7 +151,8 @@ func (g *Guard) thermal(ctx context.Context, t settings.Thermal, now time.Time) 
 	return true
 }
 
-func (g *Guard) idle(ctx context.Context, s settings.Idle, now time.Time, idle time.Duration) {
+func (g *Guard) idle(ctx context.Context, s settings.Idle, now time.Time, pw Power) {
+	idle := pw.Idle
 	limit := time.Duration(s.Minutes) * time.Minute
 	if s.KeepIfPanel {
 		if p := g.d.Panel(); !p.IsZero() && now.Sub(p) < idle {
@@ -152,9 +160,10 @@ func (g *Guard) idle(ctx context.Context, s settings.Idle, now time.Time, idle t
 		}
 	}
 	if s.KeepIfPlaying {
-		// Olha a midia ja na segunda metade da janela: assim lembramos que algo tocou mesmo
-		// se, na hora de avisar, o app estiver carregando ou entre um episodio e outro.
-		if idle >= limit/2 && g.d.Playing(ctx) {
+		// O som vem de graca na leitura de cada ciclo, entao vale para a janela inteira. A conferencia
+		// completa so roda na segunda metade: assim lembramos que algo tocou mesmo se, na hora de
+		// avisar, o app estiver carregando ou entre um episodio e outro.
+		if pw.Sound || (idle >= limit/2 && g.d.Playing(ctx)) {
 			g.lastPlay = now
 		}
 		if !g.lastPlay.IsZero() && now.Sub(g.lastPlay) < limit {

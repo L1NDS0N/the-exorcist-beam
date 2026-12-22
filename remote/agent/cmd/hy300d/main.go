@@ -317,6 +317,7 @@ func protect(srv *api.Server, runner device.Runner) {
 	run := func(ctx context.Context, name string, args ...string) ([]byte, error) {
 		return runner.Run(ctx, name, args...)
 	}
+	lastSignal := ""
 	g := guard.New(guard.Deps{
 		Now:      time.Now,
 		Settings: srv.Config.Get,
@@ -332,27 +333,33 @@ func protect(srv *api.Server, runner device.Runner) {
 			}
 			return m, true
 		},
-		Power: func(ctx context.Context) (bool, time.Duration, error) {
+		Power: func(ctx context.Context) (guard.Power, error) {
 			out, err := run(ctx, "dumpsys", "power")
 			if err != nil {
-				return false, 0, err
+				return guard.Power{}, err
 			}
 			awake, idle, ok := guard.ParsePower(string(out))
 			if awake && blackOn(ctx, run) {
 				awake = false // tela preta = luz "apagada" para a protecao
 			}
 			if !ok {
-				return awake, 0, nil // formato desconhecido: nunca apaga por engano
+				idle = 0 // formato desconhecido: nunca apaga por engano
 			}
-			return awake, idle, nil
+			return guard.Power{Awake: awake, Idle: idle, Sound: media.AudioLock(string(out))}, nil
 		},
 		Playing: func(ctx context.Context) bool {
-			out, _ := run(ctx, "dumpsys", "media_session")
-			if media.Active(string(out)) {
-				return true
+			sig, err := media.Signal(func(args ...string) (string, error) {
+				out, err := run(ctx, "dumpsys", args...)
+				return string(out), err
+			})
+			if err != nil {
+				sig = "sem resposta de " + err.Error() // sem leitura nao da para dizer que parou: nao avisa
 			}
-			out, _ = run(ctx, "dumpsys", "audio")
-			return media.AudioPlaying(string(out))
+			if sig != lastSignal { // fica no log para diagnosticar aviso indevido (ou falta dele)
+				log.Printf("protecao: uso detectado: %q", sig)
+				lastSignal = sig
+			}
+			return sig != ""
 		},
 		Panel: srv.PanelSeen,
 		Show: func(ctx context.Context, a guard.Alert) error {
