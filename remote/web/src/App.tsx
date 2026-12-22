@@ -13,6 +13,7 @@ import { RemoteBlock, type Handlers } from './components/Remote'
 import { ControlSheet, HelpSheet, ScheduleSheet, TextSheet } from './components/Sheets'
 import { ChatSheet, OnlineButton } from './components/Chat'
 import { startLive } from './lib/live'
+import { listen } from './lib/voice'
 import { Home } from './pages/Home'
 import { Chunk } from './components/Lazy'
 import type { IconName } from './lib/icons'
@@ -63,7 +64,7 @@ export default function App() {
     if (s.kind === 'key') press(s.key)
     else if (s.action === 'type') setSheet('text')
     else if (s.action === 'help') setSheet('help')
-    else notify('Comando de voz chega no marco 2')
+    else listen()
   }
   onSettled(() => {
     window.addEventListener('keydown', onKey)
