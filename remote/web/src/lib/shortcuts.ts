@@ -16,6 +16,10 @@ export const catalog: Record<ShortcutId, { label: string; icon: IconName }> = {
   menu: { label: 'Menu', icon: 'menu' },
 }
 
+/** Atalhos que o modo convidado não libera. */
+const adminOnly: ShortcutId[] = ['hdmi', 'settings', 'wifi', 'bluetooth', 'schedule']
+export const allowed = (list: ShortcutId[], guest: boolean): ShortcutId[] => (guest ? list.filter((x) => !adminOnly.includes(x)) : list)
+
 export const allIds = Object.keys(catalog) as ShortcutId[]
 export const defaultShortcuts: ShortcutId[] = ['keyboard', 'touchpad', 'mute', 'hdmi', 'settings', 'schedule', 'mic', 'menu']
 

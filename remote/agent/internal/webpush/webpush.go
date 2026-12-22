@@ -28,6 +28,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/disk"
 )
 
 var b64 = base64.RawURLEncoding
@@ -168,7 +170,11 @@ func (v *VAPID) Send(ctx context.Context, hc *http.Client, sub Subscription, pay
 	req.Header.Set("TTL", fmt.Sprint(ttl))
 	req.Header.Set("Urgency", "high")
 	req.Header.Set("Authorization", "vapid t="+tok+", k="+v.Public())
-	r, err := hc.Do(req)
+	// O endereco vem do navegador inscrito. Seguir um redirecionamento 307 repetiria este POST onde o
+	// outro lado mandasse, inclusive no /admin so-local, que confia no agente por ele ser root.
+	c := *hc
+	c.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	r, err := c.Do(req)
 	if err != nil {
 		return err
 	}
@@ -201,7 +207,7 @@ func NewStore(path string) *Store {
 func (s *Store) save() {
 	if s.path != "" {
 		b, _ := json.Marshal(s.subs)
-		_ = os.WriteFile(s.path, b, 0o600)
+		_ = disk.Write(s.path, b)
 	}
 }
 

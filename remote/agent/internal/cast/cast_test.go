@@ -57,3 +57,17 @@ func TestFilaUploadLinkEComandos(t *testing.T) {
 		t.Fatal("arquivo removido da fila deveria ser apagado")
 	}
 }
+
+func TestUploadRespeitaEspacoLivre(t *testing.T) {
+	c := &Caster{Dir: t.TempDir(), MaxBytes: 1 << 20, Room: func(string) int64 { return 10 }}
+	if _, err := c.Upload("curto.mp3", strings.NewReader("0123456789")); err != nil {
+		t.Fatal(err)
+	}
+	_, err := c.Upload("longo.mp3", strings.NewReader("0123456789a"))
+	if err == nil || !strings.Contains(err.Error(), "sem espaço") {
+		t.Fatalf("encheu o disco: %v", err)
+	}
+	if es, _ := os.ReadDir(c.Dir); len(es) != 1 {
+		t.Fatalf("sobrou o arquivo recusado: %v", es)
+	}
+}

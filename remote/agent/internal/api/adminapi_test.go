@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"strings"
 	"testing"
 	"time"
@@ -100,10 +101,23 @@ func TestPeerUID(t *testing.T) {
    0: 0100007F:206D 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 1
    1: 0100007F:B4C2 0100007F:206D 01 00000000:00000000 00:00000000 00000000 10057        0 2
 `
-	if uid, ok := PeerUID(tab, 0xB4C2, 8301); !ok || uid != 10057 {
+	at := netip.MustParseAddrPort
+	if uid, ok := PeerUID(tab, at("127.0.0.1:46274"), 8301); !ok || uid != 10057 {
 		t.Fatalf("uid: %d %v", uid, ok)
 	}
-	if _, ok := PeerUID(tab, 1234, 8301); ok {
+	if _, ok := PeerUID(tab, at("127.0.0.1:1234"), 8301); ok {
 		t.Fatal("porta inexistente")
+	}
+	// outro app repete a porta em 127.0.0.2 e deixa a conexao fechando (TIME_WAIT mostra uid 0)
+	forged := strings.Replace(tab, "   1: ", "   1: 0200007F:B4C2 0100007F:206D 06 0:0 0:0 0 0 0 3\n   2: ", 1)
+	if uid, _ := PeerUID(forged, at("127.0.0.1:46274"), 8301); uid != 10057 {
+		t.Fatalf("aceitou o uid de outro endereco: %d", uid)
+	}
+	if _, ok := PeerUID(forged, at("127.0.0.2:46274"), 8301); ok {
+		t.Fatal("conexao fechando nao identifica ninguem")
+	}
+	six := "  0: 0000000000000000FFFF00000100007F:B4C2 0000000000000000FFFF00000100007F:206D 01 0:0 0:0 0 10057 0 2\n"
+	if uid, ok := PeerUID(six, at("127.0.0.1:46274"), 8301); !ok || uid != 10057 {
+		t.Fatalf("tcp6: %d %v", uid, ok)
 	}
 }

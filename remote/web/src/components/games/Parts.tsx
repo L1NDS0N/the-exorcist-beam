@@ -29,7 +29,7 @@ export function RoomQR(p: { code: string; /** Só o desenho (faixa do telão). *
         </svg>
         <Show when={!p.bare}>
           <figcaption>{q().link}</figcaption>
-          <ShareButtons url={q().link} title={`Sala ${p.code}`} text={`Entre na sala ${p.code} para jogar comigo:`} />
+          <ShareButtons url={q().link} qr={q().rows} title={`Sala ${p.code}`} text={`Entre na sala ${p.code} para jogar comigo:`} />
         </Show>
       </figure>
     )}</Show>

@@ -95,3 +95,24 @@ func TestInscricaoInvalida(t *testing.T) {
 		t.Fatal("aceitou http")
 	}
 }
+
+// O servico inscrito nao pode redirecionar o POST do agente (307) para o /admin so-local.
+func TestNaoSegueRedirecionamento(t *testing.T) {
+	hit := false
+	local := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { hit = true }))
+	defer local.Close()
+	srv := httptest.NewTLSServer(http.RedirectHandler(local.URL+"/admin/root/regenerate", http.StatusTemporaryRedirect))
+	defer srv.Close()
+	ua, _ := ecdh.P256().GenerateKey(rand.Reader)
+	var sub Subscription
+	sub.Endpoint = srv.URL
+	sub.Keys.P256dh = b64.EncodeToString(ua.PublicKey().Bytes())
+	sub.Keys.Auth = b64.EncodeToString(make([]byte, 16))
+	v, err := LoadVAPID("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := v.Send(context.Background(), srv.Client(), sub, []byte("{}"), 60); err == nil || hit {
+		t.Fatalf("seguiu o redirecionamento: %v, chegou no local: %v", err, hit)
+	}
+}

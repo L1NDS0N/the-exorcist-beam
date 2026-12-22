@@ -12,6 +12,7 @@ export type State = {
   thermal: Zone[]
   mem: { totalMB: number; availableMB: number; swapTotalMB: number; swapUsedMB: number }
   cpu: number
+  cores?: Core[]
   uptimeSec: number
   awake: boolean
   schedule: Job | null
@@ -30,7 +31,10 @@ export type Settings = {
   /** Falar no projetor (#12): admins sempre; users libera os demais. */
   talk?: { users: boolean }
 }
-export type Proc = { pid: number; name: string; rssMB: number; protected?: string }
+/** Nucleo do processador; mhz 0 = o kernel nao informa. */
+export type Core = { id: number; online: boolean; pct: number; mhz: number; maxMhz: number }
+/** rssMB conta o que ele divide com outros apps; pssMB so a parte dele (ausente = nao medido). */
+export type Proc = { pid: number; name: string; rssMB: number; pssMB?: number; protected?: string }
 
 /** Logs do aparelho: quanto cada grupo ocupa no /data. */
 export type DevLogs = { groups: { id: string; label: string; bytes: number }[]; total: number; dataFree: number; dataTotal: number }
