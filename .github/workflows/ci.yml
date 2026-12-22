@@ -30,7 +30,7 @@ jobs:
           npx vitest run
           npm run build
           npx playwright install --with-deps chromium
-          npx playwright test
+          DEBUG=pw:api npx playwright test megasenha --project celular 2>&1 | tail -150; exit 1 # diagnostico temporario
         env:
           PW_CHANNEL: chromium
       - name: Tela dos testes que falharam
