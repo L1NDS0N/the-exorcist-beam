@@ -174,6 +174,7 @@ func main() {
 		}()
 	}
 	go protect(srv, runner)
+	srv.Addr = *addr
 	srv.TLS = *useTLS == "on" || (*useTLS == "auto" && !*fake)
 	ln, err := net.Listen("tcp", *addr)
 	if err != nil {

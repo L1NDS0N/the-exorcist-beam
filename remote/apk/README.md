@@ -1,9 +1,10 @@
 # The Exorcist Beam (APK)
 
-App mínimo (~13 KB, sem dependências) que roda no projetor. Por enquanto só tem a tela de **pareamento**: o agente (`hy300d`) a abre com `am start` para mostrar o QR e o código de login (#10).
+App mínimo, sem dependências, que roda no projetor.
 
-- A `PairActivity` é exportada, mas protegida pela permissão `DUMP`. O `shell` (onde o agente roda) tem essa permissão; apps de terceiros não conseguem obtê-la.
-- Não aparece no launcher.
+- **Tela inicial** (`MainActivity`): aparece na grade de apps (LAUNCHER e LEANBACK_LAUNCHER). Mostra um QR grande com o link do painel, o link em texto e "host · porta". Os dados vêm de `GET /access` no agente local (127.0.0.1:8301). Se o agente não responder, a tela sobe o `AgentService` e tenta de novo a cada 3 s (#29).
+- **Pareamento** (`PairActivity`): o agente (`hy300d`) a abre com `am start` para mostrar o QR e o código de login (#10).
+- As activities internas (`PairActivity`, `AlertActivity`, `ShareActivity`, `BlackActivity`, `PlayerActivity`...) são exportadas, mas protegidas pela permissão `DUMP`. O `shell` (onde o agente roda) tem essa permissão; apps de terceiros não conseguem obtê-la. Só a `MainActivity` é pública.
 
 ## Build (sem Gradle)
 Requer JDK 17 e Android SDK (platform 30, build-tools 34):
