@@ -405,7 +405,7 @@ textarea { font: inherit; color: var(--text); background: var(--surface-2); bord
 .ai-refs { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
 
 /* Tooltip do sistema (regra #23): qualquer elemento com data-tip */
-[data-tip] { position: relative; }
+:where([data-tip]) { position: relative; } /* :where = sem peso: nao desfaz o fixed do botao flutuante */
 [data-tip]:hover::after, [data-tip]:focus-visible::after {
   content: attr(data-tip); position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%);
   width: max-content; max-width: 260px; padding: 7px 10px; border-radius: 8px; background: var(--surface-3); color: var(--text);

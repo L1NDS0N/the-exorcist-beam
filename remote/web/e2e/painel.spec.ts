@@ -77,6 +77,10 @@ test.describe('celular', () => {
     // na Inicio o controle ja esta na tela: o botao flutuante so existe nas outras
     await expect(page.getByRole('button', { name: 'Abrir controle' })).toHaveCount(0)
     await page.getByRole('navigation', { name: 'Seções' }).locator('visible=true').getByRole('button', { name: 'Monitor' }).click()
+    const fab = (await page.getByRole('button', { name: 'Abrir controle' }).boundingBox())!
+    const menu = (await page.getByRole('navigation', { name: 'Seções' }).locator('visible=true').boundingBox())!
+    expect(fab.y + fab.height).toBeLessThanOrEqual(menu.y) // flutua acima do menu, sem cobrir o Início
+    expect(fab.x).toBeGreaterThan(menu.width / 2)
     await page.getByRole('button', { name: 'Abrir controle' }).click()
     await page.getByRole('group', { name: 'Modo do controle' }).getByRole('button', { name: 'Touchpad' }).click()
     await page.getByTestId('touchpad').click()
