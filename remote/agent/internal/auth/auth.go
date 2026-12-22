@@ -39,6 +39,7 @@ var (
 	ErrWeakPass   = fmt.Errorf("senha precisa de ao menos %d caracteres", MinPassword)
 	ErrPairing    = errors.New("QR ou código inválido ou expirado")
 	ErrLastAdmin  = errors.New("não é possível remover o último administrador")
+	ErrRoot       = errors.New("o root não pode ser excluído nem rebaixado")
 	ErrNeedsSetup = errors.New("crie o primeiro administrador")
 	nameRe        = regexp.MustCompile(`^[\p{L}\p{N}._-]{2,32}$`)
 )
@@ -235,6 +236,9 @@ func (s *Store) Update(name string, role Role, qr bool) error {
 	if a.Role == Admin && role != Admin && s.adminsLocked() == 1 {
 		return ErrLastAdmin
 	}
+	if role != Admin && a == s.rootLocked() {
+		return ErrRoot
+	}
 	if role != Admin && role != User {
 		return errors.New("papel inválido")
 	}
@@ -262,6 +266,9 @@ func (s *Store) DeleteUser(name string) error {
 	}
 	if a.Role == Admin && s.adminsLocked() == 1 {
 		return ErrLastAdmin
+	}
+	if a == s.rootLocked() {
+		return ErrRoot // sem isto, outro administrador apagaria o root e herdaria o lugar dele
 	}
 	delete(s.acc, name)
 	for k, v := range s.ses {
