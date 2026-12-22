@@ -14,6 +14,9 @@ import (
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/settings"
 )
 
+// StyleToast: aviso so informativo, pequeno no canto, some sozinho. O resto (decisoes) fica modal.
+const StyleToast = "toast"
+
 // Alert e uma tela de aviso mostrada pelo APK.
 type Alert struct {
 	ID      string
@@ -28,6 +31,7 @@ type Alert struct {
 	Sound   string   // URL de um som curto tocado junto (#57)
 	Big     bool     // texto da mensagem grande (#57)
 	From    string   // quem enviou (#57)
+	Style   string   // StyleToast = aviso discreto no canto, sem foco nem toque; vazio = janela (modal)
 }
 
 // Result e a resposta do usuario na tela.

@@ -19,6 +19,7 @@ export function ScreenMessage() {
   const [text, setText] = createSignal('')
   const [ttl, setTtl] = createSignal('10')
   const [big, setBig] = createSignal(true)
+  const [style, setStyle] = createSignal<'modal' | 'toast'>('modal')
   const [img, setImg] = createSignal<Pick | null>(null)
   const [snd, setSnd] = createSignal<Pick | null>(null)
   const [tab, setTab] = createSignal<'emoji' | 'meme' | 'som'>('emoji')
@@ -27,7 +28,7 @@ export function ScreenMessage() {
   const send = async () => {
     try {
       stopPreview()
-      await api.screenMessage({ text: text().trim(), image: img()?.url, sound: snd()?.url, ttl: Number(ttl()), big: big() })
+      await api.screenMessage({ text: text().trim(), image: img()?.url, sound: snd()?.url, ttl: Number(ttl()), big: big(), style: style() })
       notify('Mensagem na tela do projetor')
     } catch (e) { notify((e as Error).message.trim() || 'Não deu para mostrar a mensagem') }
   }
@@ -35,13 +36,19 @@ export function ScreenMessage() {
   return (
     <>
       <section class="card">
-        <CardHead title="Mensagem na tela" icon="chat" info="Aparece como um aviso por cima do que estiver passando no projetor, sem parar o vídeo, com o seu nome. Fecha com OK ou Voltar no controle, sozinha após a duração ou pelo botão Fechar. Uma mensagem nova substitui a anterior." />
+        <CardHead title="Mensagem na tela" icon="chat" info="Aparece como um aviso por cima do que estiver passando no projetor, sem parar o vídeo, com o seu nome. Fecha com OK ou Voltar no controle, sozinha após a duração ou pelo botão Fechar. Uma mensagem nova substitui a anterior. O tipo vale para texto, emoji, meme e som: Janela (modal) é grande no centro; Aviso discreto (toast) aparece pequeno no canto e some sozinho em poucos segundos, sem tirar o controle do app." />
         <textarea rows={3} maxlength={MAX} value={text()} onInput={(e) => setText(e.currentTarget.value)} placeholder="Ex.: O jantar está pronto!" aria-label="Texto da mensagem" data-testid="msg-text" />
         <p class="hint" style={{ margin: 0, 'text-align': 'right' }}>{text().length}/{MAX}</p>
         <div class="form-cols">
           <label>Duração
             <select value={ttl()} onChange={(e) => setTtl(e.currentTarget.value)}>
               <For each={ttls}>{([v, l]) => <option value={v}>{l}</option>}</For>
+            </select>
+          </label>
+          <label>Tipo
+            <select value={style()} onChange={(e) => setStyle(e.currentTarget.value as 'modal' | 'toast')} data-testid="msg-style">
+              <option value="modal">Janela (modal)</option>
+              <option value="toast">Aviso discreto (toast)</option>
             </select>
           </label>
           <label class="check"><input type="checkbox" checked={big()} onChange={(e) => setBig(e.currentTarget.checked)} /> Texto grande</label>

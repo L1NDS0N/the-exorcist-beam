@@ -11,6 +11,7 @@ import (
 	"unicode"
 
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/games"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/guard"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/sounds"
 )
 
@@ -23,6 +24,7 @@ type Popup struct {
 	Sound string // mp3 do MyInstants (sounds.Valid)
 	TTL   int    // segundos; 0 = ate fechar no controle ou pelo painel
 	Big   bool   // texto grande
+	Style string // "" ou "modal" = janela; "toast" = aviso discreto (guard.StyleToast)
 }
 
 // PopupFunc mostra o popup no projetor sem esperar resposta.
@@ -54,6 +56,7 @@ func (s *Server) screenMessage(w http.ResponseWriter, r *http.Request) {
 		Sound string `json:"sound"`
 		TTL   int    `json:"ttl"`
 		Big   bool   `json:"big"`
+		Style string `json:"style"`
 	}
 	if !readJSON(w, r, &b) {
 		return
@@ -77,6 +80,9 @@ func (s *Server) screenMessage(w http.ResponseWriter, r *http.Request) {
 		return
 	case b.Sound != "" && !sounds.Valid(b.Sound):
 		http.Error(w, "som não permitido", http.StatusBadRequest)
+		return
+	case b.Style != "" && b.Style != "modal" && b.Style != guard.StyleToast:
+		http.Error(w, "tipo de aviso inválido", http.StatusBadRequest)
 		return
 	case !popupTTLs[b.TTL]:
 		http.Error(w, "duração inválida", http.StatusBadRequest)
@@ -102,7 +108,7 @@ func (s *Server) screenMessage(w http.ResponseWriter, r *http.Request) {
 	if from == "" {
 		from = u.Name
 	}
-	if err := s.Popup(r.Context(), Popup{ID: id, From: from, Text: b.Text, Image: b.Image, Sound: b.Sound, TTL: b.TTL, Big: b.Big}); err != nil {
+	if err := s.Popup(r.Context(), Popup{ID: id, From: from, Text: b.Text, Image: b.Image, Sound: b.Sound, TTL: b.TTL, Big: b.Big, Style: popupStyle(b.Style)}); err != nil {
 		http.Error(w, err.Error(), http.StatusBadGateway)
 		return
 	}
@@ -122,4 +128,12 @@ func (s *Server) screenMessageClose(w http.ResponseWriter, _ *http.Request) {
 		s.Dismiss(id)
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// popupStyle normaliza o tipo escolhido no painel: so "toast" vira aviso discreto; o padrao e a janela.
+func popupStyle(s string) string {
+	if s == guard.StyleToast {
+		return guard.StyleToast
+	}
+	return ""
 }
