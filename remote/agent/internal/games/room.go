@@ -397,6 +397,11 @@ func (r *Room) startLocked(id string, options json.RawMessage) error {
 	if err != nil {
 		return err
 	}
+	if c, ok := g.(interface{ Check(players int) error }); ok { // limites que dependem das opcoes
+		if err := c.Check(len(r.players)); err != nil {
+			return err
+		}
+	}
 	for _, p := range r.players {
 		p.Score = 0
 	}
