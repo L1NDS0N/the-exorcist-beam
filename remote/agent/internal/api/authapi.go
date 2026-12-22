@@ -87,7 +87,7 @@ func (s *Server) guard(next http.Handler) http.Handler {
 			return
 		}
 		s.panelSeen.Store(s.Now().UnixMilli())
-		if s.Cert != nil {
+		if s.Cert != nil && !s.serverCfg().DuckDNSOff {
 			d := s.Config.Get().DuckDNS
 			s.Cert.Kick(d.Domain, d.Token, false)
 		}
@@ -97,6 +97,10 @@ func (s *Server) guard(next http.Handler) http.Handler {
 		}
 		if s.readOnlyBlocks(r, u) {
 			http.Error(w, readOnlyMsg, http.StatusForbidden)
+			return
+		}
+		if s.guestBlocks(r, u) {
+			http.Error(w, guestMsg, http.StatusForbidden)
 			return
 		}
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxKey{}, u)))

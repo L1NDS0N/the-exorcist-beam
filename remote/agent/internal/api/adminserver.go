@@ -32,6 +32,13 @@ func (s *Server) adminServer(w http.ResponseWriter, r *http.Request) {
 		HTTPS         *bool `json:"https"`
 		ReadOnly      *bool `json:"readOnly"`
 		ApproveLogins *bool `json:"approveLogins"`
+		DuckDNS       *bool `json:"duckdns"`
+		Guest         *bool `json:"guest"`
+		Notify        *struct {
+			Connect *bool   `json:"connect"`
+			Chat    *string `json:"chat"`
+			Updates *bool   `json:"updates"`
+		} `json:"notify"`
 	}
 	if !readJSON(w, r, &b) {
 		return
@@ -52,6 +59,23 @@ func (s *Server) adminServer(w http.ResponseWriter, r *http.Request) {
 		if b.ReadOnly != nil {
 			v.Server.ReadOnly = *b.ReadOnly
 		}
+		if b.DuckDNS != nil {
+			v.Server.DuckDNSOff = !*b.DuckDNS
+		}
+		if b.Guest != nil {
+			v.Server.Guest = *b.Guest
+		}
+		if n := b.Notify; n != nil {
+			if n.Connect != nil {
+				v.Server.Notify.Connect = *n.Connect
+			}
+			if n.Chat != nil {
+				v.Server.Notify.Chat = *n.Chat
+			}
+			if n.Updates != nil {
+				v.Server.Notify.Updates = *n.Updates
+			}
+		}
 		if b.ApproveLogins != nil {
 			v.Server.ApproveLogins = *b.ApproveLogins
 		}
@@ -59,6 +83,10 @@ func (s *Server) adminServer(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		http.Error(w, "não deu para salvar: "+err.Error(), http.StatusInternalServerError)
 		return
+	}
+	if b.DuckDNS != nil && *b.DuckDNS && s.Cert != nil {
+		d := s.Config.Get().DuckDNS
+		s.Cert.Kick(d.Domain, d.Token, false)
 	}
 	w.WriteHeader(http.StatusNoContent)
 }

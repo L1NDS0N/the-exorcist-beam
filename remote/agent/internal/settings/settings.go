@@ -2,10 +2,10 @@
 package settings
 
 import (
-	"strings"
 	"encoding/json"
 	"errors"
 	"os"
+	"strings"
 	"sync"
 )
 
@@ -39,9 +39,9 @@ type Telemetry struct {
 // Values: tudo que muda o comportamento do agente em segundo plano.
 type Values struct {
 	// LightHistory: mede a luz acesa a cada 30 s para o historico por dia.
-	LightHistory bool    `json:"lightHistory"`
-	Idle         Idle    `json:"idle"`
-	Thermal      Thermal `json:"thermal"`
+	LightHistory bool      `json:"lightHistory"`
+	Idle         Idle      `json:"idle"`
+	Thermal      Thermal   `json:"thermal"`
 	Telemetry    Telemetry `json:"telemetry"`
 	// DuckDNS: endereco seguro opcional (certificado valido). Token nunca volta ao painel.
 	DuckDNS DuckDNS `json:"duckdns"`
@@ -56,6 +56,16 @@ type Server struct {
 	ReadOnly      bool   `json:"readOnly"`      // so o root muda o aparelho pelo painel
 	ApproveLogins bool   `json:"approveLogins"` // login por senha espera o Autorizar no projetor
 	SelfSignup    bool   `json:"selfSignup"`    // contas novas pelo app/painel, confirmadas no projetor
+	DuckDNSOff    bool   `json:"duckdnsOff"`    // acesso externo desligado sem perder dominio e token
+	Guest         bool   `json:"guest"`         // modo convidado: quem nao e admin so usa controle e midia
+	Notify        Notify `json:"notify"`        // avisos na tela do projetor
+}
+
+// Notify: o que aparece como aviso na tela do projetor, sem tirar o app da frente.
+type Notify struct {
+	Connect bool   `json:"connect"` // alguem abriu o painel
+	Chat    string `json:"chat"`    // "full" (a mensagem), "who" (so quem mandou) ou "off"
+	Updates bool   `json:"updates"` // versao nova disponivel
 }
 
 type DuckDNS struct {
@@ -67,9 +77,9 @@ type DuckDNS struct {
 // Defaults: protecoes ligadas (pedido do usuario), historico desligado.
 func Defaults() Values {
 	return Values{
-		Idle:    Idle{Enabled: true, Minutes: 5, WarnSeconds: 30, KeepIfPlaying: true, KeepIfPanel: true},
-		Thermal: Thermal{Enabled: true, LimitC: 85, NoReplySeconds: 60, ReAlertDeltaC: 3},
-		Server:  Server{ApproveLogins: true, SelfSignup: true},
+		Idle:      Idle{Enabled: true, Minutes: 5, WarnSeconds: 30, KeepIfPlaying: true, KeepIfPanel: true},
+		Thermal:   Thermal{Enabled: true, LimitC: 85, NoReplySeconds: 60, ReAlertDeltaC: 3},
+		Server:    Server{ApproveLogins: true, SelfSignup: true, Notify: Notify{Connect: true, Chat: "who", Updates: true}},
 		Telemetry: Telemetry{Seconds: 30},
 	}
 }
@@ -91,6 +101,9 @@ func (v *Values) Validate() {
 	v.Thermal.ReAlertDeltaC = min(max(v.Thermal.ReAlertDeltaC, 0), 20)
 	if v.Server.Port < 0 || v.Server.Port > 65535 {
 		v.Server.Port = 0
+	}
+	if c := v.Server.Notify.Chat; c != "full" && c != "off" {
+		v.Server.Notify.Chat = "who"
 	}
 	if v.Server.HTTPS != "on" && v.Server.HTTPS != "off" {
 		v.Server.HTTPS = ""

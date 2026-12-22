@@ -56,6 +56,8 @@ type Server struct {
 	appr    approvals      // logins esperando o Autorizar no projetor
 	signup  signups        // autocadastro confirmado no projetor (#69)
 	Dismiss func(id string) // fecha um aviso aberto no projetor; nil = deixa expirar
+	Toast   func(title, msg string) // aviso rapido na tela sem roubar o foco; nil = desligado
+	avail   *UpdateInfo             // versao nova achada pela verificacao automatica
 	Logs    *logbuf.Buffer // ultimas linhas do log do agente
 	Update  Updater        // atualizacao pela release do GitHub
 	Store   Store  // loja F-Droid; nil = desligada

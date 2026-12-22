@@ -6,6 +6,7 @@ package api
 import (
 	"bufio"
 	"errors"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/settings"
 	"net"
 	"net/http"
 	"os"
@@ -32,6 +33,12 @@ type AdminStatus struct {
 	WantPort      int  `json:"wantPort"` // porta salva no app; 0 = a padrao
 	ReadOnly      bool `json:"readOnly"`
 	ApproveLogins bool `json:"approveLogins"`
+
+	DuckDNS    string          `json:"duckdns"` // dominio salvo (vazio = nao configurado)
+	DuckDNSOff bool            `json:"duckdnsOff"`
+	Guest      bool            `json:"guest"`
+	Notify     settings.Notify `json:"notify"`
+	Update     *UpdateInfo     `json:"update,omitempty"` // achada pela verificacao automatica
 }
 
 func (s *Server) adminRoutes(m *http.ServeMux) {
@@ -57,6 +64,8 @@ func (s *Server) adminRoutes(m *http.ServeMux) {
 	h("GET /admin/logs", s.adminLogs)
 	h("GET /admin/update", s.adminUpdateCheck)
 	h("POST /admin/update", s.adminUpdateInstall)
+	h("POST /admin/update/apk", s.adminUpdateAPK)
+	h("GET /admin/diag", s.adminDiag)
 }
 
 // adminOnly barra quem nao e o APK (LocalPeer nil = sem conferencia, modo simulado e testes).
@@ -82,6 +91,10 @@ func (s *Server) adminStatus(w http.ResponseWriter, _ *http.Request) {
 	st := AdminStatus{WantPort: cfg.Port, ReadOnly: cfg.ReadOnly, ApproveLogins: cfg.ApproveLogins,
 		Version: s.Version, Port: s.port(), HTTPS: s.TLS, Root: s.Auth.Root(),
 		Users: len(s.Auth.Users()), Sessions: len(s.Auth.Sessions())}
+	st.DuckDNSOff, st.Guest, st.Notify, st.Update = cfg.DuckDNSOff, cfg.Guest, cfg.Notify, s.updateAvail()
+	if s.Config != nil && s.Config.Get().DuckDNS.HasToken {
+		st.DuckDNS = s.Config.Get().DuckDNS.Domain
+	}
 	if !s.Started.IsZero() {
 		st.UptimeSec = s.Now().Sub(s.Started).Seconds()
 	}

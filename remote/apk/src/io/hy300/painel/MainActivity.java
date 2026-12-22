@@ -327,14 +327,83 @@ public class MainActivity extends Activity {
                 v -> saveServer("{\"approveLogins\":" + !ask + "}", false)));
         row(list, "Modo só-leitura (só o root muda o projetor pelo painel): " + onOff(ro), button(ro ? "Desligar" : "Ligar",
                 v -> saveServer("{\"readOnly\":" + !ro + "}", false)));
+        if (s.has("guest")) {
+            boolean guest = s.optBoolean("guest");
+            row(list, "Modo convidado (quem não é admin só usa o controle e a mídia): " + onOff(guest), button(guest ? "Desligar" : "Ligar",
+                    v -> saveServer("{\"guest\":" + !guest + "}", false)));
+        }
         header(list, "Endereço");
         row(list, "Porta do painel: " + s.optString("port"), button("Trocar", v -> askPort(s.optString("port"))));
         row(list, "HTTPS: " + onOff(https), button(https ? "Desligar" : "Ligar", v -> confirm(https ? "Desligar o HTTPS?" : "Ligar o HTTPS?",
                 (https ? "Sem HTTPS, a senha passa sem proteção na rede, e o espelho ao vivo, compartilhar a tela e as notificações param de funcionar.\n" : "")
                         + "O servidor reinicia, o endereço muda e todos precisam entrar de novo. O QR novo fica em Início.",
                 () -> saveServer("{\"https\":" + !https + "}", true))));
+        String duck = s.optString("duckdns");
+        if (!duck.isEmpty()) {
+            boolean ext = !s.optBoolean("duckdnsOff");
+            row(list, "Acesso externo (" + duck + ".duckdns.org): " + onOff(ext), button(ext ? "Desligar" : "Ligar",
+                    v -> saveServer("{\"duckdns\":" + !ext + "}", false)));
+        }
+        JSONObject n = s.optJSONObject("notify");
+        if (n != null) {
+            header(list, "Avisos na tela");
+            boolean con = n.optBoolean("connect"), upd = n.optBoolean("updates");
+            String chat = n.optString("chat", "who");
+            row(list, "Alguém conectou: " + onOff(con), button(con ? "Desligar" : "Ligar", v -> saveServer("{\"notify\":{\"connect\":" + !con + "}}", false)));
+            String next = chat.equals("full") ? "who" : chat.equals("who") ? "off" : "full";
+            row(list, "Mensagens do chat: " + chatLabel(chat), button("Trocar para: " + chatLabel(next),
+                    v -> saveServer("{\"notify\":{\"chat\":\"" + next + "\"}}", false)));
+            row(list, "Atualizações: " + onOff(upd), button(upd ? "Desligar" : "Ligar", v -> saveServer("{\"notify\":{\"updates\":" + !upd + "}}", false)));
+        }
+        header(list, "Diagnóstico");
+        row(list, "Wi-Fi e teste de conexão (IP e DuckDNS)", button("Testar", v -> diagnose()));
         header(list, "Atualização");
-        row(list, "Versão instalada: " + s.optString("version"), button("Procurar atualização", v -> checkUpdate()));
+        JSONObject avail = s.optJSONObject("update");
+        if (avail != null) note(list, "Versão " + avail.optString("tag") + " disponível (verificada automaticamente ao ligar e 1 vez por dia).");
+        row(list, "Versão instalada: " + s.optString("version"), button(avail != null ? "Ver notas e instalar" : "Procurar atualização", v -> checkUpdate()));
+    }
+
+    static String chatLabel(String c) {
+        return c.equals("full") ? "mostrar a mensagem" : c.equals("off") ? "não mostrar" : "só avisar quem mandou";
+    }
+
+    // ---------- Diagnostico ----------
+
+    private void diagnose() {
+        StringBuilder sb = new StringBuilder();
+        try {
+            android.net.wifi.WifiManager wm = (android.net.wifi.WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+            android.net.wifi.WifiInfo wi = wm.getConnectionInfo();
+            String ssid = wi.getSSID();
+            if (ssid == null || ssid.contains("unknown")) ssid = "(nome oculto pelo Android)";
+            sb.append("Rede: ").append(ssid.replace("\"", "")).append("\nSinal: ").append(wi.getRssi()).append(" dBm (")
+                    .append(signal(wi.getRssi())).append(")\nVelocidade do link: ").append(wi.getLinkSpeed()).append(" Mbps\n");
+        } catch (Exception e) { sb.append("Wi-Fi: não deu para ler (").append(e.getClass().getSimpleName()).append(")\n"); }
+        AlertDialog d = new AlertDialog.Builder(this).setTitle("Diagnóstico").setMessage(sb + "\nTestando a conexão…").setPositiveButton("OK", null).show();
+        call("GET", "/admin/diag", null, 20000, ui, (b, err) -> {
+            if (!d.isShowing()) return;
+            StringBuilder r = new StringBuilder(sb);
+            if (err != null) { d.setMessage(r.append("\nTeste: ").append(err)); return; }
+            try {
+                JSONObject o = new JSONObject(b);
+                JSONObject w = o.optJSONObject("wifi");
+                if (w != null) r.append("Quedas do Wi-Fi desde que o servidor ligou: ").append(w.optLong("drops")).append("\n");
+                JSONArray p = o.optJSONArray("probes");
+                r.append("\nTeste de conexão:\n");
+                for (int i = 0; p != null && i < p.length(); i++) {
+                    JSONObject x = p.getJSONObject(i);
+                    r.append(x.optBoolean("ok") ? "OK  " : "FALHOU  ").append(x.optString("name"));
+                    if (x.optBoolean("ok")) r.append(" (").append(x.optLong("ms")).append(" ms)");
+                    else r.append(": ").append(x.optString("err"));
+                    r.append("\n");
+                }
+            } catch (Exception e) { r.append("Resposta inválida"); }
+            d.setMessage(r);
+        });
+    }
+
+    static String signal(int rssi) {
+        return rssi >= -55 ? "ótimo" : rssi >= -67 ? "bom" : rssi >= -75 ? "fraco" : "muito fraco";
     }
 
     static String onOff(boolean v) { return v ? "ligado" : "desligado"; }
@@ -386,7 +455,7 @@ public class MainActivity extends Activity {
             d.setMessage("Reiniciando o servidor na " + want + "…");
             new Thread(() -> {
                 String msg;
-                if (want.equals(restartAndWait())) msg = "O servidor está na " + want + ".";
+                if (want.equals(restartAndWait())) msg = "O servidor está na " + want + "." + updateApp();
                 else {
                     BootReceiver.rollback();
                     String back = restartAndWait();
@@ -396,6 +465,15 @@ public class MainActivity extends Activity {
                 keep.post(() -> { close(d); message("Atualização", m); if (visible) refresh(); });
             }).start();
         });
+    }
+
+    /** Depois do agente, o app: o agente baixa o APK da mesma release, confere o hash e instala se mudou.
+     *  A instalacao fecha este app; o agente o reabre e mostra as notas da versao num aviso. */
+    private static String updateApp() {
+        try {
+            JSONObject o = new JSONObject(http("POST", "/admin/update/apk", "", 10 * 60 * 1000));
+            return o.optBoolean("same") ? " O app já estava atualizado." : " O app novo vai ser instalado agora: a tela fecha e abre sozinha.";
+        } catch (Exception e) { return " O app não foi atualizado: " + e.getMessage(); }
     }
 
     /** Encerra o agente, sobe de novo e devolve a versao no ar (null = nao respondeu em ~40 s). */
