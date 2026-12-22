@@ -13,6 +13,7 @@ import { Icon } from '../components/Icon'
 import { LightHeatmap } from '../components/LightHeatmap'
 import { PageSkeleton } from '../components/Lazy'
 import { TimeChart } from '../components/TimeChart'
+import { ScreenTime, WhoUsed } from '../components/ScreenTime'
 
 const POINTS = 120
 const C = { avg: '#338ced', max: '#e76624', ram: '#00a888', swap: '#d28e05', cpu: '#9887ef' }
@@ -125,8 +126,10 @@ export function History() {
             <TimeChart title="Processador" unit="%" testid="chart-cpu" range={range()} setRange={free} include={[0, 100]}
               info="Uso médio da CPU no período de cada ponto."
               lines={[{ label: 'CPU', color: C.cpu, vals: view().map((b) => b.cpu) }]} />
+            <ScreenTime list={picked()} range={calm()} />
             <LightHeatmap heat={heat()} />
             <AppUsage list={picked()} names={names()} />
+            <WhoUsed list={picked()} />
             <Findings list={picked()} names={names()} />
           </div>
         </Show>

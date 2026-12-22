@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="io.hy300.painel" android:versionCode="15" android:versionName="1.5">
+    package="io.hy300.painel" android:versionCode="16" android:versionName="1.6">
     <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="30" />
     <!-- Android 11: para enxergar os apps abriveis -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -67,6 +67,8 @@
         <service android:name=".AgentService" android:exported="false" />
         <!-- Receptor do espelho do celular (app io.exorcist.beam): sobreposicao aberta pelo agente. Protegido por DUMP. -->
         <service android:name=".MirrorService" android:exported="true" android:permission="android.permission.DUMP" />
+        <!-- Falar no projetor (#12): toca a voz do painel abaixando a midia. Aberto pelo agente; protegido por DUMP. -->
+        <service android:name=".TalkService" android:exported="true" android:permission="android.permission.DUMP" />
         <!-- Player de midia enviada pelo painel. Mesma protecao por DUMP. -->
         <activity android:name=".PlayerActivity" android:exported="true" android:permission="android.permission.DUMP"
             android:launchMode="singleTask" android:configChanges="orientation|screenSize|keyboardHidden"

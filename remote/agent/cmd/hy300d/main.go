@@ -413,7 +413,8 @@ func background(srv *api.Server, runner device.Runner) {
 // record grava a telemetria (issue #14). Desligada em Config: nenhuma leitura do aparelho, so
 // acorda de hora em hora para vencer um lote que ninguem buscou.
 func record(srv *api.Server, runner device.Runner) {
-	col := &telemetry.Collector{Sys: srv.Sys, Proc: srv.Proc, Run: runner.Run}
+	col := &telemetry.Collector{Sys: srv.Sys, Proc: srv.Proc, Run: runner.Run,
+		Who: func(now time.Time) string { return srv.ActiveUser(now, 10*time.Minute) }}
 	col.Prime()
 	changed := make(chan struct{}, 1)
 	srv.Config.OnChange(func(settings.Values) {

@@ -78,7 +78,7 @@ func (r *Room) chatLocked(p *Player, text string) error {
 	return nil
 }
 
-// ReactionImageOK: so as fontes do avatar (Noto e memegen), sempre https.
+// ReactionImageOK: fontes sem chave (Noto, memegen, Imgflip, Wikimedia), sempre https.
 func ReactionImageOK(u string) bool {
 	x, err := url.Parse(u)
 	if err != nil || x.Scheme != "https" || strings.Contains(x.Path, "..") {
@@ -89,6 +89,10 @@ func ReactionImageOK(u string) bool {
 		return strings.HasPrefix(x.Path, "/s/e/notoemoji/")
 	case "api.memegen.link":
 		return strings.HasPrefix(x.Path, "/images/")
+	case "i.imgflip.com":
+		return true
+	case "upload.wikimedia.org":
+		return strings.HasPrefix(x.Path, "/wikipedia/commons/")
 	}
 	return false
 }

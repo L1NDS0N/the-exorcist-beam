@@ -87,6 +87,12 @@ func (s *Server) guard(next http.Handler) http.Handler {
 			return
 		}
 		s.panelSeen.Store(s.Now().UnixMilli())
+		// o historico consulta sozinho de minuto em minuto: isso nao e "usar" o projetor
+		if !strings.HasPrefix(p, "/api/telemetry") {
+			if a := s.active.Load(); a == nil || a.name != u.Name || s.Now().Unix() != a.at {
+				s.active.Store(&activeUser{name: u.Name, at: s.Now().Unix()})
+			}
+		}
 		if s.Cert != nil && !s.serverCfg().DuckDNSOff {
 			d := s.Config.Get().DuckDNS
 			s.Cert.Kick(d.Domain, d.Token, false)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  buckets, customRange, fromJSON, heatAfterHour, lightHeat, linePath, pan, presetRange, ramDrops, scale, slice, timeTicks, toCSV, toJSON, usage, zoom, type Sample,
+  buckets, customRange, fromJSON, heatAfterHour, lightHeat, linePath, pan, presetRange, ramDrops, scale, screenDays, sessions, slice, timeTicks, toCSV, toJSON, usage, whoUsed, zoom, type Sample,
 } from './telemetry'
 
 const S = (t: number, x: Partial<Sample> = {}): Sample => ({ t, c: 70, cpu: 10, ram: 500, swap: 100, on: true, play: false, ...x })
@@ -55,6 +55,14 @@ describe('agregações', () => {
     expect(heatAfterHour(run(0, 60, () => ({ play: true })))).toBeNull() // meia hora só
     expect(heatAfterHour(run(0, 200))).toBeNull() // nada tocando
   })
+  it('quem usou, tempo de tela por dia e sessões', () => {
+    const t = new Date(2026, 11, 22, 20, 0).getTime() / 1000
+    const l = [...run(t, 11, () => ({ u: 'ana' })), ...run(t + 330, 10), S(t + 630, { on: false }), ...run(t + 86400, 5, () => ({ u: 'bia' }))]
+    expect(whoUsed(l)).toEqual([{ user: 'ana', sec: 330 }, { user: '', sec: 300 }, { user: 'bia', sec: 120 }])
+    const d = screenDays(l, { from: t - 3600, to: t + 2 * 86400 - 3600 })
+    expect(d.map((x) => x.sec)).toEqual([630, 120, 0])
+    expect(sessions(l)).toEqual([{ from: t, to: t + 630, users: ['ana'] }, { from: t + 86400, to: t + 86520, users: ['bia'] }])
+  })
   it('RAM ao abrir: média das aberturas, com pelo menos 3', () => {
     const cycle = (t: number) => [...run(t, 10, () => ({ app: 'home', ram: 500 })), ...run(t + 300, 10, () => ({ app: 'prime', ram: 380 }))]
     expect(ramDrops([...cycle(0), ...cycle(5000)])).toEqual([])
@@ -82,12 +90,12 @@ describe('desenho', () => {
 
 describe('exportar e importar', () => {
   it('JSON vai e volta igual', () => {
-    const l = [S(1, { app: 'a.b', play: true }), S(2, { on: false })]
+    const l = [S(1, { app: 'a.b', play: true, u: 'ana' }), S(2, { on: false })]
     expect(fromJSON(toJSON(l))).toEqual(l)
   })
   it('CSV tem cabeçalho e uma linha por amostra', () => {
     expect(toCSV([S(1766433600, { app: 'a.b', c: 0 })])).toBe(
-      'data,t,temperatura_c,cpu_pct,ram_livre_mb,swap_usada_mb,luz_acesa,tocando,app\n2025-12-22T20:00:00.000Z,1766433600,,10,500,100,1,0,a.b\n')
+      'data,t,temperatura_c,cpu_pct,ram_livre_mb,swap_usada_mb,luz_acesa,tocando,app,usuario\n2025-12-22T20:00:00.000Z,1766433600,,10,500,100,1,0,a.b,\n')
   })
   it('recusa outro arquivo e limpa valores sem sentido', () => {
     expect(() => fromJSON('{"a":1}')).toThrow(/histórico/)

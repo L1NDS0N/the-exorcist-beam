@@ -47,6 +47,13 @@ type Values struct {
 	DuckDNS DuckDNS `json:"duckdns"`
 	// Server: so o app do projetor altera (issue #37); o painel web nunca grava aqui.
 	Server Server `json:"server"`
+	// Talk: falar no projetor ao vivo (#12). Administradores sempre podem; Users libera os demais.
+	Talk Talk `json:"talk"`
+}
+
+// Talk: quem pode falar no projetor pelo painel.
+type Talk struct {
+	Users bool `json:"users"` // usuarios comuns tambem podem falar
 }
 
 // Server: como o painel e servido e o que ele aceita.

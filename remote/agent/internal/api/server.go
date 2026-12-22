@@ -67,6 +67,7 @@ type Server struct {
 	Cast    *cast.Caster
 	Sleep   func(context.Context) error // "apagar a luz" (tela preta); nil = tecla SLEEP
 	share   shareRelay
+	talk    talkRelay
 	phone   phoneTickets
 	Usage   *apps.Usage
 	Hub      *hub.Hub   // quem esta online e chat; nil = criado no Handler
@@ -97,6 +98,7 @@ type Server struct {
 
 	logViewers atomic.Int32 // telas de logs abertas
 	lim       limiter
+	active    atomic.Pointer[activeUser] // quem usou o painel por ultimo (telemetria #14)
 	panelSeen atomic.Int64 // unix ms do ultimo acesso autenticado ao painel
 	cpu       metrics.CPU
 	mu        sync.Mutex
@@ -154,6 +156,7 @@ func (s *Server) Handler() http.Handler {
 	s.pushRoutes(m)
 	s.castRoutes(m)
 	m.HandleFunc("GET /api/share/ws", s.shareSender)
+	m.HandleFunc("GET /api/talk/ws", s.talkSender)
 	m.HandleFunc("POST /api/phone/ticket", s.phoneTicket)
 	m.HandleFunc("GET /api/exorcism", s.exorcismScan)
 	m.HandleFunc("POST /api/exorcism", s.exorcismApply)
@@ -458,4 +461,18 @@ func (s *Server) certRenew(w http.ResponseWriter, r *http.Request) {
 	}
 	s.Cert.Kick(d.Domain, d.Token, true)
 	w.WriteHeader(http.StatusAccepted)
+}
+
+type activeUser struct {
+	name string
+	at   int64 // unix (s)
+}
+
+// ActiveUser devolve quem mexeu no painel nos ultimos within; vazio se ninguem.
+func (s *Server) ActiveUser(now time.Time, within time.Duration) string {
+	a := s.active.Load()
+	if a == nil || now.Unix()-a.at > int64(within/time.Second) {
+		return ""
+	}
+	return a.name
 }
