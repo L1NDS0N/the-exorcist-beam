@@ -38,8 +38,6 @@ type Telemetry struct {
 
 // Values: tudo que muda o comportamento do agente em segundo plano.
 type Values struct {
-	// LightHistory: mede a luz acesa a cada 30 s para o historico por dia.
-	LightHistory bool      `json:"lightHistory"`
 	Idle         Idle      `json:"idle"`
 	Thermal      Thermal   `json:"thermal"`
 	Telemetry    Telemetry `json:"telemetry"`

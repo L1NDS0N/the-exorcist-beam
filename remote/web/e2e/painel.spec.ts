@@ -188,19 +188,6 @@ test('espelho so transmite depois do toque e para ao sair', async ({ page }) => 
   await expect(page.getByTestId('mirror-start')).toBeVisible()
 })
 
-test('admin liga o historico de luz em Config', async ({ page }) => {
-  const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
-  await nav.getByRole('button', { name: 'Config' }).click()
-  await configTab(page, 'Projetor')
-  const box = page.getByTestId('light-history')
-  await expect(box).toBeEnabled()
-  const before = await box.isChecked()
-  await box.click()
-  await expect.poll(async () => (await (await page.request.get('/api/settings')).json()).lightHistory).toBe(!before)
-  await box.click() // volta como estava
-  await expect.poll(async () => (await (await page.request.get('/api/settings')).json()).lightHistory).toBe(before)
-})
-
 test('admin ajusta o timer de luz e a protecao termica', async ({ page }) => {
   const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
   await nav.getByRole('button', { name: 'Config' }).click()

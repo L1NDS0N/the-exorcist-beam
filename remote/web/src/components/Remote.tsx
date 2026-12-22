@@ -1,4 +1,4 @@
-import { For, Show } from 'solid-js'
+import { For, Show, createSignal } from 'solid-js'
 import { api, type AppInfo } from '../lib/api'
 import { press, notify, shortcuts, online } from '../lib/store'
 import { hasIr, nativeBridge } from '../lib/share'
@@ -50,6 +50,9 @@ export function MainKeys() {
 export type Handlers = { keyboard: () => void; touchpad: () => void; schedule: () => void }
 
 /** Atalhos secundarios (configuraveis em Config), menores e separados do fluxo principal. */
+/** Luz apagada por este painel (tela preta; o sistema segue no ar). Só local: não consulta o projetor. */
+const [lightOff, setLightOff] = createSignal(false)
+
 export function MoreKeys(p: { on: Handlers }) {
   const run = async (id: ShortcutId) => {
     switch (id) {
@@ -58,6 +61,12 @@ export function MoreKeys(p: { on: Handlers }) {
       case 'schedule': return p.on.schedule()
       case 'mute': return press('mute')
       case 'menu': return press('menu')
+      case 'light': { // apagar/acender na hora; nunca desliga nem suspende
+        const off = !lightOff()
+        press(off ? 'sleep' : 'wakeup')
+        setLightOff(off)
+        return notify(off ? 'Apagando a luz' : 'Acendendo a luz')
+      }
       case 'mic': return listen()
       default:
         try { await api.action(id) } catch { notify('Não deu para abrir no projetor') }
@@ -68,7 +77,7 @@ export function MoreKeys(p: { on: Handlers }) {
       <div class="more" role="group" aria-label="Atalhos">
         <For each={shortcuts()}>{(id) => (
           <button aria-label={catalog[id].label} onClick={() => run(id)}>
-            <Icon name={catalog[id].icon} /><span>{id === 'mic' && listening() ? 'Ouvindo…' : catalog[id].label}</span>
+            <Icon name={id === 'light' && lightOff() ? 'bulb' : catalog[id].icon} /><span>{id === 'mic' && listening() ? 'Ouvindo…' : id === 'light' && lightOff() ? 'Acender' : catalog[id].label}</span>
           </button>
         )}</For>
       </div>

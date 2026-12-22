@@ -38,7 +38,6 @@ import (
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/mirror"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/schedule"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/settings"
-	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/stats"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/telemetry"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/tlsx"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/update"
@@ -163,7 +162,7 @@ func main() {
 	if st.NeedsSetup() {
 		log.Print("primeiro acesso: abra o painel e toque em Entrar com QR para criar o administrador")
 	}
-	srv.Stats = stats.New(file("stats.json"))
+	_ = os.Remove(file("stats.json")) // historico de luz removido: apaga o arquivo antigo
 	srv.Telemetry = telemetry.New(file("telemetry.json"))
 	srv.Sched = schedule.New(file("schedule.json"), func(a string) error {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -181,7 +180,7 @@ func main() {
 		return nil
 	})
 
-	go background(srv, runner)
+	go background(srv)
 	go record(srv, runner)
 	srv.HTTP = &http.Client{Timeout: 20 * time.Second}
 	if *fake {
@@ -411,47 +410,11 @@ func simLogcat(ctx context.Context, args ...string) (io.ReadCloser, error) {
 	return pr, nil
 }
 
-// background: relogio do programador (1 s, so memoria). Com o historico de luz
-// ligado em Config, tambem mede a luz a cada 30 s e grava a cada 5 min.
-func background(srv *api.Server, runner device.Runner) {
-	observe := func() {
-		if !srv.Config.Get().LightHistory {
-			return
-		}
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-		out, _ := runner.Run(ctx, "dumpsys", "power")
-		awake := strings.Contains(string(out), "mWakefulness=Awake")
-		srv.SetAwake(awake)
-		srv.Stats.Observe(time.Now(), awake)
-	}
-	observe()
-	srv.Config.OnChange(func(v settings.Values) {
-		if v.LightHistory {
-			go observe()
-		} else {
-			_ = srv.Stats.Save()
-		}
-	})
+// background: relogio do programador (1 s, so memoria).
+func background(srv *api.Server) {
 	sec := time.NewTicker(time.Second)
-	obs := time.NewTicker(30 * time.Second)
-	save := time.NewTicker(5 * time.Minute)
-	for {
-		select {
-		case now := <-sec.C:
-			if ran := srv.Sched.Tick(now); ran != nil {
-				observe()
-			}
-		case <-obs.C:
-			observe()
-		case <-save.C:
-			if !srv.Config.Get().LightHistory {
-				continue
-			}
-			if err := srv.Stats.Save(); err != nil {
-				log.Printf("stats: %v", err)
-			}
-		}
+	for now := range sec.C {
+		srv.Sched.Tick(now)
 	}
 }
 

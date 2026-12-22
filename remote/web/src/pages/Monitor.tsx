@@ -1,5 +1,5 @@
 import { For, Match, Show, Switch, createSignal, lazy, onCleanup } from 'solid-js'
-import { api, type Day, type Proc } from '../lib/api'
+import { api, type Proc } from '../lib/api'
 import { me } from '../lib/auth'
 import { Chunk } from '../components/Lazy'
 import { state, statsOpen } from '../lib/store'
@@ -18,7 +18,8 @@ type Tab = 'stats' | 'history' | 'logs'
 
 /** Monitor: desempenho e, para admin, o histórico gravado (#14) e os logs do sistema. */
 export function Monitor() {
-  const items = (): TabItem<Tab>[] => (me()?.role === 'admin' ? [['stats', 'Desempenho'], ['history', 'Histórico'], ['logs', 'Logs']] : [['stats', 'Desempenho']])
+  // a tela toda e so de admin (lib/roles); usuario comum ve o resumo (Tiles) no Inicio
+  const items = (): TabItem<Tab>[] => [['stats', 'Desempenho'], ['history', 'Histórico'], ['logs', 'Logs']]
   const [tab, go] = useTab<Tab>('hy300.monitorTab', items)
   return (
     <>
@@ -42,10 +43,8 @@ function Performance() {
 
 function MonitorOpen() {
   const [procs, setProcs] = createSignal<Proc[]>([])
-  const [days, setDays] = createSignal<Day[]>([])
   const load = () => {
     api.procs().then((p) => setProcs(p)).catch(() => {})
-    api.stats(7).then((d) => setDays(d)).catch(() => {})
   }
   load()
   const t = window.setInterval(() => { if (document.visibilityState === 'visible') load() }, 5000)
@@ -53,7 +52,6 @@ function MonitorOpen() {
 
   const mem = () => state()?.mem
   const usedPct = () => (mem() ? 100 * (1 - mem()!.availableMB / mem()!.totalMB) : 0)
-  const maxLight = () => Math.max(3600, ...days().map((d) => d.lightSec))
   const maxRSS = () => Math.max(1, ...procs().map((p) => p.rssMB))
 
   return (
@@ -88,20 +86,6 @@ function MonitorOpen() {
             </>
           )}
         </For>
-      </section>
-      <section class="card">
-        <h2>Luz acesa por dia</h2>
-        <div class="chart" role="img" aria-label="Horas de luz acesa nos ultimos dias">
-          <For each={days()} fallback={<span class="muted">Sem histórico. Ative "Histórico de luz acesa" em Config, aba Projetor, para acompanhar as horas por dia.</span>}>
-            {(d) => (
-              <div>
-                <span>{duration(d.lightSec)}</span>
-                <i style={{ height: `${(100 * d.lightSec) / maxLight()}%` }} />
-                <span>{d.date.slice(8)}/{d.date.slice(5, 7)}</span>
-              </div>
-            )}
-          </For>
-        </div>
       </section>
     </div>
   )

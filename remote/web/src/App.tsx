@@ -4,7 +4,7 @@ import { isTypingTarget, shortcutFor } from './lib/keymap'
 import { countdown } from './lib/format'
 import { api } from './lib/api'
 import { me } from './lib/auth'
-import { notify, online, press, scheduleRemaining, setState, startPolling, state, toast } from './lib/store'
+import { notify, online, press, scheduleRemaining, setState, startPolling, toast } from './lib/store'
 import { Ambient } from './components/Ambient'
 import { Icon } from './components/Icon'
 import { Logo } from './components/Logo'
@@ -20,7 +20,7 @@ import { screenTab, setScreenTab } from './lib/screen'
 import { NowMini } from './components/NowPlaying'
 import { Home } from './pages/Home'
 import { Chunk } from './components/Lazy'
-import type { IconName } from './lib/icons'
+import { safePage, visiblePages as pagesFor, type Page } from './lib/roles'
 
 // Páginas sob demanda: o controle (Home) abre sem esperar o resto.
 const Screen = lazy(() => import('./pages/Screen'), { export: 'Screen' })
@@ -39,20 +39,10 @@ const preloadPages = () => {
   else setTimeout(go, 1500)
 }
 
-type Page = 'home' | 'mirror' | 'monitor' | 'apps' | 'games' | 'config' | 'users' | 'chats' | 'profile'
 type SheetName = 'control' | 'pad' | 'text' | 'schedule' | 'help' | null
-const pages: { id: Page; label: string; icon: IconName; admin?: boolean }[] = [
-  { id: 'home', label: 'Início', icon: 'home' },
-  { id: 'mirror', label: 'Espelho', icon: 'cast' },
-  { id: 'monitor', label: 'Monitor', icon: 'activity' },
-  { id: 'apps', label: 'Apps', icon: 'apps' },
-  { id: 'games', label: 'Jogos', icon: 'dice' },
-  { id: 'config', label: 'Config', icon: 'settings' },
-  { id: 'users', label: 'Usuários', icon: 'users', admin: true },
-]
-
-/** Menus visíveis: "Usuários" só para administradores. */
-const visiblePages = () => pages.filter((p) => !p.admin || me()?.role === 'admin')
+const isAdmin = () => me()?.role === 'admin'
+/** Menus visíveis por papel (lib/roles): telas de gerência nem aparecem para o usuário comum. */
+const visiblePages = () => pagesFor(isAdmin())
 
 /** PC: o controle lateral só existe (e só pede prints) em tela larga. */
 const wideQuery = window.matchMedia('(min-width: 960px)')
@@ -63,7 +53,7 @@ export default function App(p: { room?: string } = {}) {
   const [page, setPageRaw] = createSignal<Page>(p.room !== undefined ? 'games' : 'home')
   const setPage = (id: Page) => { // sair da sala pelo menu volta o endereço para o painel
     if (room()) { history.replaceState(null, '', '/'); setRoom('') }
-    setPageRaw(id)
+    setPageRaw(safePage(id, isAdmin()))
   }
   const [sheet, setSheet] = createSignal<SheetName>(null)
   const on: Handlers = { keyboard: () => setSheet('text'), touchpad: () => setSheet('pad'), schedule: () => setSheet('schedule') }
@@ -109,7 +99,7 @@ export default function App(p: { room?: string } = {}) {
   }
 
   const view = (): JSX.Element => {
-    switch (page()) {
+    switch (safePage(page(), isAdmin())) {
       case 'mirror': return <Screen />
       case 'monitor': return <Monitor />
       case 'apps': return <Apps />
@@ -137,9 +127,6 @@ export default function App(p: { room?: string } = {}) {
                 <Icon name="clock" /> {countdown(scheduleRemaining() ?? 0)}
                 <button data-tip="Cancelar programação" aria-label="Cancelar programação" onClick={cancelSchedule}><Icon name="close" /></button>
               </span>
-            </Show>
-            <Show when={state() && !state()!.awake}>
-              <span class="pill off"><Icon name="bulbOff" /> luz apagada</span>
             </Show>
             <ChatButton active={page() === 'chats'} onClick={() => setPage('chats')} />
             <UserMenu onProfile={() => setPage('profile')} />

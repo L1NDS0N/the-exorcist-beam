@@ -1,7 +1,7 @@
 import type { IconName } from './icons'
 
 /** Atalhos secundarios do controle (fora do fluxo principal D-pad/voltar/home/play/volume). */
-export type ShortcutId = 'keyboard' | 'touchpad' | 'mic' | 'mute' | 'hdmi' | 'settings' | 'wifi' | 'bluetooth' | 'schedule' | 'menu'
+export type ShortcutId = 'keyboard' | 'touchpad' | 'mic' | 'mute' | 'hdmi' | 'settings' | 'wifi' | 'bluetooth' | 'schedule' | 'light' | 'menu'
 
 export const catalog: Record<ShortcutId, { label: string; icon: IconName }> = {
   keyboard: { label: 'Teclado', icon: 'keyboard' },
@@ -13,11 +13,12 @@ export const catalog: Record<ShortcutId, { label: string; icon: IconName }> = {
   wifi: { label: 'Wi-Fi', icon: 'wifi' },
   bluetooth: { label: 'Bluetooth', icon: 'bluetooth' },
   schedule: { label: 'Programar', icon: 'clock' },
+  light: { label: 'Apagar luz', icon: 'bulbOff' },
   menu: { label: 'Menu', icon: 'menu' },
 }
 
 export const allIds = Object.keys(catalog) as ShortcutId[]
-export const defaultShortcuts: ShortcutId[] = ['keyboard', 'touchpad', 'mute', 'hdmi', 'settings', 'schedule', 'mic', 'menu']
+export const defaultShortcuts: ShortcutId[] = ['keyboard', 'touchpad', 'mute', 'hdmi', 'settings', 'schedule', 'light', 'mic', 'menu']
 
 /** Le a lista salva, descartando ids desconhecidos/repetidos; vazio ou invalido = padrao. */
 export function normalize(saved: unknown): ShortcutId[] {

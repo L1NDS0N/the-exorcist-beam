@@ -83,17 +83,6 @@ export function buckets(l: Sample[], r: Range, n: number): Bucket[] {
   }))
 }
 
-/** Segundos de luz acesa por dia da semana (0 = domingo) e hora. */
-export function lightHeat(l: Sample[]): number[][] {
-  const h = Array.from({ length: 7 }, () => Array<number>(24).fill(0))
-  l.forEach((s, i) => {
-    if (!s.on) return
-    const d = new Date(s.t * 1000)
-    h[d.getDay()][d.getHours()] += secs(l, i)
-  })
-  return h
-}
-
 /** Tempo em primeiro plano por app, do mais usado para o menos. */
 export function usage(l: Sample[]): { app: string; sec: number }[] {
   const m = new Map<string, number>()

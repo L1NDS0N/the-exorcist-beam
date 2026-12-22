@@ -5,17 +5,14 @@ import (
 	"testing"
 )
 
-func TestPadraoDesligadoEPersiste(t *testing.T) {
+func TestPersiste(t *testing.T) {
 	f := filepath.Join(t.TempDir(), "s.json")
 	s, _ := New(f)
-	if s.Get().LightHistory {
-		t.Fatal("historico deve vir desligado")
-	}
 	got := false
-	s.OnChange(func(v Values) { got = v.LightHistory })
-	s.Set(Values{LightHistory: true})
+	s.OnChange(func(v Values) { got = v.Talk.Users })
+	s.Set(Values{Talk: Talk{Users: true}})
 	s2, _ := New(f)
-	if !got || !s2.Get().LightHistory {
+	if !got || !s2.Get().Talk.Users {
 		t.Fatal("nao avisou ou nao persistiu")
 	}
 }
