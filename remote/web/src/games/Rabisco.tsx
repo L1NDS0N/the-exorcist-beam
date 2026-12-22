@@ -1,12 +1,11 @@
-import { For, Match, Show, Switch, createSignal } from 'solid-js'
+import { For, Match, Show, Switch } from 'solid-js'
 import type { RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import type { Stroke } from '../lib/sketch'
 import type { GameUI } from '.'
 import { Spot, Tarja, useAnswered } from '../components/games/Telao'
 import { Board, SketchView } from '../components/games/Sketch'
-import { AsyncButton } from '../components/AsyncButton'
-import { drawCards, levelChoices } from '../lib/decks'
+import { drawCards } from '../lib/decks'
 
 type View = {
   phase: 'draw' | 'reveal'
@@ -30,42 +29,6 @@ type P = { room: RoomState; link: RoomLink }
 const view = (p: P) => p.room.view as View
 const nameOf = (p: P, id?: string) => p.room.players.find((x) => x.id === id)?.name ?? ''
 
-const SAVED = 'hy300.rabisco'
-const defaults = { laps: 1, seconds: 80, level: 'facil' }
-
-function Options(p: { start: (o: unknown) => void }) {
-  let saved = defaults
-  try { saved = { ...defaults, ...JSON.parse(localStorage.getItem(SAVED) ?? '{}') } } catch { /* usa o padrão */ }
-  const [o, setO] = createSignal(saved)
-  const go = async () => {
-    localStorage.setItem(SAVED, JSON.stringify(o()))
-    // Só baralhos bons de desenhar (tag rabisco no índice).
-    p.start({ ...o(), cards: await drawCards('rabisco', [], o().level) })
-  }
-  return (
-    <div class="g-options">
-      <div class="g-two">
-        <label class="field">Voltas
-          <select value={String(saved.laps)} onChange={(e) => setO((x) => ({ ...x, laps: Number(e.currentTarget.value) }))}>
-            <For each={[1, 2, 3]}>{(n) => <option value={String(n)}>{n === 1 ? '1 volta' : `${n} voltas`}</option>}</For>
-          </select>
-        </label>
-        <label class="field">Tempo para desenhar
-          <select value={String(saved.seconds)} onChange={(e) => setO((x) => ({ ...x, seconds: Number(e.currentTarget.value) }))}>
-            <For each={[[60, '60 s'], [80, '80 s'], [100, '100 s'], [120, '2 min']]}>{(x) => <option value={String(x[0])}>{x[1]}</option>}</For>
-          </select>
-        </label>
-        <label class="field">Palavras
-          <select value={saved.level} onChange={(e) => setO((x) => ({ ...x, level: e.currentTarget.value }))}>
-            <For each={levelChoices}>{(x) => <option value={x[0]}>{x[1]}</option>}</For>
-          </select>
-        </label>
-      </div>
-      <p class="hint" style={{ margin: 0 }}>Na sua vez, desenhe a palavra no celular: o rabisco aparece ao vivo no telão. Os outros chutam digitando; quanto mais cedo, mais pontos. Quem desenha ganha 1 ponto por acerto.</p>
-      <AsyncButton class="primary" run={go}>Começar</AsyncButton>
-    </div>
-  )
-}
 
 function Guesses(p: P) {
   return (
@@ -152,4 +115,7 @@ function Tv(p: P) {
   )
 }
 
-export const rabisco: GameUI = { Phone, Tv, Options }
+/** Só baralhos bons de desenhar (tag rabisco no índice). */
+const prepare = async (o: Record<string, unknown>) => ({ ...o, cards: await drawCards('rabisco', [], String(o.level ?? '')) })
+
+export const rabisco: GameUI = { Phone, Tv, prepare }

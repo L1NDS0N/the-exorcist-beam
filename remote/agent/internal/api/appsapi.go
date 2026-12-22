@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"hash/crc32"
+	"log"
 	"strings"
 	"net/http"
 	"time"
@@ -14,6 +15,9 @@ import (
 // listApps: instalados, mais usados primeiro.
 func (s *Server) listApps(w http.ResponseWriter, r *http.Request) {
 	l, err := s.Apps.List(r.Context())
+	if err != nil {
+		log.Printf("apps: listar: %v (lista em memoria: %d)", err, len(l))
+	}
 	if err != nil && l == nil {
 		http.Error(w, err.Error(), http.StatusBadGateway)
 		return

@@ -34,7 +34,6 @@ import (
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/preview"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/schedule"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/settings"
-	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/stats"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/telemetry"
 )
 
@@ -68,6 +67,7 @@ type Server struct {
 	Store   Store  // loja F-Droid; nil = desligada
 	TmpDir  string // onde gravar APKs antes do pm install
 	fcache  findCache
+	uploading sync.Mutex // instalacao de APK enviado em andamento
 	Push    *Push // notificacoes Web Push; nil = desligado
 	Cast    *cast.Caster
 	Sleep   func(context.Context) error // "apagar a luz" (tela preta); nil = tecla SLEEP
@@ -86,7 +86,6 @@ type Server struct {
 	// Resolucao da tela do projetor, para toques vindos do espelho.
 	ScreenW, ScreenH int
 	Sched            *schedule.Scheduler
-	Stats            *stats.Tracker
 	Telemetry        *telemetry.Buffer // lote de telemetria; nil = desligada
 	Web              fs.FS // painel compilado
 	Now              func() time.Time
@@ -110,15 +109,13 @@ type Server struct {
 	active    atomic.Pointer[activeUser] // quem usou o painel por ultimo (telemetria #14)
 	panelSeen atomic.Int64 // unix ms do ultimo acesso autenticado ao painel
 	cpu       metrics.CPU
+	cores     metrics.Cores
+	pss       metrics.PSS
 	mu        sync.Mutex
-	awake     bool
 	lastShot  time.Time
 	lastW     int
 	lastFrame preview.Frame
 }
-
-// SetAwake e chamado pelo laco de observacao (luz acesa ou nao).
-func (s *Server) SetAwake(v bool) { s.mu.Lock(); s.awake = v; s.mu.Unlock() }
 
 // Handler monta as rotas.
 func (s *Server) Handler() http.Handler {
@@ -138,7 +135,7 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("GET /api/state", s.state)
 	m.HandleFunc("GET /api/procs", s.procs)
 	m.HandleFunc("POST /api/admin/procs/{pid}/kill", s.killProc)
-	m.HandleFunc("GET /api/stats", s.stats)
+	m.HandleFunc("GET /api/summary", s.summary)
 	if s.Logcat != nil {
 		m.HandleFunc("GET /api/admin/logs", s.logs)
 	}
@@ -204,10 +201,9 @@ type stateResp struct {
 	Thermal    []metrics.Zone   `json:"thermal"`
 	Mem        metrics.Mem      `json:"mem"`
 	CPU        float64          `json:"cpu"`
+	Cores      []metrics.Core   `json:"cores,omitempty"`
 	UptimeSec  float64          `json:"uptimeSec"`
-	Awake      bool             `json:"awake"`
 	Schedule   *schedule.Job    `json:"schedule"`
-	Today      stats.Day        `json:"today"`
 	NowPlaying media.NowPlaying `json:"nowPlaying"`
 	ServerTime time.Time        `json:"serverTime"`
 }
@@ -221,28 +217,14 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 		st.Thermal, _ = metrics.ReadThermal(s.Sys)
 		st.Mem, _ = metrics.ReadMem(s.Proc)
 		st.CPU, _ = s.cpu.Sample(s.Proc)
+		st.Cores, _ = s.cores.Sample(s.Proc, s.Sys)
 		st.UptimeSec, _ = metrics.ReadUptime(s.Proc)
 	}
-	s.mu.Lock()
-	st.Awake = s.awake
-	s.mu.Unlock()
 	st.Schedule = s.Sched.Get()
 	st.ServerTime = s.Now()
-	today := st.ServerTime.Format("2006-01-02")
-	st.Today = stats.Day{Date: today}
-	for _, d := range s.Stats.Days(1) {
-		if d.Date == today {
-			st.Today = d
-		}
-	}
 	if q.Get("np") == "1" {
 		ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
 		defer cancel()
-		// luz acesa: consultada junto (sem laco em segundo plano quando o historico esta desligado)
-		pw, _ := s.Runner.Run(ctx, "dumpsys", "power")
-		if len(pw) > 0 {
-			s.SetAwake(strings.Contains(string(pw), "mWakefulness=Awake"))
-		}
 		win, _ := s.Runner.Run(ctx, "dumpsys", "window", "displays")
 		sess, _ := s.Runner.Run(ctx, "dumpsys", "media_session")
 		st.NowPlaying = media.Parse(string(win), string(sess))
@@ -254,11 +236,12 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) procs(w http.ResponseWriter, _ *http.Request) {
-	p, err := metrics.TopProcs(s.Proc, 8)
+	p, err := metrics.TopProcs(s.Proc, 12)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+	s.pss.Fill(s.Proc, p, s.Now())
 	self, parent := s.selfPids()
 	for i := range p {
 		p[i].Protected = protectReason(p[i].PID, p[i].Name, self, parent)
@@ -267,12 +250,30 @@ func (s *Server) procs(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, p)
 }
 
-func (s *Server) stats(w http.ResponseWriter, r *http.Request) {
-	n, err := strconv.Atoi(r.URL.Query().Get("days"))
-	if err != nil || n < 1 || n > 90 {
-		n = 7
+// summary: resumo so-leitura para qualquer usuario logado (temperatura, CPU, RAM, tempo ligado),
+// sem lista de processos nem historico.
+func (s *Server) summary(w http.ResponseWriter, _ *http.Request) {
+	var r struct {
+		TempC     float64 `json:"tempC"`
+		CPU       float64 `json:"cpu"`
+		RAMFreeMB int     `json:"ramFreeMB"`
+		RAMPct    float64 `json:"ramPct"`
+		UptimeSec float64 `json:"uptimeSec"`
 	}
-	writeJSON(w, s.Stats.Days(n))
+	if z, err := metrics.ReadThermal(s.Sys); err == nil {
+		for _, t := range z {
+			r.TempC = max(r.TempC, t.Celsius)
+		}
+	}
+	if m, err := metrics.ReadMem(s.Proc); err == nil {
+		r.RAMFreeMB = m.AvailableMB
+		if m.TotalMB > 0 {
+			r.RAMPct = float64(100*(m.TotalMB-m.AvailableMB)) / float64(m.TotalMB)
+		}
+	}
+	r.CPU, _ = s.cpu.Sample(s.Proc)
+	r.UptimeSec, _ = metrics.ReadUptime(s.Proc)
+	writeJSON(w, r)
 }
 
 func (s *Server) preview(w http.ResponseWriter, r *http.Request) {

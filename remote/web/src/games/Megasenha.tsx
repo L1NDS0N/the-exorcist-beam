@@ -1,11 +1,10 @@
-import { For, Match, Show, Switch, createEffect, createSignal, onSettled } from 'solid-js'
+import { For, Match, Show, Switch, createEffect, onSettled } from 'solid-js'
 import type { RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import type { GameUI } from '.'
 import { Spot, useAnswered } from '../components/games/Telao'
-import { AsyncButton } from '../components/AsyncButton'
-import { categories, fetchWords } from '../lib/wordsource'
-import { levelChoices, withDeck, wordThemes } from '../lib/decks'
+import { fetchWords } from '../lib/wordsource'
+import { withDeck } from '../lib/decks'
 
 type View = {
   phase: 'clue' | 'reveal'
@@ -29,60 +28,7 @@ type P = { room: RoomState; link: RoomLink }
 const view = (p: P) => p.room.view as View
 const nameOf = (p: P, id?: string) => p.room.players.find((x) => x.id === id)?.name ?? ''
 
-const themes: [string, string][] = [...wordThemes, ['web', 'Da internet (Wikidata/IBGE)'], ['meu', 'Minhas palavras']]
 
-const SAVED = 'hy300.megasenha'
-const defaults = { theme: '', level: '', laps: 2, seconds: 45, hints: 5, words: '', cats: ['animais', 'objetos', 'profissoes'] as string[] }
-
-function Options(p: { start: (o: unknown) => void }) {
-  let saved = defaults
-  try { saved = { ...defaults, ...JSON.parse(localStorage.getItem(SAVED) ?? '{}') } } catch { /* usa o padrão */ }
-  const [o, setO] = createSignal(saved)
-  const set = (v: Partial<typeof defaults>) => setO((x) => ({ ...x, ...v }))
-  const pick = (label: string, key: keyof typeof defaults, list: [string | number, string][]) => (
-    <label class="field">{label}
-      <select value={String(saved[key])} onChange={(e) => set({ [key]: typeof defaults[key] === 'number' ? Number(e.currentTarget.value) : e.currentTarget.value })}>
-        <For each={list}>{(x) => <option value={String(x[0])}>{x[1]}</option>}</For>
-      </select>
-    </label>
-  )
-  const go = async () => {
-    localStorage.setItem(SAVED, JSON.stringify(o()))
-    const { cats, ...rest } = o()
-    if (rest.theme === 'meu') return p.start(rest)
-    // Padrão: repertório estático (data/decks), sorteado aqui; sem rede, o embutido do agente.
-    if (rest.theme !== 'web') return p.start(await withDeck('megasenha', rest))
-    // Extra opcional: palavras das APIs públicas (cache de dias); sem rede, o agente usa o baralho embutido.
-    const cards = (await fetchWords(cats, rest.level)).map((w) => ({ word: w.word, theme: w.theme }))
-    p.start({ ...rest, theme: '', cards })
-  }
-  const toggle = (id: string, on: boolean) => set({ cats: on ? [...o().cats, id] : o().cats.filter((x) => x !== id) })
-  return (
-    <div class="g-options">
-      <div class="g-two">
-        {pick('Tema', 'theme', themes)}
-        <Show when={o().theme !== 'meu'}>{pick('Dificuldade', 'level', levelChoices)}</Show>
-        {pick('Voltas', 'laps', [1, 2, 3, 4, 5].map((n) => [n, n === 1 ? '1 volta' : `${n} voltas`]))}
-        {pick('Dicas por palavra', 'hints', [3, 5, 7].map((n) => [n, `${n} dicas`]))}
-        {pick('Tempo por dica', 'seconds', [[0, 'Sem tempo'], [30, '30 s'], [45, '45 s'], [60, '60 s'], [90, '90 s']])}
-      </div>
-      <Show when={o().theme === 'meu'}>
-        <label class="field">Palavras (uma por linha, pelo menos 5)
-          <textarea rows="5" maxlength={1500} value={saved.words} onInput={(e) => set({ words: e.currentTarget.value })} placeholder={'Vó Lourdes\nPraia Grande\nLasanha'} />
-        </label>
-      </Show>
-      <Show when={o().theme === 'web'}>
-        <fieldset class="field g-cats" data-testid="ms-cats"><legend>Categorias (Wikidata e IBGE; sem internet, usa o baralho do projetor)</legend>
-          <For each={categories}>{(c) => (
-            <label><input type="checkbox" checked={saved.cats.includes(c.id)} onChange={(e) => toggle(c.id, e.currentTarget.checked)} /> {c.name}</label>
-          )}</For>
-        </fieldset>
-      </Show>
-      <p class="hint" style={{ margin: 0 }}>Em cada volta, todos são dealer uma vez.</p>
-      <AsyncButton class="primary" run={go} disabled={o().theme === 'web' && !o().cats.length}>Começar</AsyncButton>
-    </div>
-  )
-}
 
 function Hints(p: { list: string[] }) {
   return (
@@ -193,4 +139,13 @@ function Reveal(p: P) {
   )
 }
 
-export const megasenha: GameUI = { Phone, Tv, Options }
+/** Minhas palavras vão como estão; internet: o navegador busca; senão, monte do repertório. */
+async function prepare(o: Record<string, unknown>) {
+  const { cats, ...rest } = o as { cats: string[]; theme: string; level: string }
+  if (rest.theme === 'meu') return rest
+  if (rest.theme !== 'web') return withDeck('megasenha', rest)
+  const cards = (await fetchWords(cats, rest.level)).map((w) => ({ word: w.word, theme: w.theme }))
+  return { ...rest, theme: '', cards }
+}
+
+export const megasenha: GameUI = { Phone, Tv, prepare }

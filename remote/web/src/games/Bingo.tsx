@@ -1,10 +1,9 @@
-import { For, Show, createEffect, createSignal } from 'solid-js'
+import { For, Show, createEffect } from 'solid-js'
 import type { RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import type { GameUI } from '.'
 import { Spot, Stamp, Tarja } from '../components/games/Telao'
-import { AsyncButton } from '../components/AsyncButton'
-import { categories, fetchWords } from '../lib/wordsource'
+import { fetchWords } from '../lib/wordsource'
 import { sfx } from '../lib/sound'
 
 type Cell = { label: string; out?: boolean; marked?: boolean }
@@ -31,54 +30,6 @@ const view = (p: P) => p.room.view as View
 const nameOf = (p: P, id?: string) => p.room.players.find((x) => x.id === id)?.name ?? ''
 export const LETTERS = ['B', 'I', 'N', 'G', 'O']
 
-const SAVED = 'hy300.bingo'
-const defaults = { mode: 'linha', theme: '', seconds: 8, mark: 'auto', words: '', cats: ['animais', 'frutas'] as string[] }
-
-function Options(p: { start: (o: unknown) => void }) {
-  let saved = defaults
-  try { saved = { ...defaults, ...JSON.parse(localStorage.getItem(SAVED) ?? '{}') } } catch { /* usa o padrão */ }
-  const [o, setO] = createSignal(saved)
-  const set = (v: Partial<typeof defaults>) => setO((x) => ({ ...x, ...v }))
-  const pick = (label: string, key: keyof typeof defaults, list: [string | number, string][]) => (
-    <label class="field">{label}
-      <select value={String(saved[key])} onChange={(e) => set({ [key]: typeof defaults[key] === 'number' ? Number(e.currentTarget.value) : e.currentTarget.value })}>
-        <For each={list}>{(x) => <option value={String(x[0])}>{x[1]}</option>}</For>
-      </select>
-    </label>
-  )
-  const go = async () => {
-    localStorage.setItem(SAVED, JSON.stringify(o()))
-    const { cats, ...rest } = o()
-    if (rest.theme !== 'web') return p.start(rest)
-    const cards = (await fetchWords(cats, '')).map((w) => ({ word: w.word, theme: w.theme }))
-    p.start({ ...rest, cards })
-  }
-  const toggle = (id: string, on: boolean) => set({ cats: on ? [...o().cats, id] : o().cats.filter((x) => x !== id) })
-  return (
-    <div class="g-options">
-      <div class="g-two">
-        {pick('Vale', 'mode', [['linha', 'Linha, coluna ou diagonal'], ['cheia', 'Cartela cheia']])}
-        {pick('Bolas', 'theme', [['', 'Números (1 a 75)'], ['emoji', 'Emoji'], ['web', 'Palavras da internet'], ['meu', 'Minha lista']])}
-        {pick('Sorteio', 'seconds', [[0, 'Manual (anfitrião)'], [5, 'A cada 5 s'], [8, 'A cada 8 s'], [12, 'A cada 12 s'], [20, 'A cada 20 s']])}
-        {pick('Marcar', 'mark', [['auto', 'Automático'], ['manual', 'Na mão (mais emoção)']])}
-      </div>
-      <Show when={o().theme === 'meu'}>
-        <label class="field">Itens (um por linha, pelo menos 30)
-          <textarea rows="5" maxlength={3000} value={saved.words} onInput={(e) => set({ words: e.currentTarget.value })} />
-        </label>
-      </Show>
-      <Show when={o().theme === 'web'}>
-        <fieldset class="field g-cats"><legend>Categorias</legend>
-          <For each={categories}>{(c) => (
-            <label><input type="checkbox" checked={saved.cats.includes(c.id)} onChange={(e) => toggle(c.id, e.currentTarget.checked)} /> {c.name}</label>
-          )}</For>
-        </fieldset>
-      </Show>
-      <p class="hint" style={{ margin: 0 }}>Cada celular recebe uma cartela diferente. BINGO falso deixa a pessoa 3 bolas de castigo e tira 2 pontos.</p>
-      <AsyncButton class="primary" run={go} disabled={o().theme === 'web' && !o().cats.length}>Começar</AsyncButton>
-    </div>
-  )
-}
 
 function Card(p: { cells: Cell[]; themed?: boolean; line?: number[]; tap?: (i: number) => void }) {
   return (
@@ -140,4 +91,11 @@ function Tv(p: P) {
   )
 }
 
-export const bingo: GameUI = { Phone, Tv, Options }
+async function prepare(o: Record<string, unknown>) {
+  const { cats, ...rest } = o as { cats: string[]; theme: string }
+  if (rest.theme !== 'web') return rest
+  const cards = (await fetchWords(cats, '')).map((w) => ({ word: w.word, theme: w.theme }))
+  return { ...rest, cards }
+}
+
+export const bingo: GameUI = { Phone, Tv, prepare }

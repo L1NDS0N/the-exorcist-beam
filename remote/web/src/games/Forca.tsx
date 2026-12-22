@@ -1,10 +1,9 @@
-import { For, Show, createSignal } from 'solid-js'
+import { For, Show } from 'solid-js'
 import type { RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import type { GameUI } from '.'
 import { Spot, Tarja, useAnswered } from '../components/games/Telao'
-import { AsyncButton } from '../components/AsyncButton'
-import { categories, fetchWords } from '../lib/wordsource'
+import { fetchWords } from '../lib/wordsource'
 
 type View = {
   mode: 'coop' | 'comp'
@@ -32,68 +31,7 @@ const view = (p: P) => p.room.view as View
 const nameOf = (p: P, id?: string) => p.room.players.find((x) => x.id === id)?.name ?? ''
 export const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
 
-const themes: [string, string][] = [['', 'Todos'], ['animais', 'Animais'], ['comida', 'Comida e bebida'], ['casa', 'Casa'], ['lugares', 'Lugares'], ['profissoes', 'Profissões'],
-  ['coisas', 'Coisas'], ['natureza', 'Natureza e corpo'], ['festa', 'Festa e sentimentos'], ['web', 'Da internet (escolher categorias)'], ['meu', 'Minhas palavras']]
 
-const SAVED = 'hy300.forca'
-const defaults = { mode: 'coop', theme: '', level: '', rounds: 5, seconds: 25, words: '', cats: ['animais', 'objetos', 'frutas'] as string[] }
-
-function Options(p: { start: (o: unknown) => void }) {
-  let saved = defaults
-  try { saved = { ...defaults, ...JSON.parse(localStorage.getItem(SAVED) ?? '{}') } } catch { /* usa o padrão */ }
-  const [o, setO] = createSignal(saved)
-  const set = (v: Partial<typeof defaults>) => setO((x) => ({ ...x, ...v }))
-  const pick = (label: string, key: keyof typeof defaults, list: [string | number, string][]) => (
-    <label class="field">{label}
-      <select value={String(saved[key])} onChange={(e) => set({ [key]: typeof defaults[key] === 'number' ? Number(e.currentTarget.value) : e.currentTarget.value })}>
-        <For each={list}>{(x) => <option value={String(x[0])}>{x[1]}</option>}</For>
-      </select>
-    </label>
-  )
-  const go = async () => {
-    localStorage.setItem(SAVED, JSON.stringify(o()))
-    const { cats, ...rest } = o()
-    if (rest.theme !== 'web') return p.start(rest)
-    // Mesmo caminho da Megasenha: o navegador busca e manda o baralho; só o agente guarda.
-    const cards = (await fetchWords(cats, rest.level)).map((w) => ({ word: w.word, theme: w.theme }))
-    p.start({ ...rest, theme: '', cards })
-  }
-  const toggle = (id: string, on: boolean) => set({ cats: on ? [...o().cats, id] : o().cats.filter((x) => x !== id) })
-  const seg = (v: string, label: string, tip: string) => (
-    <button type="button" aria-pressed={String(o().mode === v) as 'true' | 'false'} data-tip={tip} onClick={() => set({ mode: v })}>{label}</button>
-  )
-  return (
-    <div class="g-options">
-      <div class="seg" role="group" aria-label="Modo">
-        {seg('coop', 'Cooperativo', 'Todos contra o fantasma: a letra mais votada vale')}
-        {seg('comp', 'Competitivo', 'Cada um na sua vez; acertou, joga de novo')}
-      </div>
-      <div class="g-two">
-        {pick('Tema', 'theme', themes)}
-        <Show when={o().theme !== 'meu'}>{pick('Dificuldade', 'level', [['', 'Misto'], ['facil', 'Fácil'], ['medio', 'Médio'], ['dificil', 'Difícil']])}</Show>
-        {pick('Palavras', 'rounds', [3, 5, 8, 10].map((n) => [n, `${n} palavras`]))}
-        {pick(o().mode === 'coop' ? 'Tempo por votação' : 'Tempo por vez', 'seconds', [[0, 'Sem tempo'], [15, '15 s'], [25, '25 s'], [40, '40 s'], [60, '60 s']])}
-      </div>
-      <Show when={o().theme === 'meu'}>
-        <label class="field">Palavras (uma por linha, só letras)
-          <textarea rows="5" maxlength={1500} value={saved.words} onInput={(e) => set({ words: e.currentTarget.value })} placeholder={'Jabuticaba\nPraia Grande\nLasanha'} />
-        </label>
-      </Show>
-      <Show when={o().theme === 'web'}>
-        <fieldset class="field g-cats"><legend>Categorias (sem internet, usa o baralho do projetor)</legend>
-          <For each={categories}>{(c) => (
-            <label><input type="checkbox" checked={saved.cats.includes(c.id)} onChange={(e) => toggle(c.id, e.currentTarget.checked)} /> {c.name}</label>
-          )}</For>
-        </fieldset>
-      </Show>
-      <p class="hint" style={{ margin: 0 }}>
-        {o().mode === 'coop' ? 'Todos votam uma letra no celular; a mais votada é jogada. Sete erros e o fantasma escapa!'
-          : 'Letra certa vale 1 ponto por casa e você joga de novo; adivinhar a palavra dá bônus. Errou, passa a vez.'}
-      </p>
-      <AsyncButton class="primary" run={go} disabled={o().theme === 'web' && !o().cats.length}>Começar</AsyncButton>
-    </div>
-  )
-}
 
 /** Casa assombrada: cada erro acende uma parte do fantasma (nada de forca de verdade). */
 export function Ghost(p: { misses: number; lives: number; escaped?: boolean }) {
@@ -193,4 +131,12 @@ function Tv(p: P) {
   )
 }
 
-export const forca: GameUI = { Phone, Tv, Options }
+/** Mesmo caminho da Megasenha: o navegador busca e manda o baralho; só o agente guarda. */
+async function prepare(o: Record<string, unknown>) {
+  const { cats, ...rest } = o as { cats: string[]; theme: string; level: string }
+  if (rest.theme !== 'web') return rest
+  const cards = (await fetchWords(cats, rest.level)).map((w) => ({ word: w.word, theme: w.theme }))
+  return { ...rest, theme: '', cards }
+}
+
+export const forca: GameUI = { Phone, Tv, prepare }

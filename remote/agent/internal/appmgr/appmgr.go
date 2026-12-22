@@ -16,6 +16,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/disk"
 )
 
 var pkgRe = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$`)
@@ -144,17 +146,8 @@ const MaxAPK = 300 << 20
 // InstallFile roda pm install no arquivo e apaga em seguida.
 func InstallFile(ctx context.Context, run Runner, path string) error {
 	defer os.Remove(path)
-	out, err := run(ctx, "pm", "install", "-r", path)
-	if err != nil {
-		return err
-	}
-	if s := strings.TrimSpace(string(out)); !strings.Contains(s, "Success") {
-		if s == "" {
-			s = "falha ao instalar"
-		}
-		return errors.New(s)
-	}
-	return nil
+	_, err := pmOK(run(ctx, "pm", "install", "-r", path))
+	return err
 }
 
 // Save grava o corpo em dir (streaming, sem segurar na RAM) com limite de tamanho.
@@ -164,10 +157,14 @@ func Save(dir, name string, r io.Reader) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	n, err := io.Copy(f, io.LimitReader(r, MaxAPK+1))
+	// o Android copia o APK para instalar: precisa caber duas vezes
+	room := disk.Room(dir) / 2
+	n, err := io.Copy(f, io.LimitReader(r, min(MaxAPK, room)+1))
 	f.Close()
 	if err == nil && n > MaxAPK {
 		err = fmt.Errorf("APK maior que %d MB", MaxAPK>>20)
+	} else if err == nil && n > room {
+		err = errors.New("sem espaço no projetor para este app; desinstale algum que não usa")
 	}
 	if err == nil && n < 1024 {
 		err = errors.New("arquivo vazio ou inválido")

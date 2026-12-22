@@ -13,6 +13,12 @@ export type Player = {
   ai?: boolean
   /** Silenciado pelo anfitrião (sem chat nem reações). */
   muted?: boolean
+  /** Sem celular (#104): cadastrado pelo anfitrião, com emoji e cor. */
+  manual?: boolean
+  emoji?: string
+  color?: string
+  /** Id do celular que joga por ele (vazio = anfitrião). */
+  holder?: string
 }
 /** Mensagem do chat da sala. */
 export type ChatLine = { id: number; from: string; text: string; at: number }
@@ -21,7 +27,33 @@ export type Reaction = { from: string; name: string; picture?: string; kind: 'im
 export type AIMood = 'zoeira' | 'narrador' | 'dificil'
 /** Linha do ranking de um jogo nesta sala (a noite). */
 export type NightRank = { id: string; wins: number; points: number }
-export type GameDef = { id: string; name: string; about: string; min: number }
+/** Parâmetro de um jogo (#104), declarado no agente. */
+export type GameOpt = {
+  key: string; label: string
+  type: 'choice' | 'toggle' | 'multi' | 'list' | 'text' | 'line'
+  default: unknown
+  min?: number; max?: number
+  choices?: { value: unknown; label: string }[]
+  /** Lista completada pelo navegador (themes, levels, wordcats...). */
+  source?: string
+  advanced?: boolean
+  help?: string
+  when?: Record<string, unknown[]>
+  unless?: Record<string, unknown[]>
+}
+export type GameMode = 'own' | 'shared' | 'manual'
+export type GameDef = {
+  id: string; name: string; about: string; min: number
+  max?: number
+  modes?: GameMode[]
+  rules?: string[]
+  examples?: string[]
+  options?: GameOpt[]
+  /** Respostas digitadas: o anfitrião pode aceitar, recusar e dar o mais perto. */
+  judge?: boolean
+}
+/** Jogador sem celular por quem este celular joga (celular revezando). */
+export type Seat = { id: string; view?: unknown }
 export type Rank = { name: string; guest?: boolean; points: number; wins: number; matches: number }
 export type RoomState = {
   code: string
@@ -43,6 +75,8 @@ export type RoomState = {
   aiId?: string
   /** O que a IA vê do jogo (só no anfitrião, que joga por ela). */
   aiView?: unknown
+  /** Jogadores sem celular por quem este celular joga agora. */
+  seats?: Seat[]
   games?: GameDef[]
   ranking?: Rank[]
   /** Ranking do jogo que acabou, nesta sala. */
@@ -117,6 +151,15 @@ export const gameLook: Record<string, Look> = {
   bingo: { emoji: '🎱', color: '#ff7ad9', rays: ['#8a1f6b', '#6a1752'] },
   mimica: { emoji: '🤸', color: '#ff9ad5', rays: ['#e8590c', '#c2410c'] },
   grade: { emoji: '🔮', color: '#d0a8ff', rays: ['#4a2a7a', '#b8860b'] },
+  batata: { emoji: '🥔', color: '#f0b35a', rays: ['#8a4b12', '#6b390d'] },
+  costas: { emoji: '🔄', color: '#8fe3ff', rays: ['#1f6f8b', '#16546a'] },
+  stopimg: { emoji: '🔍', color: '#b4f078', rays: ['#3f7a1f', '#2f5c17'] },
+  domino: { emoji: '🀄', color: '#f5f5f5', rays: ['#3a3a52', '#2a2a3d'] },
+  termometro: { emoji: '🌡️', color: '#ff8a5b', rays: ['#1c5d99', '#b23a48'] },
+  sequencia: { emoji: '🌀', color: '#51cf66', rays: ['#1b4d3e', '#6b2d5c'] },
+  letra: { emoji: '🔡', color: '#f0a8ff', rays: ['#3b3b98', '#2c2c7a'] },
+  memoria: { emoji: '🎴', color: '#8ce99a', rays: ['#2b6a4a', '#1f5038'] },
+  quebracabeca: { emoji: '🧩', color: '#ffd43b', rays: ['#7a4a12', '#5c370d'] },
   mentira: { emoji: '🤥', color: '#ffb3a1', rays: ['#8f2d1f', '#6e2217'] },
   quemfamilia: { emoji: '👪', color: '#ffd98a', rays: ['#a8562a', '#84421f'] },
 }

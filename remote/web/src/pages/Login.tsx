@@ -1,12 +1,14 @@
 import { For, Match, Show, Switch, createSignal } from 'solid-js'
 import { GoogleLogin } from '../components/GoogleLogin'
 import { LoginApproval, pendingLogin, savePendingLogin } from '../components/LoginApproval'
-import { authApi, googleOn, needsSetup, refreshMe, signupApi, signupOn, takePairSecret, takeSignupSecret, type PairRef, type UserInfo } from '../lib/auth'
+import { authApi, googleOn, pairOptions, needsSetup, refreshMe, signupApi, signupOn, takePairSecret, takeSignupSecret, type PairRef, type UserInfo } from '../lib/auth'
 import { Signup } from '../components/Signup'
+import { QrScanButton } from '../components/QrScanButton'
+import { pairRefFrom } from '../lib/qrscan'
 import { Icon } from '../components/Icon'
 import { Logo } from '../components/Logo'
 
-type Step = 'google' | 'approval' | 'start' | 'waiting' | 'choose' | 'setup' | 'password' | 'signup' | 'device'
+type Step = 'pairpass' | 'google' | 'approval' | 'start' | 'waiting' | 'choose' | 'setup' | 'password' | 'signup' | 'device'
 
 /** Tela de entrada: QR na tela do projetor (padrao), codigo de 6 digitos ou senha. */
 export function Login() {
@@ -16,6 +18,8 @@ export function Login() {
   const [err, setErr] = createSignal('')
   const [busy, setBusy] = createSignal(false)
   const [users, setUsers] = createSignal<UserInfo[]>([])
+  const [device, setDevice] = createSignal<UserInfo | null>(null)
+  const opts = () => pairOptions({ device: device(), users: users(), google: googleOn(), signup: signupOn() })
   let ref: PairRef = {}
 
   const run = async (fn: () => Promise<void>) => {
@@ -27,6 +31,7 @@ export function Login() {
     const r = await authApi.pairUsers(p)
     ref = p
     setUsers(r.users)
+    setDevice(r.device ?? null)
     setStep(r.setup ? 'setup' : 'choose')
   })
   if (secret) useRef({ secret })
@@ -36,6 +41,11 @@ export function Login() {
 
   const showQR = () => run(async () => { await authApi.pairStart(); setStep('waiting') })
   const claim = (name: string) => run(async () => { await authApi.pairClaim(ref, name); await refreshMe() })
+  let pName!: HTMLInputElement, pPass!: HTMLInputElement
+  const claimPass = (e: Event) => {
+    e.preventDefault()
+    run(async () => { await authApi.pairClaim(ref, pName.value.trim(), pPass.value); await refreshMe() })
+  }
 
   let setupName!: HTMLInputElement, setupPass!: HTMLInputElement, setupPass2!: HTMLInputElement
   const createAdmin = (e: Event) => {
@@ -86,18 +96,48 @@ export function Login() {
             <LoginApproval id={asked()!} onEnd={(m) => { setErr(m ?? ''); setStep('password') }} />
           </Match>
           <Match when={step() === 'waiting'}>
-            <p>Escaneie o QR que apareceu no projetor com a câmera do celular.</p>
-            <p class="muted" style={{ 'font-size': '13px' }}>No PC, digite o código mostrado abaixo do QR:</p>
+            <p>Leia o QR que apareceu no projetor ou digite o código mostrado abaixo dele.</p>
             <input class="code" inputmode="numeric" maxlength={6} autofocus placeholder="000000" aria-label="Código do projetor"
               onInput={(e) => { const v = e.currentTarget.value.replace(/\D/g, ''); e.currentTarget.value = v; if (v.length === 6) useRef({ code: v }) }} />
+            <QrScanButton disabled={busy()} onError={setErr} onText={(t) => {
+              const r = pairRefFrom(t)
+              if (r) useRef(r)
+              else setErr('Esse QR não é o de login do projetor.')
+            }} />
             <button onClick={showQR} disabled={busy()} style={{ padding: '10px' }}>Mostrar de novo</button>
           </Match>
           <Match when={step() === 'choose'}>
-            <p>Entrar como:</p>
-            <For each={users()} fallback={<p class="muted">Nenhuma conta permite entrar pelo QR. Use a senha.</p>}>
-              {(u) => <button class="opt" onClick={() => claim(u.name)}>{u.name}<span class="muted" style={{ 'margin-left': 'auto', 'font-size': '12px' }}>{u.role === 'admin' ? 'administrador' : ''}</span></button>}
+            <p>Como você quer entrar?</p>
+            <For each={opts()}>
+              {(o) => (
+                <Switch>
+                  <Match when={o.kind === 'device' && o}>
+                    {(d) => <button class="primary" disabled={busy()} onClick={() => claim(d().user.name)}>Continuar como {d().user.display || d().user.name}</button>}
+                  </Match>
+                  <Match when={o.kind === 'google'}>
+                    <button class="google-btn" onClick={() => setStep('google')}>Entrar com Google</button>
+                  </Match>
+                  <Match when={o.kind === 'qr' && o}>
+                    {(q) => <button class="opt" disabled={busy()} onClick={() => claim(q().user.name)}>{q().user.display || q().user.name}</button>}
+                  </Match>
+                  <Match when={o.kind === 'password'}>
+                    <button onClick={() => setStep('pairpass')} style={{ padding: '10px' }}>Outra conta (senha)</button>
+                  </Match>
+                  <Match when={o.kind === 'signup'}>
+                    <button onClick={() => setStep('signup')} style={{ padding: '10px' }}>Criar conta</button>
+                  </Match>
+                </Switch>
+              )}
             </For>
-            <button onClick={() => setStep('password')} style={{ padding: '10px' }}>Entrar com senha</button>
+            <p class="muted" style={{ 'font-size': '12px' }}>Contas de administrador sempre pedem a senha ou o Google, a menos que este aparelho já esteja lembrado.</p>
+          </Match>
+          <Match when={step() === 'pairpass'}>
+            <form class="opts" onSubmit={claimPass}>
+              <input ref={pName} placeholder="Nome" aria-label="Nome" autocomplete="username" required />
+              <input ref={pPass} type="password" placeholder="Senha" aria-label="Senha" autocomplete="current-password" required />
+              <button class="primary" type="submit" disabled={busy()}>Entrar</button>
+            </form>
+            <button onClick={() => setStep('choose')} style={{ padding: '10px' }}>Voltar</button>
           </Match>
           <Match when={step() === 'setup'}>
             <p>Crie a conta de administrador.</p>

@@ -1,3 +1,4 @@
+import { crc32 } from 'node:zlib'
 import { expect, test, type Page } from '@playwright/test'
 import { ensureLogin } from './login'
 
@@ -64,6 +65,35 @@ test('monitor lista temperatura e apps', async ({ page, isMobile }) => {
   await expect(page.getByText('soc-thermal')).toBeVisible()
   await expect(page.getByText(/flow/i).first()).toBeVisible()
   void isMobile
+})
+
+test('monitor mostra os núcleos e ordena os apps por memória', async ({ page }) => {
+  const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
+  await nav.getByRole('button', { name: 'Monitor' }).click()
+  await page.getByRole('main').getByTestId('stats-toggle').click()
+  const cores = page.getByTestId('nucleos')
+  await expect(cores).toContainText('Núcleo 1')
+  await expect(cores).toContainText('1,51 GHz')
+  await expect(cores).toContainText('desligado')
+  const table = page.getByTestId('processos')
+  const first = table.locator('tbody tr').first()
+  await expect(first).toContainText('110 MB') // maior PSS primeiro
+  await table.getByRole('button', { name: 'Total' }).click()
+  await expect(first).toContainText('162 MB')
+  await expect(table.getByRole('columnheader', { name: 'Total' })).toHaveAttribute('aria-sort', 'descending')
+})
+
+test('envia um APKM e instala só as partes do aparelho', async ({ page }) => {
+  const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
+  await nav.getByRole('button', { name: 'Apps' }).click()
+  const before = (await calls(page)).length // o agente simulado e o mesmo nos dois navegadores
+  // zip minimo (sem compressao) com base.apk e dois processadores
+  await page.getByTestId('apk-upload').setInputFiles({ name: 'app.apkm', mimeType: 'application/octet-stream',
+    buffer: storedZip(['base.apk', 'split_config.armeabi_v7a.apk', 'split_config.arm64_v8a.apk']) })
+  await expect(page.getByText('app.apkm instalado ✔')).toBeVisible()
+  const c = (await calls(page)).slice(before)
+  expect(c.filter((x) => x.startsWith('pm install-write'))).toHaveLength(2)
+  expect(c.some((x) => x.startsWith('pm install-commit'))).toBe(true)
 })
 
 test('config de intervalo dos prints persiste', async ({ page }) => {
@@ -186,19 +216,6 @@ test('espelho so transmite depois do toque e para ao sair', async ({ page }) => 
   await expect.poll(() => mirrorReqs.length).toBeGreaterThan(0)
   await page.getByRole('button', { name: 'Parar' }).click()
   await expect(page.getByTestId('mirror-start')).toBeVisible()
-})
-
-test('admin liga o historico de luz em Config', async ({ page }) => {
-  const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
-  await nav.getByRole('button', { name: 'Config' }).click()
-  await configTab(page, 'Projetor')
-  const box = page.getByTestId('light-history')
-  await expect(box).toBeEnabled()
-  const before = await box.isChecked()
-  await box.click()
-  await expect.poll(async () => (await (await page.request.get('/api/settings')).json()).lightHistory).toBe(!before)
-  await box.click() // volta como estava
-  await expect.poll(async () => (await (await page.request.get('/api/settings')).json()).lightHistory).toBe(before)
 })
 
 test('admin ajusta o timer de luz e a protecao termica', async ({ page }) => {
@@ -400,3 +417,25 @@ test('compartilhar tela: abre a tela no projetor e o video chega por WebRTC', as
   await expect(tv.getByText('Compartilhamento encerrado')).toBeVisible()
   await page.evaluate(() => localStorage.removeItem('hy300.screenTab'))
 })
+
+/** Zip sem compressao: cada arquivo tem 1 KB de zeros (o agente recusa envio menor que isso). */
+function storedZip(names: string[]): Buffer {
+  const data = Buffer.alloc(1024), crc = crc32(data)
+  const local: Buffer[] = [], central: Buffer[] = []
+  let at = 0
+  for (const n of names) {
+    const name = Buffer.from(n)
+    const h = Buffer.alloc(30)
+    h.writeUInt32LE(0x04034b50, 0); h.writeUInt16LE(20, 4); h.writeUInt32LE(crc, 14)
+    h.writeUInt32LE(data.length, 18); h.writeUInt32LE(data.length, 22); h.writeUInt16LE(name.length, 26)
+    const c = Buffer.alloc(46)
+    c.writeUInt32LE(0x02014b50, 0); c.writeUInt16LE(20, 4); c.writeUInt16LE(20, 6); c.writeUInt32LE(crc, 16)
+    c.writeUInt32LE(data.length, 20); c.writeUInt32LE(data.length, 24); c.writeUInt16LE(name.length, 28); c.writeUInt32LE(at, 42)
+    local.push(h, name, data); central.push(c, name)
+    at += h.length + name.length + data.length
+  }
+  const dir = Buffer.concat(central), end = Buffer.alloc(22)
+  end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(names.length, 8); end.writeUInt16LE(names.length, 10)
+  end.writeUInt32LE(dir.length, 12); end.writeUInt32LE(at, 16)
+  return Buffer.concat([...local, dir, end])
+}

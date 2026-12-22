@@ -52,3 +52,35 @@ test('modo só-leitura avisa quem não é o root', async ({ page }) => {
   await ensureLogin(page)
   await page.request.delete('/api/users/visita')
 })
+
+test('modo convidado mostra só controle, apps e mídia para quem não é admin', async ({ page }) => {
+  await ensureLogin(page)
+  const user = { name: 'visita', password: 'segredo2' }
+  await page.request.post('/api/users', { data: { ...user, role: 'user', qr: false } })
+  await admin(page.request, 'server', { guest: true })
+  await page.goto('/')
+  const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
+  await expect(nav.getByRole('button', { name: 'Jogos' })).toBeVisible() // admin não muda
+  await expect(page.getByText('Modo convidado:')).toHaveCount(0)
+
+  await page.request.post('/api/auth/logout')
+  expect((await page.request.post('/api/auth/login', { data: user })).status()).toBe(204)
+  await page.goto('/')
+  await expect(page.getByText('Modo convidado:')).toBeVisible()
+  await expect(nav.getByRole('button', { name: 'Jogos' })).toHaveCount(0)
+  await expect(page.getByRole('group', { name: 'Atalhos' }).getByRole('button', { name: 'HDMI' })).toHaveCount(0)
+  await nav.getByRole('button', { name: 'Espelho' }).click()
+  await expect(page.getByRole('button', { name: 'Mensagem', exact: true })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Enviar mídia' }).click()
+  await expect(page.getByTestId('cast-file')).toBeAttached()
+  await expect(page.getByTestId('talk-hold')).toHaveCount(0)
+
+  // desligado no projetor: o painel volta ao normal quando a aba reaparece
+  await admin(page.request, 'server', { guest: false })
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await expect(page.getByText('Modo convidado:')).toHaveCount(0)
+  await expect(nav.getByRole('button', { name: 'Jogos' })).toBeVisible()
+  await page.request.post('/api/auth/logout')
+  await ensureLogin(page)
+  await page.request.delete('/api/users/visita')
+})

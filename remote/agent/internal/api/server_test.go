@@ -16,7 +16,6 @@ import (
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/input"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/schedule"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/settings"
-	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/stats"
 )
 
 func newTest(t *testing.T) (*Server, *device.Fake, *time.Time) {
@@ -33,7 +32,6 @@ func newTest(t *testing.T) (*Server, *device.Fake, *time.Time) {
 		Runner:  f,
 		Input:   &input.Injector{Runner: f},
 		Sched:   schedule.New("", nil),
-		Stats:   stats.New(""),
 		Web:     fstest.MapFS{"index.html": {Data: []byte("<html>painel</html>")}, "assets/app.js": {Data: []byte("js")}},
 		Now:     func() time.Time { return now },
 		Capture: func(context.Context) ([]byte, error) {
@@ -156,16 +154,16 @@ func TestStaticSPA(t *testing.T) {
 func TestConfigSoAdminAltera(t *testing.T) {
 	s, _, _ := newTest(t)
 	h := s.Handler()
-	if c := do(h, "PUT", "/api/settings", `{"lightHistory":true}`).Code; c != 200 || !s.Config.Get().LightHistory {
+	if c := do(h, "PUT", "/api/settings", `{"talk":{"users":true}}`).Code; c != 200 || !s.Config.Get().Talk.Users {
 		t.Fatalf("admin: %d", c)
 	}
 	s.Auth.AddUser("bia", "segredo2", auth.User, true)
 	tok, _ := s.Auth.Login("bia", "segredo2", "")
-	req := httptest.NewRequest("PUT", "/api/settings", strings.NewReader(`{"lightHistory":false}`))
+	req := httptest.NewRequest("PUT", "/api/settings", strings.NewReader(`{"talk":{"users":false}}`))
 	req.AddCookie(&http.Cookie{Name: cookieName, Value: tok})
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
-	if rec.Code != 403 || !s.Config.Get().LightHistory {
+	if rec.Code != 403 || !s.Config.Get().Talk.Users {
 		t.Fatalf("usuario comum alterou: %d", rec.Code)
 	}
 }

@@ -31,7 +31,7 @@ func TestAudioProfile(t *testing.T) {
 		t.Fatalf("nao enviou ao projetor: %s", hist)
 	}
 	// PUT /api/settings nao apaga o perfil
-	if rec := do(h, "PUT", "/api/settings", `{"lightHistory":true}`); rec.Code != 200 || s.Config.Get().Audio.Profile != "custom" {
+	if rec := do(h, "PUT", "/api/settings", `{"talk":{"users":true}}`); rec.Code != 200 || s.Config.Get().Audio.Profile != "custom" {
 		t.Fatalf("settings apagou o som: %d %+v", rec.Code, s.Config.Get().Audio)
 	}
 	s.Auth.AddUser("bia", "segredo2", auth.User, true)

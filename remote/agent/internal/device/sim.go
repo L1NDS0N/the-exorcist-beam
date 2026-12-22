@@ -19,6 +19,11 @@ func SimSys() fstest.MapFS {
 		"class/thermal/thermal_zone0/temp": {Data: []byte("82300")},
 		"class/thermal/thermal_zone1/type": {Data: []byte("gpu-thermal")},
 		"class/thermal/thermal_zone1/temp": {Data: []byte("83800")},
+		"devices/system/cpu/cpu0/cpufreq/scaling_cur_freq": {Data: []byte("1512000")},
+		"devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq": {Data: []byte("1512000")},
+		"devices/system/cpu/cpu1/cpufreq/scaling_cur_freq": {Data: []byte("1008000")},
+		"devices/system/cpu/cpu1/cpufreq/cpuinfo_max_freq": {Data: []byte("1512000")},
+		"devices/system/cpu/cpu2/online":                   {Data: []byte("0")},
 	}
 }
 
@@ -26,11 +31,13 @@ func SimProc() fstest.MapFS {
 	return fstest.MapFS{
 		"meminfo":     {Data: []byte("MemTotal: 1015808 kB\nMemAvailable: 543744 kB\nSwapTotal: 762368 kB\nSwapFree: 560640 kB\n")},
 		"uptime":      {Data: []byte("8040.55 30000.10\n")},
-		"stat":        {Data: []byte("cpu 1000 0 500 8000 100 0 0 0 0 0\n")},
+		"stat":        {Data: []byte("cpu 1000 0 500 8000 100 0 0 0 0 0\ncpu0 500 0 250 4000 50 0 0 0 0 0\ncpu1 500 0 250 4000 50 0 0 0 0 0\n")},
 		"7023/cmdline": {Data: []byte("io.github.aedev.flow\x00")},
 		"7023/status":  {Data: []byte("VmRSS:\t165888 kB\n")},
+		"7023/smaps_rollup": {Data: []byte("Pss: 98304 kB\n")},
 		"3341/cmdline": {Data: []byte("com.spocky.projengmenu\x00")},
 		"3341/status":  {Data: []byte("VmRSS:\t141312 kB\n")},
+		"3341/smaps_rollup": {Data: []byte("Pss: 112640 kB\n")},
 		"9012/cmdline": {Data: []byte("com.amazon.amazonvideo.livingroom\x00")},
 		"9012/status":  {Data: []byte("VmRSS:\t110000 kB\n")},
 	}
@@ -44,6 +51,9 @@ func SimFake() *Fake {
 		"dumpsys power": []byte("  mWakefulness=Awake\n"),
 		"pm list packages -3": []byte("package:org.fdroid.fdroid\npackage:io.github.aedev.flow\npackage:com.amazon.amazonvideo.livingroom\npackage:io.hy300.painel\n"),
 		"pm install":          []byte("Success\n"),
+		"pm install-create":   []byte("Success: created install session [77]\n"),
+		"getprop ro.product.cpu.abilist": []byte("armeabi-v7a,armeabi\n"),
+		"getprop ro.sf.lcd_density":      []byte("240\n"),
 		"pm list packages -d": []byte("package:com.android.toofifi\n"),
 		"pm list packages":    []byte("package:com.adups.fota\npackage:com.android.fungo\npackage:com.android.toofifi\npackage:com.xintu.systemadplayer\npackage:com.google.android.gms\npackage:com.google.android.gsf\npackage:io.github.aedev.flow\n"),
 	}}

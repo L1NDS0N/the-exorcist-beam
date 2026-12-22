@@ -6,6 +6,7 @@ import { DPad, MainKeys, AppsRow, MoreKeys, type Handlers } from './Remote'
 import { Touchpad } from './Touchpad'
 import { Sheet } from './Sheet'
 import { Icon } from './Icon'
+import { AsyncButton } from './AsyncButton'
 import { createTypingQueue, diffInput } from '../lib/typing'
 import type { RemoteKey } from '../lib/keymap'
 
@@ -75,18 +76,27 @@ const actionInfo: { id: Action; label: string; icon: 'pause' | 'bulbOff' | 'powe
   { id: 'poweroff', label: 'Desligar o aparelho', icon: 'power' },
 ]
 
-/** Programador: "daqui a X, fazer Y". */
+/** Programador: "daqui a X, fazer Y", ou "Agora" (minutos = 0): roda na hora. Desligar nunca roda na hora. */
 export function ScheduleSheet(p: { onClose: () => void }) {
   const [actions, setActions] = createSignal<Action[]>(['pause', 'sleep'])
   const [minutes, setMinutes] = createSignal(60)
   const [custom, setCustom] = createSignal('')
   const toggle = (a: Action) => setActions((s) => (s.includes(a) ? s.filter((x) => x !== a) : [...s, a]))
   const mins = () => (custom() ? Number(custom()) : minutes())
-  const valid = () => actions().length > 0 && mins() >= 1 && mins() <= 1440
+  const now = () => !custom() && minutes() === 0
+  const valid = () => actions().length > 0 && (now() ? !actions().includes('poweroff') : mins() >= 1 && mins() <= 1440)
   const at = () => new Date(Date.now() + clockSkew() + mins() * 60000)
 
   const submit = async () => {
-    if (!valid()) return notify('Escolha ao menos uma ação e um tempo entre 1 e 1440 min')
+    if (!valid()) return notify(now() ? 'Agora: escolha pausar e/ou apagar a luz (desligar só programado)' : 'Escolha ao menos uma ação e um tempo entre 1 e 1440 min')
+    if (now()) {
+      try {
+        for (const a of actions()) await api.key(a as RemoteKey)
+        notify('Feito')
+        p.onClose()
+      } catch { notify('Não deu para executar') }
+      return
+    }
     try {
       const job = await api.schedule(actions(), Math.round(mins() * 60))
       setState((s) => (s ? { ...s, schedule: job } : s))
@@ -124,6 +134,7 @@ export function ScheduleSheet(p: { onClose: () => void }) {
       </Show>
       <span class="hint">Quando</span>
       <div class="grid3">
+        <button class={now() ? 'on' : ''} data-testid="schedule-now" onClick={() => { setCustom(''); setMinutes(0) }}>Agora</button>
         <For each={[15, 30, 60, 90, 120, 180]}>
           {(m) => (
             <button class={!custom() && minutes() === m ? 'on' : ''} onClick={() => { setCustom(''); setMinutes(m) }}>
@@ -134,7 +145,10 @@ export function ScheduleSheet(p: { onClose: () => void }) {
       </div>
       <input type="number" min="1" max="1440" inputmode="numeric" placeholder="Outro tempo, em minutos" aria-label="Minutos personalizados"
         value={custom()} onInput={(e) => setCustom(e.currentTarget.value)} />
-      <button class="primary" onClick={submit}>Programar para {clock(at())}</button>
+      <Show when={now() && actions().includes('poweroff')}>
+        <p class="hint" style={{ margin: 0 }}>Desligar não roda na hora; escolha um tempo.</p>
+      </Show>
+      <AsyncButton class="primary" run={submit} disabled={!valid()}>{now() ? 'Executar agora' : `Programar para ${clock(at())}`}</AsyncButton>
     </Sheet>
   )
 }

@@ -24,52 +24,6 @@ type P = { room: RoomState; link: RoomLink }
 const view = (p: P) => p.room.view as View
 const who = (p: P, ids: string[]) => names(p.room.players.filter((x) => ids.includes(x.id)).map((x) => x.name))
 
-const SAVED = 'hy300.adedanha'
-const defaults = { categories: ['Nome', 'CEP', 'Animal', 'Comida', 'Objeto', 'Profissão'], rounds: 5, seconds: 90 }
-
-/** Categorias editáveis; as últimas usadas ficam lembradas neste aparelho. */
-function Options(p: { start: (o: unknown) => void }) {
-  let saved = defaults
-  try { saved = { ...defaults, ...JSON.parse(localStorage.getItem(SAVED) ?? '{}') } } catch { /* usa o padrão */ }
-  const [cats, setCats] = createSignal<string[]>(saved.categories)
-  let add!: HTMLInputElement, rounds!: HTMLSelectElement, seconds!: HTMLSelectElement
-  const push = () => {
-    const v = add.value.trim()
-    if (!v) return
-    if (cats().length >= 10) return notify('No máximo 10 categorias')
-    if (cats().some((c) => c.toLowerCase() === v.toLowerCase())) return notify('Essa categoria já está na lista')
-    setCats((l) => [...l, v])
-    add.value = ''
-  }
-  const go = () => {
-    push() // o que ficou digitado também entra
-    const o = { categories: cats(), rounds: Number(rounds.value), seconds: Number(seconds.value) }
-    if (!o.categories.length) return notify('Escolha ao menos uma categoria')
-    localStorage.setItem(SAVED, JSON.stringify(o))
-    p.start(o)
-  }
-  return (
-    <div class="g-options">
-      <span class="hint">Categorias (toque para tirar)</span>
-      <div class="g-chips">
-        <For each={cats()}>{(c) => <button aria-label={`Tirar ${c}`} onClick={() => setCats((l) => l.filter((x) => x !== c))}>{c} ×</button>}</For>
-      </div>
-      <form style={{ display: 'flex', gap: '8px' }} onSubmit={(e) => { e.preventDefault(); push() }}>
-        <input ref={add} placeholder="Nova categoria" aria-label="Nova categoria" maxlength={24} autocomplete="off" style={{ flex: 1, 'min-width': 0 }} />
-        <button type="submit" style={{ padding: '0 14px' }}>Incluir</button>
-      </form>
-      <div class="g-two">
-        <label class="field">Rodadas
-          <select ref={rounds} value={String(saved.rounds)}><For each={[1, 3, 5, 7, 10]}>{(n) => <option value={String(n)}>{n}</option>}</For></select>
-        </label>
-        <label class="field">Tempo por rodada
-          <select ref={seconds} value={String(saved.seconds)}><For each={[60, 90, 120, 180]}>{(n) => <option value={String(n)}>{n} s</option>}</For></select>
-        </label>
-      </div>
-      <button class="primary" onClick={go}>Começar</button>
-    </div>
-  )
-}
 
 function Phone(p: P) {
   const v = () => view(p)
@@ -191,4 +145,4 @@ function Tv(p: P) {
   )
 }
 
-export const adedanha: GameUI = { Phone, Tv, Options }
+export const adedanha: GameUI = { Phone, Tv }

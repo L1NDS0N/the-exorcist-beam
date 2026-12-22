@@ -3,14 +3,17 @@ package api
 import (
 	"context"
 	"errors"
+	"log"
 	"net"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/auth"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/tlsx"
 	"rsc.io/qr"
 )
 
@@ -39,8 +42,35 @@ func (l *limiter) blocked(ip string, now time.Time) bool {
 			keep = append(keep, t)
 		}
 	}
-	l.fails[ip] = keep
+	if len(keep) == 0 {
+		delete(l.fails, ip) // nao guarda para sempre cada IP que ja errou
+	} else {
+		l.fails[ip] = keep
+	}
 	return len(keep) >= 5
+}
+
+// attempt reserva a tentativa antes de conferir a senha (~0,3 s no RK3326). Contando so depois do
+// erro, dezenas de pedidos ao mesmo tempo passariam todos pelo limite. Senha certa: devolva com ok.
+func (l *limiter) attempt(ip string, now time.Time) bool {
+	if l.blocked(ip, now) {
+		return false
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if len(l.fails[ip]) >= 5 {
+		return false
+	}
+	l.fails[ip] = append(l.fails[ip], now)
+	return true
+}
+
+func (l *limiter) ok(ip string, now time.Time) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if i := slices.IndexFunc(l.fails[ip], now.Equal); i >= 0 {
+		l.fails[ip] = slices.Delete(l.fails[ip], i, i+1)
+	}
 }
 
 func (l *limiter) fail(ip string, now time.Time) {
@@ -97,7 +127,7 @@ func (s *Server) guard(next http.Handler) http.Handler {
 			d := s.Config.Get().DuckDNS
 			s.Cert.Kick(d.Domain, d.Token, false)
 		}
-		if (strings.HasPrefix(p, "/api/users") || strings.HasPrefix(p, "/api/admin/") || strings.HasPrefix(p, "/api/telemetry")) && u.Role != auth.Admin {
+		if adminRoute(r.Method, p) && u.Role != auth.Admin {
 			http.Error(w, "só administradores", http.StatusForbidden)
 			return
 		}
@@ -111,6 +141,16 @@ func (s *Server) guard(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxKey{}, u)))
 	})
+}
+
+// stillAllowed confere de novo, nas conexoes longas, se quem abriu ainda pode estar ali: sair da
+// conta, ser bloqueado ou desconectado no projetor corta tambem a tela, a fala e o espelho.
+func (s *Server) stillAllowed(r *http.Request) func() bool {
+	tok := s.token(r)
+	return func() bool {
+		u, ok := s.Auth.Check(tok)
+		return ok && !s.readOnlyBlocks(r, u) && !s.guestBlocks(r, u)
+	}
 }
 
 func (s *Server) authRoutes(m *http.ServeMux) {
@@ -131,6 +171,8 @@ func (s *Server) authRoutes(m *http.ServeMux) {
 	m.HandleFunc("PATCH /api/users/{name}", s.updateUser)
 	m.HandleFunc("DELETE /api/users/{name}", s.deleteUser)
 	m.HandleFunc("POST /api/me/password", s.changePassword)
+	m.HandleFunc("GET /api/me/devices", s.myDevices)
+	m.HandleFunc("DELETE /api/me/devices/{id}", s.revokeDevice)
 }
 
 // token le a sessao do cookie do modo atual (HTTPS ou nao).
@@ -156,7 +198,7 @@ func (s *Server) setCookie(w http.ResponseWriter, tok string, maxAge int) {
 
 func (s *Server) me(w http.ResponseWriter, r *http.Request) {
 	if u, ok := s.Auth.Check(s.token(r)); ok {
-		writeJSON(w, map[string]any{"user": u})
+		writeJSON(w, map[string]any{"user": u, "guest": s.guestLimited(u)})
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -169,16 +211,16 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	if !readJSON(w, r, &b) {
 		return
 	}
-	ip := clientIP(r)
-	if s.lim.blocked(ip, s.Now()) {
+	ip, now := clientIP(r), s.Now()
+	if !s.lim.attempt(ip, now) {
 		http.Error(w, "muitas tentativas; aguarde alguns minutos", http.StatusTooManyRequests)
 		return
 	}
 	if err := s.Auth.Authenticate(b.Name, b.Password); err != nil {
-		s.lim.fail(ip, s.Now())
 		http.Error(w, err.Error(), http.StatusUnauthorized)
 		return
 	}
+	s.lim.ok(ip, now)
 	if s.needsApproval() {
 		s.loginAsk(w, r, b.Name)
 		return
@@ -189,6 +231,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.setCookie(w, tok, int(auth.SessionTTL.Seconds()))
+	s.remember(w, r, b.Name)
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -216,7 +259,8 @@ func (s *Server) pairStart(w http.ResponseWriter, r *http.Request) {
 	if s.TLS {
 		scheme = "https://"
 	}
-	link := scheme + r.Host + "/#pair=" + p.Secret
+	host := s.qrHost(r.Host, tlsx.LocalIPs())
+	link := scheme + host + "/#pair=" + p.Secret
 	code, err := qr.Encode(link, qr.M)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -238,9 +282,8 @@ func (s *Server) pairStart(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
 	defer cancel()
 	_ = s.Input.Key(ctx, "wakeup")
-	_, err = s.Runner.Run(ctx, "am", "start", "-n", PairActivity,
-		"--es", "qr", rows.String(), "--es", "code", p.Code,
-		"--es", "host", r.Host, "--ei", "ttl", "120")
+	err = s.showPairQR(ctx, "--es", "qr", rows.String(), "--es", "code", p.Code,
+		"--es", "host", host, "--ei", "ttl", "120")
 	if err != nil {
 		http.Error(w, "não deu para mostrar o QR no projetor (o app The Exorcist Beam está instalado?)", http.StatusBadGateway)
 		return
@@ -248,13 +291,53 @@ func (s *Server) pairStart(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, map[string]any{"expiresAt": p.Expires})
 }
 
-// PairActivity e a tela do APK que desenha o QR.
-const PairActivity = "io.hy300.painel/.PairActivity"
+// PairService desenha o QR numa sobreposicao (sem trocar de activity: o firmware do HY300 mata o
+// app em primeiro plano quando outra activity assume a tela). PairActivity so para APKs antigos.
+const (
+	PairService  = "io.hy300.painel/.PairService"
+	PairActivity = "io.hy300.painel/.PairActivity"
+)
+
+// showPairQR abre o QR no overlay; se o APK ainda nao tem o PairService, cai para a PairActivity.
+func (s *Server) showPairQR(ctx context.Context, extras ...string) error {
+	out, err := s.Runner.Run(ctx, "am", append([]string{"start-foreground-service", "-n", PairService}, extras...)...)
+	if err == nil && !strings.Contains(string(out), "Error") {
+		return nil
+	}
+	_, err = s.Runner.Run(ctx, "am", append([]string{"start", "-n", PairActivity}, extras...)...)
+	return err
+}
+// qrHost e o endereco que vai no QR mostrado na tela. O Host vem de quem pediu, sem login: com um
+// inventado, o projetor mostraria um QR legitimo apontando para o site de outra pessoa, que ficaria
+// com o segredo de quem lesse. So valem os enderecos do proprio projetor; o resto vira o IP da rede.
+func (s *Server) qrHost(host string, ips []net.IP) string {
+	h, _, err := net.SplitHostPort(host)
+	if err != nil {
+		h = host
+	}
+	h = strings.ToLower(h)
+	ip := net.ParseIP(h)
+	if h == "localhost" || h == mdnsHost || ip != nil && (ip.IsLoopback() || slices.ContainsFunc(ips, ip.Equal)) {
+		return host
+	}
+	a, _ := s.access(ips)
+	if h == a.Host { // DuckDNS ligado
+		return host
+	}
+	if len(ips) == 0 {
+		return net.JoinHostPort(a.Host, a.Port)
+	}
+	return net.JoinHostPort(ips[0].String(), a.Port)
+}
+
+// mdnsHost e o nome anunciado na rede local (ver mdns.Info em main.go).
+const mdnsHost = "hy300.local"
 
 func (s *Server) hidePairing() {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	_, _ = s.Runner.Run(ctx, "am", "start", "-n", PairActivity, "--ez", "close", "true")
+	// so o servico: "am start" na activity para fechar abriria uma tela por cima do app da frente
+	_, _ = s.Runner.Run(ctx, "am", "start-foreground-service", "-n", PairService, "--ez", "close", "true")
 }
 
 type pairBody struct {
@@ -271,7 +354,7 @@ func (s *Server) pairUsers(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "muitas tentativas; aguarde alguns minutos", http.StatusTooManyRequests)
 		return
 	}
-	us, setup, err := s.Auth.PairUsers(b.Secret, b.Code)
+	us, setup, dev, err := s.Auth.PairUsers(b.Secret, b.Code, s.deviceToken(r))
 	if err != nil {
 		s.lim.fail(ip, s.Now())
 		http.Error(w, err.Error(), http.StatusUnauthorized)
@@ -280,7 +363,7 @@ func (s *Server) pairUsers(w http.ResponseWriter, r *http.Request) {
 	if us == nil {
 		us = []auth.UserInfo{}
 	}
-	writeJSON(w, map[string]any{"users": us, "setup": setup})
+	writeJSON(w, map[string]any{"users": us, "setup": setup, "device": dev})
 }
 
 func (s *Server) pairClaim(w http.ResponseWriter, r *http.Request) {
@@ -293,10 +376,10 @@ func (s *Server) pairClaim(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "muitas tentativas; aguarde alguns minutos", http.StatusTooManyRequests)
 		return
 	}
-	tok, err := s.Auth.ClaimPairing(b.Secret, b.Code, b.Name, b.Password, r.UserAgent())
+	tok, err := s.Auth.ClaimPairing(b.Secret, b.Code, b.Name, b.Password, s.deviceToken(r), r.UserAgent())
 	if err != nil {
 		code := http.StatusBadRequest
-		if errors.Is(err, auth.ErrPairing) {
+		if errors.Is(err, auth.ErrPairing) || errors.Is(err, auth.ErrBadLogin) {
 			s.lim.fail(ip, s.Now())
 			code = http.StatusUnauthorized
 		}
@@ -305,6 +388,9 @@ func (s *Server) pairClaim(w http.ResponseWriter, r *http.Request) {
 	}
 	s.hidePairing()
 	s.setCookie(w, tok, int(auth.SessionTTL.Seconds()))
+	u, _ := s.Auth.Check(tok)
+	log.Printf("auth: login por QR conta=%q papel=%s ip=%s aparelho=%q", u.Name, u.Role, ip, r.UserAgent())
+	s.remember(w, r, u.Name)
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -353,15 +439,61 @@ func (s *Server) changePassword(w http.ResponseWriter, r *http.Request) {
 	if !readJSON(w, r, &b) {
 		return
 	}
-	u := userFrom(r)
+	u, ip, now := userFrom(r), clientIP(r), s.Now()
+	if !s.lim.attempt(ip, now) {
+		http.Error(w, "muitas tentativas; aguarde alguns minutos", http.StatusTooManyRequests)
+		return
+	}
 	if !s.Auth.Verify(u.Name, b.Current) {
 		http.Error(w, "senha atual incorreta", http.StatusUnauthorized)
 		return
 	}
+	s.lim.ok(ip, now)
 	if err := s.Auth.SetPassword(u.Name, b.Password, s.token(r)); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 	s.appr.drop(u.Name)
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// deviceCookie: "lembrar este aparelho". O QR lido aqui volta direto para a mesma conta.
+const deviceCookie = "hy300_d"
+
+func (s *Server) deviceName() string {
+	if s.TLS {
+		return deviceCookie
+	}
+	return deviceCookie + "p" // mesmo motivo do plainCookie
+}
+
+func (s *Server) deviceToken(r *http.Request) string {
+	if c, _ := r.Cookie(s.deviceName()); c != nil {
+		return c.Value
+	}
+	return ""
+}
+
+// remember grava o aparelho para a conta que acabou de entrar (troca o anterior).
+func (s *Server) remember(w http.ResponseWriter, r *http.Request, name string) {
+	if old, ok := s.Auth.DeviceUser(s.deviceToken(r)); ok && old == name {
+		return
+	}
+	tok, err := s.Auth.RememberDevice(name, r.UserAgent())
+	if err != nil {
+		return
+	}
+	http.SetCookie(w, &http.Cookie{Name: s.deviceName(), Value: tok, Path: "/api/auth/", MaxAge: int(auth.DeviceTTL.Seconds()), HttpOnly: true, Secure: s.TLS, SameSite: http.SameSiteStrictMode})
+}
+
+func (s *Server) myDevices(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, s.Auth.Devices(userFrom(r).Name))
+}
+
+func (s *Server) revokeDevice(w http.ResponseWriter, r *http.Request) {
+	if err := s.Auth.RevokeDevice(userFrom(r).Name, r.PathValue("id")); err != nil {
+		http.Error(w, err.Error(), http.StatusNotFound)
+		return
+	}
 	w.WriteHeader(http.StatusNoContent)
 }

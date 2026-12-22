@@ -66,7 +66,6 @@ test('histórico: importar, ler os gráficos, aproximar, exportar e apagar', asy
   await page.getByRole('group', { name: 'Período' }).getByRole('button', { name: '7 dias' }).click()
   await expect(page.getByTestId('app-usage')).toContainText('Flow')
   await expect(page.getByTestId('app-usage')).toContainText('4h59')
-  await expect(page.getByTestId('light-heat')).toContainText('Total 5h29')
   await expect(page.getByTestId('findings')).toContainText('Depois de 1 h de vídeo, a temperatura sobe 23 °C')
   await expect(page.getByTestId('findings')).toContainText('Quando Flow abre, a RAM livre cai 120 MB')
 

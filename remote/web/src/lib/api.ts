@@ -4,7 +4,6 @@ import type { ToolDef, ToolResult } from './assistant'
 import type { Sample } from './telemetry'
 
 export type Zone = { name: string; celsius: number }
-export type Day = { date: string; onSec: number; lightSec: number }
 export type Job = { at: string; actions: Action[] }
 export type Action = 'pause' | 'sleep' | 'poweroff'
 export type NowPlaying = { package: string; app: string; title: string; playing: boolean }
@@ -12,15 +11,13 @@ export type State = {
   thermal: Zone[]
   mem: { totalMB: number; availableMB: number; swapTotalMB: number; swapUsedMB: number }
   cpu: number
+  cores?: Core[]
   uptimeSec: number
-  awake: boolean
   schedule: Job | null
-  today: Day
   nowPlaying: NowPlaying
   serverTime: string
 }
 export type Settings = {
-  lightHistory: boolean
   idle: { enabled: boolean; minutes: number; warnSeconds: number; keepIfPlaying: boolean; keepIfPanel: boolean }
   duckdns: { domain: string; token?: string; hasToken: boolean }
   /** So leitura: muda no app do projetor. */
@@ -30,7 +27,10 @@ export type Settings = {
   /** Falar no projetor (#12): admins sempre; users libera os demais. */
   talk?: { users: boolean }
 }
-export type Proc = { pid: number; name: string; rssMB: number; protected?: string }
+/** Nucleo do processador; mhz 0 = o kernel nao informa. */
+export type Core = { id: number; online: boolean; pct: number; mhz: number; maxMhz: number }
+/** rssMB conta o que ele divide com outros apps; pssMB so a parte dele (ausente = nao medido). */
+export type Proc = { pid: number; name: string; rssMB: number; pssMB?: number; protected?: string }
 
 /** Logs do aparelho: quanto cada grupo ocupa no /data. */
 export type DevLogs = { groups: { id: string; label: string; bytes: number }[]; total: number; dataFree: number; dataTotal: number }
@@ -111,7 +111,6 @@ export const api = {
   saveSettings: (v: Settings) => req<Settings>('PUT', '/api/settings', v),
   procs: () => req<Proc[]>('GET', '/api/procs'),
   killProc: (pid: number) => req<void>('POST', `/api/admin/procs/${pid}/kill`),
-  stats: (days = 7) => req<Day[]>('GET', `/api/stats?days=${days}`),
   telemetry: (client: string, since: number) => req<{ samples: Sample[]; cursor: number }>('GET', `/api/telemetry?client=${client}&since=${since}`),
   telemetryAck: (client: string, cursor: number) => req<void>('POST', '/api/telemetry/ack', { client, cursor }),
   devLogs: () => req<DevLogs>('GET', '/api/logs'),
