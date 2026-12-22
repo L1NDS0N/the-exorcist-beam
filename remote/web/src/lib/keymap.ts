@@ -1,6 +1,6 @@
 export type RemoteKey =
   | 'up' | 'down' | 'left' | 'right' | 'ok' | 'back' | 'home' | 'menu'
-  | 'playpause' | 'volup' | 'voldown' | 'mute' | 'sleep' | 'wakeup' | 'enter' | 'del'
+  | 'playpause' | 'volup' | 'voldown' | 'mute' | 'sleep' | 'wakeup' | 'enter' | 'del' | 'tab'
 
 export type Shortcut = { kind: 'key'; key: RemoteKey } | { kind: 'ui'; action: 'type' | 'help' | 'voice' | 'talk' }
 
