@@ -41,6 +41,7 @@ export const gameUIs: Record<string, GameUI> = {
   duplas: game(() => import('./Duplas').then((m) => m.duplas)),
   detetive: game(() => import('./Detetive').then((m) => m.detetive)),
   fuga: game(() => import('./Fuga').then((m) => m.fuga)),
+  pistas: game(() => import('./Pistas').then((m) => m.pistas)),
   forca: game(() => import('./Forca').then((m) => m.forca)),
   bingo: game(() => import('./Bingo').then((m) => m.bingo)),
   mimica: game(() => import('./Mimica').then((m) => m.mimica)),
@@ -49,4 +50,6 @@ export const gameUIs: Record<string, GameUI> = {
   costas: game(() => import('./Costas').then((m) => m.costas)),
   stopimg: game(() => import('./StopImg').then((m) => m.stopimg)),
   domino: game(() => import('./Domino').then((m) => m.domino)),
+  mentira: game(() => import('./Mentira').then((m) => m.mentira)),
+  quemfamilia: game(() => import('./QuemFamilia').then((m) => m.quemfamilia)),
 }
