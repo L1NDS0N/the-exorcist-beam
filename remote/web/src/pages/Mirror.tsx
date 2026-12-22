@@ -4,6 +4,7 @@ import { notify, press, setShotUrl, shotUrl } from '../lib/store'
 import { api } from '../lib/api'
 import { NowPlaying } from '../components/NowPlaying'
 import { Icon } from '../components/Icon'
+import { createMouseSender, mirrorKey } from '../lib/mouse'
 
 type Q = 'baixa' | 'media' | 'alta'
 const supported = typeof window !== 'undefined' && 'VideoDecoder' in window
@@ -114,6 +115,34 @@ export function Mirror() {
   const [touch, setTouchRaw] = createSignal(localStorage.getItem('hy300.mirrorTouch') !== '0')
   const setTouch = (v: boolean) => { localStorage.setItem('hy300.mirrorTouch', v ? '1' : '0'); setTouchRaw(v); notify(v ? 'Toque na tela ligado' : 'Toque na tela desligado: só assistir') }
 
+  // Modo mouse: seta do Android, movimento relativo (pointer lock). Modo toque: toque = tap.
+  const [ptr, setPtrRaw] = createSignal<'touch' | 'mouse'>(localStorage.getItem('hy300.mirrorPtr') === 'mouse' ? 'mouse' : 'touch')
+  const setPtr = (v: 'touch' | 'mouse') => { localStorage.setItem('hy300.mirrorPtr', v); setPtrRaw(v); if (v === 'touch' && document.pointerLockElement) document.exitPointerLock() }
+  const [locked, setLocked] = createSignal(false)
+  const [focused, setFocused] = createSignal(false)
+  const mouse = createMouseSender()
+  const onLock = () => setLocked(document.pointerLockElement === canvas)
+  document.addEventListener('pointerlockchange', onLock)
+  onCleanup(() => { document.removeEventListener('pointerlockchange', onLock); if (document.pointerLockElement) document.exitPointerLock() })
+  const scale = () => (canvas.width || 1024) / (canvas.getBoundingClientRect().width || 1)
+  const mDown = (e: PointerEvent) => {
+    e.preventDefault()
+    canvas.parentElement?.focus()
+    if (!locked()) { canvas.requestPointerLock?.(); return } // primeiro clique so captura o mouse
+    mouse.click(e.button === 2 ? 'right' : e.button === 1 ? 'middle' : 'left')
+  }
+  const mMove = (e: PointerEvent) => { if (locked()) mouse.move(e.movementX * scale(), e.movementY * scale()) }
+  const mWheel = (e: WheelEvent) => { if (ptr() !== 'mouse' || !touch()) return; e.preventDefault(); mouse.scroll(e.deltaY > 0 ? -1 : 1) }
+
+  // Teclado: com o espelho focado, cada tecla vai na hora (em ordem)
+  let typing = Promise.resolve()
+  const onKey = (e: KeyboardEvent) => {
+    const a = mirrorKey(e)
+    if (!a) return
+    e.preventDefault(); e.stopPropagation()
+    typing = typing.then(() => ('key' in a ? api.key(a.key) : api.text(a.text))).catch(() => notify('Não deu para digitar no projetor'))
+  }
+
   // toque = tap; arrastar = swipe (coordenadas relativas ao video)
   let sx = 0, sy = 0, st = 0
   const rel = (e: PointerEvent) => {
@@ -122,9 +151,10 @@ export function Mirror() {
   }
   const down = (e: PointerEvent) => {
     if (!touch()) return
+    if (ptr() === 'mouse') return mDown(e)
     const p = rel(e); sx = p.x; sy = p.y; st = performance.now() }
   const up = async (e: PointerEvent) => {
-    if (!touch() || !st) return
+    if (!touch() || ptr() === 'mouse' || !st) return
     const p = rel(e)
     const moved = Math.hypot(p.x - sx, p.y - sy) > 0.02
     const body = moved
@@ -157,10 +187,14 @@ export function Mirror() {
           <p class="hint" style={{ margin: 0 }}>Nada é transmitido até você tocar. Ao sair desta aba, a transmissão para.</p>
         </>
       }>
-      <section class="mirror glass">
-        <canvas ref={canvas} width="1024" height="600" data-testid="mirror-canvas" class={touch() ? undefined : 'no-touch'} aria-label="Tela do projetor ao vivo; toque para clicar, arraste para deslizar"
+      <section class="mirror glass" tabindex="0" data-testid="mirror-view" aria-label="Espelho: digite para enviar ao projetor"
+        onKeyDown={onKey} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}>
+        <canvas ref={canvas} style={ptr() === 'mouse' && touch() ? { cursor: 'none' } : undefined} onPointerMove={(e) => ptr() === 'mouse' && touch() && mMove(e)} onWheel={mWheel} onContextMenu={(e) => e.preventDefault()} width="1024" height="600" data-testid="mirror-canvas" class={touch() ? undefined : 'no-touch'} aria-label="Tela do projetor ao vivo; toque para clicar, arraste para deslizar"
           onPointerDown={down} onPointerUp={up} />
         <Show when={status()}><span class="pill mirror-status">{status()}</span></Show>
+        <Show when={focused() || locked()}>
+          <span class="pill mirror-hint" data-testid="mirror-hint">⌨ Digite para enviar ao projetor{locked() ? ' · Esc solta o mouse' : ''}</span>
+        </Show>
       </section>
       <div class="mirror-bar">
         <div class="seg" style={{ 'grid-template-columns': 'repeat(3, 1fr)', flex: 1 }} role="group" aria-label="Qualidade">
@@ -172,6 +206,10 @@ export function Mirror() {
           {[15, 30, 60].map((n) => (
             <button aria-pressed={String(maxFps() === n) as 'true' | 'false'} onClick={() => pickFps(n)} data-tip={`Desenhar no máximo ${n} quadros por segundo`}>{n}</button>
           ))}
+        </div>
+        <div class="seg" style={{ 'grid-template-columns': 'repeat(2, 1fr)', flex: '0 0 130px' }} role="group" aria-label="Modo do ponteiro">
+          <button data-testid="mirror-mode-touch" data-tip="Clique vira toque na tela" aria-pressed={String(ptr() === 'touch') as 'true' | 'false'} onClick={() => setPtr('touch')}>Toque</button>
+          <button data-testid="mirror-mode-mouse" data-tip="Modo mouse: seta do Android; direito = voltar, roda = rolar" aria-pressed={String(ptr() === 'mouse') as 'true' | 'false'} onClick={() => setPtr('mouse')}>Mouse</button>
         </div>
         <button class="touch-toggle" aria-pressed={String(touch()) as 'true' | 'false'} data-testid="mirror-touch" data-tip="Toque e mouse na tela espelhada" aria-label="Toque e mouse na tela espelhada" onClick={() => setTouch(!touch())}><Icon name="finger" /></button>
         <button onClick={stop} style={{ padding: '8px 14px' }}>Parar</button>

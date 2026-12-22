@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/input"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/mirror"
 )
 
@@ -65,6 +66,33 @@ func (s *Server) tap(w http.ResponseWriter, r *http.Request) {
 		args = []string{"swipe", px(b.X, s.ScreenW), px(b.Y, s.ScreenH), px(b.X2, s.ScreenW), px(b.Y2, s.ScreenH), strconv.Itoa(ms)}
 	}
 	if _, err := s.Runner.Run(r.Context(), "input", args...); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// mouse: movimento relativo, roda e clique. Clique direito = voltar.
+func (s *Server) mouse(w http.ResponseWriter, r *http.Request) {
+	var b struct {
+		DX, DY float64
+		Wheel  int
+		Click  string
+	}
+	if !readJSON(w, r, &b) {
+		return
+	}
+	var err error
+	switch {
+	case b.Click == "right":
+		err = s.Input.Key(r.Context(), "back")
+	case s.Mouse == nil:
+		http.Error(w, "modo mouse indisponivel", http.StatusNotImplemented)
+		return
+	default:
+		err = s.Mouse.Send(r.Context(), input.MouseCmd{DX: b.DX, DY: b.DY, Wheel: b.Wheel, Click: b.Click})
+	}
+	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}

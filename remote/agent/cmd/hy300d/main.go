@@ -87,6 +87,7 @@ func main() {
 		srv.Sys, srv.Proc, srv.Debug = device.SimSys(), device.SimProc(), f.History
 		srv.Capture = func(context.Context) ([]byte, error) { return device.SimScreencap(time.Now()), nil }
 		srv.Input = &input.Injector{Runner: f}
+		srv.Mouse = &input.Mouse{Runner: f, W: srv.ScreenW, H: srv.ScreenH}
 		srv.Mirror = mirror.New(simStream)
 		srv.Logcat = simLogcat
 	} else {
@@ -101,6 +102,8 @@ func main() {
 			log.Printf("uinput indisponivel (%v); usando `input keyevent`", err)
 		}
 		srv.Input = inj
+		// mouse virtual: abre so quando usado e fecha sozinho quando ocioso
+		srv.Mouse = &input.Mouse{Open: input.OpenMouse, Runner: runner, W: srv.ScreenW, H: srv.ScreenH}
 		srv.Mirror = mirror.New(streamOf("screenrecord")) // encoder H.264 por hardware
 		srv.Logcat = streamOf("logcat")
 		devlogs.AppendStdout(devlogs.AgentLog)

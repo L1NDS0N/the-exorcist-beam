@@ -46,6 +46,7 @@ type Server struct {
 	Proc    fs.FS // /proc
 	Runner  device.Runner
 	Input   *input.Injector
+	Mouse   *input.Mouse
 	Auth    *auth.Store
 	Mirror  *mirror.Hub
 	Config  *settings.Store
@@ -153,6 +154,7 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("POST /api/input/key", s.key)
 	m.HandleFunc("POST /api/input/text", s.text)
 	m.HandleFunc("POST /api/input/tap", s.tap)
+	m.HandleFunc("POST /api/input/mouse", s.mouse)
 	m.HandleFunc("POST /api/voice", s.voice)
 	if s.Apps != nil {
 		m.HandleFunc("GET /api/apps", s.listApps)

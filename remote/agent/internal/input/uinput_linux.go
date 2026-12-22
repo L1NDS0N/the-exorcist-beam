@@ -4,19 +4,17 @@ package input
 
 import (
 	"encoding/binary"
+	"io"
 	"os"
 	"sync"
 	"syscall"
 	"time"
-	"unsafe"
 )
 
 const (
 	uiSetEvBit  = 0x40045564 // _IOW('U', 100, int)
 	uiSetKeyBit = 0x40045565 // _IOW('U', 101, int)
 	uiDevCreate = 0x5501     // _IO('U', 1)
-	evSyn       = 0x00
-	evKey       = 0x01
 )
 
 // Uinput e um teclado virtual criado no kernel. Teclas chegam ao Android em
@@ -75,17 +73,6 @@ func ioctl(f *os.File, req, arg uintptr) error {
 	return nil
 }
 
-// event monta um struct input_event. O timeval tem o tamanho de long
-// (4 bytes em ARMv7 32-bit, 8 em 64-bit); o kernel preenche o horario.
-func event(typ, code uint16, value int32) []byte {
-	tv := int(unsafe.Sizeof(uintptr(0))) * 2
-	b := make([]byte, tv+8)
-	binary.LittleEndian.PutUint16(b[tv:], typ)
-	binary.LittleEndian.PutUint16(b[tv+2:], code)
-	binary.LittleEndian.PutUint32(b[tv+4:], uint32(value))
-	return b
-}
-
 // userDev monta struct uinput_user_dev (1116 bytes). Vendor/product
 // genericos fazem o Android usar o Generic.kl.
 func userDev(name string) []byte {
@@ -96,4 +83,34 @@ func userDev(name string) []byte {
 	binary.LittleEndian.PutUint16(b[84:], 0x3300) // product
 	binary.LittleEndian.PutUint16(b[86:], 1)      // version
 	return b
+}
+
+const uiSetRelBit = 0x40045566 // _IOW('U', 102, int)
+
+// OpenMouse cria o mouse virtual "hy300d-mouse" (REL X/Y/roda + botoes).
+// O Android mostra a seta propria enquanto ele existe; Close o remove.
+func OpenMouse() (io.WriteCloser, error) {
+	f, err := os.OpenFile("/dev/uinput", os.O_WRONLY|syscall.O_NONBLOCK, 0)
+	if err != nil {
+		return nil, err
+	}
+	steps := [][2]uintptr{{uiSetEvBit, evKey}, {uiSetEvBit, evRel},
+		{uiSetKeyBit, btnLeft}, {uiSetKeyBit, btnRight}, {uiSetKeyBit, btnMiddle},
+		{uiSetRelBit, relX}, {uiSetRelBit, relY}, {uiSetRelBit, relWheel}}
+	for _, s := range steps {
+		if err := ioctl(f, s[0], s[1]); err != nil {
+			f.Close()
+			return nil, err
+		}
+	}
+	if _, err := f.Write(userDev("hy300d-mouse")); err != nil {
+		f.Close()
+		return nil, err
+	}
+	if err := ioctl(f, uiDevCreate, 0); err != nil {
+		f.Close()
+		return nil, err
+	}
+	time.Sleep(200 * time.Millisecond)
+	return f, nil // fechar o fd destroi o dispositivo
 }

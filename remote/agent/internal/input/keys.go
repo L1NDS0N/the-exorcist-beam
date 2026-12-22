@@ -30,6 +30,7 @@ var Keys = map[string]Key{
 	"wakeup":    {143, 224},
 	"enter":     {28, 66},
 	"del":       {14, 67},
+	"tab":       {15, 61},
 }
 
 // Names devolve os nomes de tecla ordenados (util para docs/erros).

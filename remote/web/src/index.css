@@ -153,6 +153,8 @@ h1, h2, h3 { font-weight: 500; margin: 0; }
 .mirror { position: relative; padding: 0; overflow: hidden; }
 .mirror canvas { display: block; width: 100%; aspect-ratio: 1024 / 600; background: #000; touch-action: none; cursor: pointer; }
 .mirror-status { position: absolute; left: 10px; top: 10px; background: rgba(0, 0, 0, .65); }
+.mirror-hint { position: absolute; right: 10px; bottom: 10px; background: rgba(0, 0, 0, .65); font-size: 12px; pointer-events: none; }
+.mirror:focus-visible { outline: 2px solid var(--accent, #7c5cff); outline-offset: 2px; }
 .mirror-bar { display: flex; gap: 10px; align-items: center; }
 
 .stats-toggle { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 9px; font-size: 13px; color: var(--muted); background: var(--surface); border: .5px solid var(--line); }
