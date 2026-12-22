@@ -21,7 +21,7 @@ test('mostra estado e tocando agora', async ({ page }) => {
   await expect(page.getByTestId('tile-temp')).toHaveCount(0) // recolhido por padrao
   await page.getByTestId('stats-toggle').locator('visible=true').first().click()
   await expect(page.getByTestId('tile-temp').locator('visible=true').first()).toContainText('84°')
-  await expect(page.getByRole('img', { name: /Tela do projetor/ })).toBeVisible()
+  await expect(page.getByTestId('preview-thumb').locator('img')).toBeVisible()
 })
 
 test('botao OK envia tecla ao projetor', async ({ page }) => {
@@ -74,6 +74,9 @@ test('config de intervalo dos prints persiste', async ({ page }) => {
 test.describe('celular', () => {
   test.skip(({ isMobile }) => !isMobile)
   test('gaveta com touchpad: toque = OK', async ({ page }) => {
+    // na Inicio o controle ja esta na tela: o botao flutuante so existe nas outras
+    await expect(page.getByRole('button', { name: 'Abrir controle' })).toHaveCount(0)
+    await page.getByRole('navigation', { name: 'Seções' }).locator('visible=true').getByRole('button', { name: 'Monitor' }).click()
     await page.getByRole('button', { name: 'Abrir controle' }).click()
     await page.getByRole('group', { name: 'Modo do controle' }).getByRole('button', { name: 'Touchpad' }).click()
     await page.getByTestId('touchpad').click()
@@ -91,6 +94,60 @@ test.describe('pc', () => {
     await page.keyboard.press('Escape')
     await expect(page.getByRole('dialog')).toBeHidden()
   })
+})
+
+test('inicio: controle no centro, miniatura pequena e apps sem rolar para o lado', async ({ page }) => {
+  await expect(page.getByRole('complementary', { name: 'Controle' })).toHaveCount(0)
+  await expect(page.getByTestId('app').first()).toBeVisible()
+  const view = page.viewportSize()!
+  const main = (await page.getByRole('main').boundingBox())!
+  const pad = (await page.getByRole('group', { name: 'Direcional' }).boundingBox())!
+  const thumb = (await page.getByTestId('preview-thumb').boundingBox())!
+  expect(Math.abs(pad.x + pad.width / 2 - (main.x + main.width / 2))).toBeLessThan(12)
+  expect(pad.y + pad.height).toBeLessThan(view.height) // aparece inteiro sem rolar
+  expect(thumb.width).toBeLessThan(view.width / 2)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(view.width)
+  for (const app of await page.getByTestId('app').all()) {
+    const b = (await app.boundingBox())!
+    expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(64)
+    expect(b.x + b.width).toBeLessThanOrEqual(view.width)
+  }
+})
+
+test('miniatura da previa leva ao Espelho ao vivo, na Inicio e no controle lateral', async ({ page, isMobile }) => {
+  const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
+  await page.getByTestId('preview-thumb').click()
+  await expect(page.getByTestId('mirror-start')).toBeVisible()
+  await expect(page.getByTestId('preview-thumb')).toHaveCount(0) // a tela grande ja esta aberta
+  if (isMobile) return
+  await page.getByRole('button', { name: 'Enviar mídia' }).click()
+  const side = page.getByRole('complementary', { name: 'Controle' })
+  await side.getByTestId('preview-thumb').click()
+  await expect(page.getByTestId('mirror-start')).toBeVisible()
+  await nav.getByRole('button', { name: 'Monitor' }).click()
+  await expect(side.getByTestId('preview-thumb')).toBeVisible()
+})
+
+test('celular nao pede print fora da Inicio e trocar de tela reaproveita o ultimo', async ({ page, isMobile }) => {
+  await expect(page.getByTestId('preview-thumb').locator('img')).toBeVisible()
+  const shots: string[] = []
+  page.on('request', (r) => { if (r.url().includes('/api/preview')) shots.push(r.url()) })
+  const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
+  await nav.getByRole('button', { name: 'Monitor' }).click()
+  await expect(page.getByTestId('preview-thumb')).toHaveCount(isMobile ? 0 : 1)
+  await nav.getByRole('button', { name: 'Início' }).click()
+  await expect(page.getByTestId('preview-thumb').locator('img')).toBeVisible()
+  await page.waitForTimeout(300)
+  expect(shots).toHaveLength(0)
+})
+
+test('intervalo dos prints muda na propria Inicio', async ({ page }) => {
+  const every = page.getByLabel('Intervalo dos prints')
+  await expect(every).toHaveValue('60')
+  await every.selectOption('0')
+  await page.reload()
+  await expect(every).toHaveValue('0')
+  await every.selectOption('60')
 })
 
 test('estatisticas abertas valem para as outras telas e persistem', async ({ page }) => {
