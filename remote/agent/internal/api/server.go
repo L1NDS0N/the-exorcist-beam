@@ -29,6 +29,7 @@ import (
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/schedule"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/settings"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/stats"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/telemetry"
 )
 
 // Server reune as dependencias. Todas sao injetaveis para testes.
@@ -66,6 +67,7 @@ type Server struct {
 	ScreenW, ScreenH int
 	Sched            *schedule.Scheduler
 	Stats            *stats.Tracker
+	Telemetry        *telemetry.Buffer // lote de telemetria; nil = desligada
 	Web              fs.FS // painel compilado
 	Now              func() time.Time
 	Capture          func(ctx context.Context) ([]byte, error) // saida crua do screencap
@@ -106,6 +108,10 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("GET /api/state", s.state)
 	m.HandleFunc("GET /api/procs", s.procs)
 	m.HandleFunc("GET /api/stats", s.stats)
+	if s.Telemetry != nil {
+		m.HandleFunc("GET /api/telemetry", s.telemetryBatch)
+		m.HandleFunc("POST /api/telemetry/ack", s.telemetryAck)
+	}
 	m.HandleFunc("GET /api/preview", s.preview)
 	m.HandleFunc("POST /api/input/key", s.key)
 	m.HandleFunc("POST /api/input/text", s.text)

@@ -35,6 +35,7 @@ import (
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/schedule"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/settings"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/stats"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/telemetry"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/tlsx"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/webpush"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/webui"
@@ -113,6 +114,7 @@ func main() {
 		log.Print("primeiro acesso: abra o painel e toque em Entrar com QR para criar o administrador")
 	}
 	srv.Stats = stats.New(file("stats.json"))
+	srv.Telemetry = telemetry.New(file("telemetry.json"))
 	srv.Sched = schedule.New(file("schedule.json"), func(a string) error {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
@@ -130,6 +132,7 @@ func main() {
 	})
 
 	go background(srv, runner)
+	go record(srv, runner)
 	srv.HTTP = &http.Client{Timeout: 20 * time.Second}
 	if *fake {
 		srv.Google = fakeGoogle{}
@@ -305,6 +308,48 @@ func background(srv *api.Server, runner device.Runner) {
 			if err := srv.Stats.Save(); err != nil {
 				log.Printf("stats: %v", err)
 			}
+		}
+	}
+}
+
+// record grava a telemetria (issue #14). Desligada em Config: nenhuma leitura do aparelho, so
+// acorda de hora em hora para vencer um lote que ninguem buscou.
+func record(srv *api.Server, runner device.Runner) {
+	col := &telemetry.Collector{Sys: srv.Sys, Proc: srv.Proc, Run: runner.Run}
+	col.Prime()
+	changed := make(chan struct{}, 1)
+	srv.Config.OnChange(func(settings.Values) {
+		select {
+		case changed <- struct{}{}:
+		default:
+		}
+	})
+	var last, mirrored time.Time
+	for {
+		cfg, now, wait := srv.Config.Get().Telemetry, time.Now(), time.Hour
+		if cfg.Enabled {
+			every := time.Duration(cfg.Seconds) * time.Second
+			if now.Sub(last) >= every {
+				last = now
+				ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+				if s, ok := col.Collect(ctx, now); ok {
+					srv.Telemetry.Add(s)
+				}
+				cancel()
+			}
+			wait = time.Until(last.Add(every))
+		} else {
+			srv.Telemetry.Expire(now)
+		}
+		if !cfg.Disk || !cfg.Enabled || now.Sub(mirrored) >= 5*time.Minute {
+			mirrored = now
+			if err := srv.Telemetry.Sync(cfg.Disk); err != nil {
+				log.Printf("telemetria: %v", err)
+			}
+		}
+		select {
+		case <-changed:
+		case <-time.After(wait):
 		}
 	}
 }
