@@ -66,6 +66,7 @@ test('privado: só os dois leem', async ({ page, browser, contextOptions }) => {
   await page.request.post('/api/users', { data: { name: 'caio', password: 'segredo3', role: 'user', qr: true } })
   const bia = await openAsBia(browser, contextOptions)
   await page.getByTestId('chat-button').click()
+  await expect(page.getByTestId('conv-global')).toBeVisible() // count() não espera a página (lazy) montar
   // conversa já existe (outro projeto do teste) = abre; senão, inicia pelo seletor
   if (await page.getByTestId('conv-bia').count()) await page.getByTestId('conv-bia').click()
   else await page.getByTestId('new-dm').selectOption('bia')

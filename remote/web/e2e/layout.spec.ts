@@ -32,10 +32,13 @@ test('nenhum tooltip sai da tela nem repete o texto do botão', async ({ page })
       const text = ((await el.textContent()) ?? '').trim().toLowerCase()
       const say = ((await el.getAttribute('data-tip')) ?? '').trim()
       expect(say.toLowerCase(), `${name}: tooltip repete o botão`).not.toBe(text)
-      await el.dispatchEvent('pointerover', { pointerType: 'mouse' })
-      await expect(tip, `${name}: ${say}`).toHaveText(say)
-      const b = (await tip.boundingBox())!
-      expect(b.x >= 0 && b.y >= 0 && b.x + b.width <= vp.width && b.y + b.height <= vp.height, `${name}: "${say}" em ${JSON.stringify(b)}`).toBe(true)
+      await expect(async () => { // rolagem no meio do caminho esconde o tooltip: mostra de novo e mede
+        await el.dispatchEvent('pointerover', { pointerType: 'mouse' })
+        await expect(tip).toBeVisible({ timeout: 500 })
+        await expect(tip).toHaveText(say, { timeout: 500 })
+        const b = (await tip.boundingBox())!
+        expect(b.x >= 0 && b.y >= 0 && b.x + b.width <= vp.width && b.y + b.height <= vp.height, `${name}: "${say}" em ${JSON.stringify(b)}`).toBe(true)
+      }).toPass({ timeout: 5000 })
     }
   }
 })
