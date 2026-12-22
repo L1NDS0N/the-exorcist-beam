@@ -5,7 +5,7 @@ import { Icon } from '../components/Icon'
 import { IconBtn } from '../components/IconBtn'
 import { CastPlayer } from '../components/CastPlayer'
 import type { IconName } from '../lib/icons'
-import { canCamera, canShare, facing, flipCamera, hasTorch, isAndroid, phoneApkUrl, phoneMirrorLink, shareMsg, shareSource, shareState, startCamera, startShare, stopShare, toggleTorch, torchOn } from '../lib/share'
+import { canCamera, canShare, facing, flipCamera, hasTorch, inApp, isAndroid, openPhoneMirror, phoneApkUrl, shareMsg, shareSource, shareState, startCamera, startShare, stopShare, toggleTorch, torchOn } from '../lib/share'
 import { AsyncButton } from '../components/AsyncButton'
 
 const kindIcon = (k: string): IconName => (k === 'audio' ? 'volUp' : k === 'image' ? 'camera' : k === 'web' ? 'link' : 'play')
@@ -15,7 +15,7 @@ function PhoneMirror() {
   const go = async () => {
     try {
       const { ticket } = await api.phoneTicket()
-      location.href = phoneMirrorLink(location.origin, ticket)
+      openPhoneMirror(location.origin, ticket)
     } catch (e) { notify((e as Error).message) }
   }
   return (
@@ -23,7 +23,7 @@ function PhoneMirror() {
       <AsyncButton class="primary" run={go} tip="Abre o app Beam Espelho para mandar a tela e o som do celular ao projetor" testid="phone-mirror">
         <Icon name="screenShare" /> Espelhar a tela do celular
       </AsyncButton>
-      <p class="hint" style={{ margin: 0 }}>Precisa do app <b>Beam Espelho</b> (Android 10+); sem ele, o botão leva ao download. <a href={phoneApkUrl} data-tip="Baixar o app emissor (APK)">Baixar o app</a></p>
+      <Show when={!inApp()}><p class="hint" style={{ margin: 0 }}>Precisa do app <b>Beam Espelho</b> (Android 10+); sem ele, o botão leva ao download. <a href={phoneApkUrl} data-tip="Baixar o app emissor (APK)">Baixar o app</a></p></Show>
     </>
   )
 }

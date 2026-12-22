@@ -1,131 +1,240 @@
 package io.exorcist.beam;
 
-import android.Manifest;
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.pm.PackageManager;
 import android.graphics.Typeface;
-import android.media.projection.MediaProjectionManager;
 import android.net.Uri;
+import android.net.nsd.NsdManager;
+import android.net.nsd.NsdServiceInfo;
+import android.net.wifi.WifiManager;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.InputType;
-import android.view.Gravity;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.net.Inet4Address;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
 /**
- * Tela do emissor. Caminho normal: no painel (navegador do celular) o botao "Espelhar" abre
- * exorcistbeam://espelhar?base=...&t=TICKET; aqui pedimos a permissao de captura e o servico faz o resto.
- * Sem link: digita o IP:porta do projetor (aparece no QR da tela do projetor) e abre o painel para pegar um.
+ * Tela inicial: acha o projetor na rede (mDNS _exorcistbeam._tcp, anunciado pelo hy300d) e abre o
+ * painel dentro do app. Um so achado: entra direto. Varios: lista. Nenhum: digitar o endereco ou ler o QR.
+ * Tambem recebe o link antigo exorcistbeam://espelhar do navegador e repassa ao painel.
  */
 public class MainActivity extends Activity {
-    private static final int REQ_CAPTURE = 1, REQ_AUDIO = 2;
+    static final String TYPE = "_exorcistbeam._tcp.";
+    private static final int REQ_QR = 7;
+    private static final long WAIT_MS = 3500;
+
+    static final class Found { String name, base, sha; }
+
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private final List<Found> found = new ArrayList<>();
+    private final ArrayDeque<NsdServiceInfo> toResolve = new ArrayDeque<>();
+    private boolean resolving, auto, searching;
+    private NsdManager nsd;
+    private NsdManager.DiscoveryListener disc;
+    private WifiManager.MulticastLock lock;
+    private LinearLayout list;
     private TextView status;
     private EditText addr;
-    private String base, ticket;
+    private SharedPreferences pref;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        pref = getSharedPreferences("cfg", MODE_PRIVATE);
+        if (forwardMirrorLink(getIntent())) return;
+        auto = !getIntent().getBooleanExtra("pick", false);
+        int pad = dp(20);
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setPadding(pad, pad, pad, pad);
         TextView title = new TextView(this);
-        title.setText("The Exorcist Beam — Espelho");
-        title.setTextSize(22);
+        title.setText("The Exorcist Beam");
+        title.setTextSize(24);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         col.addView(title);
         status = new TextView(this);
         status.setTextSize(16);
         status.setPadding(0, pad / 2, 0, pad / 2);
         col.addView(status);
-        Button stop = new Button(this);
-        stop.setText("Parar espelhamento");
-        stop.setOnClickListener(v -> { startService(new Intent(this, MirrorService.class).setAction(MirrorService.STOP)); refresh(); });
-        col.addView(stop);
+        list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        col.addView(list);
+        Button again = new Button(this);
+        again.setText("Procurar de novo");
+        again.setOnClickListener(v -> { auto = false; startDiscovery(); });
+        col.addView(again);
         TextView l = new TextView(this);
-        l.setText("\nEndereço do projetor (o mesmo do QR na tela do projetor):");
+        l.setText("\nNão achou? Digite o endereço que aparece no QR da tela do projetor, cole o link ou leia o QR:");
         col.addView(l);
         addr = new EditText(this);
         addr.setHint("192.168.0.10:8300");
         addr.setSingleLine(true);
         addr.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        final SharedPreferences pref = getSharedPreferences("cfg", MODE_PRIVATE);
-        addr.setText(pref.getString("addr", ""));
+        String last = pref.getString("base", "");
+        addr.setText(last.replaceFirst("^https://", ""));
         col.addView(addr);
+        LinearLayout row = new LinearLayout(this);
         Button open = new Button(this);
-        open.setText("Abrir o painel e tocar em Espelhar");
-        open.setOnClickListener(v -> {
-            String a = addr.getText().toString().trim().replaceFirst("^https?://", "").replaceAll("/+$", "");
-            if (a.isEmpty()) { status.setText("Digite o IP:porta do projetor."); return; }
-            if (!a.contains(":")) a += ":8300";
-            pref.edit().putString("addr", a).apply();
-            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://" + a + "/")));
+        open.setText("Abrir");
+        open.setOnClickListener(v -> openTyped(addr.getText().toString()));
+        Button paste = new Button(this);
+        paste.setText("Colar link");
+        paste.setOnClickListener(v -> {
+            ClipboardManager cm = getSystemService(ClipboardManager.class);
+            CharSequence t = cm.hasPrimaryClip() && cm.getPrimaryClip().getItemCount() > 0 ? cm.getPrimaryClip().getItemAt(0).coerceToText(this) : null;
+            if (t == null || parse(t.toString()) == null) { status.setText("Nenhum link do projetor na área de transferência."); return; }
+            openTyped(t.toString());
         });
-        col.addView(open);
-        TextView notes = new TextView(this);
-        notes.setText("\nComo funciona: no painel do projetor, abra Mídia e toque em \"Espelhar a tela do celular\". "
-                + "O vídeo e o som vão direto para o projetor pela rede Wi-Fi local.\n\n"
-                + "• Se a tela do celular bloquear, a imagem fica preta (regra do Android), mas o som continua.\n"
-                + "• Apps protegidos (Netflix, Prime Video, bancos) aparecem pretos.\n"
-                + "• Alguns apps não deixam capturar o som deles.\n"
-                + "• Para parar: botão acima, na notificação, ou Voltar no controle do projetor.");
-        notes.setGravity(Gravity.START);
-        col.addView(notes);
+        Button qr = new Button(this);
+        qr.setText("Ler QR");
+        qr.setOnClickListener(v -> {
+            try { startActivityForResult(new Intent("com.google.zxing.client.android.SCAN").putExtra("SCAN_MODE", "QR_CODE_MODE"), REQ_QR); }
+            catch (ActivityNotFoundException e) { status.setText("Sem leitor de QR instalado. Leia com a câmera do celular, copie o link e toque em Colar link."); }
+        });
+        LinearLayout.LayoutParams w = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
+        row.addView(open, w);
+        row.addView(paste, new LinearLayout.LayoutParams(w));
+        row.addView(qr, new LinearLayout.LayoutParams(w));
+        col.addView(row);
         ScrollView sv = new ScrollView(this);
         sv.addView(col);
         setContentView(sv);
-        handle(getIntent());
+        nsd = getSystemService(NsdManager.class);
     }
 
-    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); handle(i); }
-    @Override protected void onResume() { super.onResume(); refresh(); }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); forwardMirrorLink(i); }
+    @Override protected void onStart() { super.onStart(); if (nsd != null) startDiscovery(); }
+    @Override protected void onStop() { stopDiscovery(); super.onStop(); }
 
-    private void refresh() {
-        if (ticket != null) return;
-        status.setText(MirrorService.running ? "Espelhando no projetor." : "Parado. Toque em Espelhar no painel do projetor.");
-    }
-
-    private void handle(Intent i) {
+    /** Link do painel no navegador (exorcistbeam://espelhar?base=..&t=..): abre o painel ja espelhando. */
+    private boolean forwardMirrorLink(Intent i) {
         Uri u = i == null ? null : i.getData();
-        if (u == null || !"exorcistbeam".equals(u.getScheme())) return;
+        if (u == null || !"exorcistbeam".equals(u.getScheme())) return false;
         String b = u.getQueryParameter("base"), t = u.getQueryParameter("t");
-        if (b == null || t == null || !b.startsWith("https://") || !t.matches("[0-9a-f]{32}")) { status.setText("Link inválido. Toque em Espelhar de novo no painel."); return; }
-        base = b.replaceAll("/+$", "");
-        ticket = t;
-        Uri bu = Uri.parse(base);
-        getSharedPreferences("cfg", MODE_PRIVATE).edit().putString("addr", bu.getHost() + ":" + (bu.getPort() > 0 ? bu.getPort() : 443)).apply();
-        addr.setText(bu.getHost() + ":" + (bu.getPort() > 0 ? bu.getPort() : 443));
         i.setData(null);
-        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            status.setText("Permita capturar o som dos apps (o microfone não é usado).");
-            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_AUDIO);
-        } else askCapture();
+        if (b == null || t == null || !b.startsWith("https://") || !t.matches("[0-9a-f]{32}")) return false;
+        startActivity(new Intent(this, PanelActivity.class).putExtra("base", b.replaceAll("/+$", "")).putExtra("ticket", t));
+        finish();
+        return true;
     }
 
-    @Override public void onRequestPermissionsResult(int req, String[] p, int[] r) {
-        if (req == REQ_AUDIO) askCapture(); // sem a permissao, espelha so o video
+    private void startDiscovery() {
+        stopDiscovery();
+        found.clear();
+        toResolve.clear();
+        resolving = false;
+        render();
+        status.setText("Procurando o projetor na rede Wi-Fi…");
+        WifiManager wm = getApplicationContext().getSystemService(WifiManager.class);
+        lock = wm.createMulticastLock("exorcist-descoberta");
+        lock.setReferenceCounted(false);
+        lock.acquire();
+        disc = new NsdManager.DiscoveryListener() {
+            @Override public void onStartDiscoveryFailed(String t, int e) { ui.post(() -> { status.setText("A busca na rede falhou (" + e + "). Digite o endereço."); releaseLock(); }); }
+            @Override public void onStopDiscoveryFailed(String t, int e) { }
+            @Override public void onDiscoveryStarted(String t) { }
+            @Override public void onDiscoveryStopped(String t) { }
+            @Override public void onServiceFound(NsdServiceInfo s) { ui.post(() -> { toResolve.add(s); next(); }); }
+            @Override public void onServiceLost(NsdServiceInfo s) { }
+        };
+        searching = true;
+        nsd.discoverServices(TYPE, NsdManager.PROTOCOL_DNS_SD, disc);
+        ui.postDelayed(this::timeout, WAIT_MS);
     }
 
-    private void askCapture() {
-        status.setText("Confirme a captura da tela…");
-        MediaProjectionManager m = getSystemService(MediaProjectionManager.class);
-        startActivityForResult(m.createScreenCaptureIntent(), REQ_CAPTURE);
+    private void stopDiscovery() {
+        ui.removeCallbacksAndMessages(null);
+        searching = false;
+        if (disc != null) { try { nsd.stopServiceDiscovery(disc); } catch (RuntimeException ignored) { } disc = null; }
+        releaseLock();
+    }
+
+    private void releaseLock() { if (lock != null && lock.isHeld()) lock.release(); lock = null; }
+
+    // o NSD (antes do Android 14) resolve um servico por vez
+    private void next() {
+        if (resolving || toResolve.isEmpty()) return;
+        resolving = true;
+        nsd.resolveService(toResolve.poll(), new NsdManager.ResolveListener() {
+            @Override public void onResolveFailed(NsdServiceInfo s, int e) { ui.post(() -> { resolving = false; next(); }); }
+            @Override public void onServiceResolved(NsdServiceInfo s) { ui.post(() -> { resolving = false; add(s); next(); }); }
+        });
+    }
+
+    private void add(NsdServiceInfo s) {
+        if (s.getHost() == null) return;
+        String h = s.getHost().getHostAddress();
+        if (!(s.getHost() instanceof Inet4Address)) h = "[" + h.replaceAll("%.*", "") + "]";
+        Map<String, byte[]> a = s.getAttributes();
+        Found f = new Found();
+        f.name = s.getServiceName();
+        f.base = "https://" + h + ":" + s.getPort();
+        f.sha = a.get("sha256") == null ? null : new String(a.get("sha256"), StandardCharsets.US_ASCII).trim().toLowerCase();
+        for (Found o : found) if (o.base.equals(f.base)) return;
+        found.add(f);
+        render();
+        if (auto && f.base.equals(pref.getString("base", ""))) open(f); // o ultimo usado: entra direto
+    }
+
+    private void timeout() {
+        if (!searching) return;
+        if (found.isEmpty()) status.setText("Nenhum projetor achado. Mesma rede Wi-Fi? Digite o endereço ou leia o QR.");
+        else if (found.size() == 1 && auto) open(found.get(0));
+        else status.setText("Escolha o projetor:");
+    }
+
+    private void render() {
+        list.removeAllViews();
+        for (final Found f : found) {
+            Button b = new Button(this);
+            b.setAllCaps(false);
+            b.setText(f.name + "\n" + f.base.replace("https://", ""));
+            b.setOnClickListener(v -> open(f));
+            list.addView(b);
+        }
+    }
+
+    private void open(Found f) {
+        stopDiscovery();
+        pref.edit().putString("base", f.base).putString("name", f.name).apply();
+        startActivity(new Intent(this, PanelActivity.class).putExtra("base", f.base).putExtra("sha", f.sha).putExtra("name", f.name));
+        finish();
+    }
+
+    /** Aceita "IP:porta", "https://IP:porta/..." ou um texto com o link (QR). */
+    static String parse(String s) {
+        Matcher m = Pattern.compile("(?:https?://)?((?:\\d{1,3}\\.){3}\\d{1,3}|\\[[0-9a-fA-F:]+\\]|[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,})(?::(\\d{1,5}))?").matcher(s.trim());
+        if (!m.find()) return null;
+        return "https://" + m.group(1) + ":" + (m.group(2) == null ? "8300" : m.group(2));
+    }
+
+    private void openTyped(String s) {
+        String base = parse(s);
+        if (base == null) { status.setText("Endereço inválido. Ex.: 192.168.0.10:8300"); return; }
+        Found f = new Found();
+        f.name = base.replace("https://", "");
+        f.base = base;
+        open(f);
     }
 
     @Override protected void onActivityResult(int req, int res, Intent data) {
-        if (req != REQ_CAPTURE) return;
-        String t = ticket;
-        ticket = null;
-        if (res != RESULT_OK || data == null || t == null) { status.setText("Captura cancelada."); return; }
-        Intent s = new Intent(this, MirrorService.class).setAction(MirrorService.START)
-                .putExtra("code", res).putExtra("data", data).putExtra("base", base).putExtra("ticket", t);
-        startForegroundService(s);
-        status.setText("Conectando ao projetor…");
-        moveTaskToBack(true); // volta para o que o usuario quer mostrar
+        if (req == REQ_QR && res == RESULT_OK && data != null && data.getStringExtra("SCAN_RESULT") != null) openTyped(data.getStringExtra("SCAN_RESULT"));
     }
+
+    private int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density); }
 }

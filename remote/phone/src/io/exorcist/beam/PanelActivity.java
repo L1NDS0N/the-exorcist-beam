@@ -1,0 +1,218 @@
+package io.exorcist.beam;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.media.projection.MediaProjectionManager;
+import android.net.Uri;
+import android.net.http.SslError;
+import android.os.Bundle;
+import android.view.Menu;
+import android.view.MenuItem;
+import android.webkit.CookieManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
+import android.webkit.SslErrorHandler;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Toast;
+
+import java.net.URL;
+import java.security.cert.X509Certificate;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Painel do projetor num WebView. HTTPS com certificado proprio: aceito so se o SHA-256 bater com o
+ * fixado (mesmo armazenamento do espelho) ou, no primeiro uso, com o anunciado no mDNS (ou TOFU).
+ * O botao "Espelhar" do painel chama window.ExorcistBeam.mirror(base, ticket) e o espelho nativo comeca.
+ */
+public class PanelActivity extends Activity {
+    private static final int REQ_FILE = 1, REQ_CAPTURE = 2, REQ_PERM = 3, REQ_AUDIO = 4;
+    private WebView web;
+    private String base, origin, pinKey, announced;
+    private ValueCallback<Uri[]> fileCb;
+    private PermissionRequest pendingPerm;
+    private String mBase, mTicket;
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        base = getIntent().getStringExtra("base");
+        announced = getIntent().getStringExtra("sha");
+        if (base == null) { finish(); return; }
+        try { URL u = new URL(base); pinKey = u.getHost() + ":" + u.getPort(); origin = u.getProtocol() + "://" + u.getAuthority(); }
+        catch (java.net.MalformedURLException e) { finish(); return; }
+        String name = getIntent().getStringExtra("name");
+        setTitle(name == null ? "The Exorcist Beam" : name);
+        web = new WebView(this);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setAllowFileAccess(false);
+        s.setUserAgentString(s.getUserAgentString() + " ExorcistBeam/1");
+        CookieManager.getInstance().setAcceptCookie(true);
+        CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
+        web.addJavascriptInterface(new Bridge(), "ExorcistBeam");
+        web.setWebViewClient(new Client());
+        web.setWebChromeClient(new Chrome());
+        web.setDownloadListener((url, ua, cd, mime, len) -> external(Uri.parse(url)));
+        setContentView(web);
+        if (b != null) web.restoreState(b); else web.loadUrl(base + "/");
+        String t = getIntent().getStringExtra("ticket"); // veio do link do navegador
+        if (t != null) startMirror(base, t);
+    }
+
+    @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); web.saveState(o); }
+    @Override protected void onPause() { CookieManager.getInstance().flush(); super.onPause(); }
+    @Override protected void onDestroy() { if (web != null) web.destroy(); super.onDestroy(); }
+    @Override public void onBackPressed() { if (web != null && web.canGoBack()) web.goBack(); else super.onBackPressed(); }
+
+    @Override public boolean onCreateOptionsMenu(Menu m) {
+        m.add(0, 1, 0, "Trocar de projetor");
+        m.add(0, 2, 0, "Recarregar");
+        m.add(0, 3, 0, "Parar espelhamento");
+        return true;
+    }
+
+    @Override public boolean onOptionsItemSelected(MenuItem i) {
+        switch (i.getItemId()) {
+            case 1: startActivity(new Intent(this, MainActivity.class).putExtra("pick", true)); finish(); return true;
+            case 2: web.reload(); return true;
+            case 3: startService(new Intent(this, MirrorService.class).setAction(MirrorService.STOP)); return true;
+            default: return super.onOptionsItemSelected(i);
+        }
+    }
+
+    private boolean ours(String url) { return url != null && (url.equals(origin) || url.startsWith(origin + "/")); }
+
+    private void external(Uri u) {
+        try { startActivity(new Intent(Intent.ACTION_VIEW, u).addCategory(Intent.CATEGORY_BROWSABLE)); }
+        catch (ActivityNotFoundException e) { Toast.makeText(this, "Sem navegador para abrir o link", Toast.LENGTH_SHORT).show(); }
+    }
+
+    private final class Client extends WebViewClient {
+        @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+            String u = r.getUrl().toString();
+            if (ours(u)) return false;
+            if ("exorcistbeam".equals(r.getUrl().getScheme())) { // painel antigo, sem a ponte
+                Uri q = r.getUrl();
+                if (q.getQueryParameter("base") != null && q.getQueryParameter("t") != null) startMirror(q.getQueryParameter("base"), q.getQueryParameter("t"));
+                return true;
+            }
+            if (u.startsWith("intent:")) {
+                try {
+                    Intent it = Intent.parseUri(u, Intent.URI_INTENT_SCHEME);
+                    Uri d = it.getData();
+                    if (d != null && "exorcistbeam".equals(d.getScheme()) && d.getQueryParameter("t") != null) { startMirror(d.getQueryParameter("base"), d.getQueryParameter("t")); return true; }
+                } catch (java.net.URISyntaxException ignored) { }
+                return true;
+            }
+            external(r.getUrl()); // Google, GitHub etc. vao para o navegador
+            return true;
+        }
+
+        @Override public void onReceivedSslError(WebView v, SslErrorHandler h, SslError e) {
+            X509Certificate c = e.getCertificate() == null ? null : e.getCertificate().getX509Certificate();
+            if (c == null || !ours(e.getUrl())) { h.cancel(); return; }
+            String fp;
+            try { fp = Panel.sha256(c); } catch (java.security.cert.CertificateException x) { h.cancel(); return; }
+            SharedPreferences pins = getSharedPreferences("pins", MODE_PRIVATE);
+            String old = pins.getString(pinKey, null);
+            String want = old != null ? old : announced;
+            if (want == null || want.equals(fp)) {
+                if (old == null) pins.edit().putString(pinKey, fp).apply();
+                h.proceed();
+            } else {
+                h.cancel();
+                v.loadData("<body style='background:#111;color:#eee;font-family:sans-serif;padding:24px'><h3>Certificado do projetor diferente do esperado</h3>"
+                        + "<p>Por segurança o painel não foi aberto. Se você reinstalou o agente no projetor, apague os dados do app e entre de novo.</p></body>", "text/html", "utf-8");
+            }
+        }
+    }
+
+    private final class Chrome extends WebChromeClient {
+        @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+            if (fileCb != null) fileCb.onReceiveValue(null);
+            fileCb = cb;
+            try { startActivityForResult(p.createIntent(), REQ_FILE); }
+            catch (ActivityNotFoundException e) { fileCb = null; return false; }
+            return true;
+        }
+
+        @Override public void onPermissionRequest(PermissionRequest r) {
+            if (!ours(r.getOrigin().toString().replaceAll("/+$", ""))) { r.deny(); return; }
+            List<String> need = new ArrayList<>();
+            for (String res : r.getResources()) {
+                if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(res)) need.add(Manifest.permission.CAMERA);
+                if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(res)) need.add(Manifest.permission.RECORD_AUDIO);
+            }
+            List<String> missing = new ArrayList<>();
+            for (String p : need) if (checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED) missing.add(p);
+            if (missing.isEmpty()) { r.grant(r.getResources()); return; }
+            if (pendingPerm != null) pendingPerm.deny();
+            pendingPerm = r;
+            requestPermissions(missing.toArray(new String[0]), REQ_PERM);
+        }
+
+        @Override public void onPermissionRequestCanceled(PermissionRequest r) { if (r == pendingPerm) pendingPerm = null; }
+    }
+
+    /** window.ExorcistBeam no painel: so atende quando a pagina aberta e do projetor. */
+    private final class Bridge {
+        @JavascriptInterface public void mirror(final String b, final String t) {
+            runOnUiThread(() -> { if (ours(web.getUrl()) && ours(b)) startMirror(b, t); });
+        }
+    }
+
+    private void startMirror(String b, String t) {
+        if (b == null || t == null || !t.matches("[0-9a-f]{32}") || !b.startsWith("https://")) { Toast.makeText(this, "Link de espelho inválido", Toast.LENGTH_SHORT).show(); return; }
+        mBase = b.replaceAll("/+$", "");
+        mTicket = t;
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_AUDIO); // som dos apps (sem microfone)
+        else askCapture();
+    }
+
+    private void askCapture() {
+        startActivityForResult(getSystemService(MediaProjectionManager.class).createScreenCaptureIntent(), REQ_CAPTURE);
+    }
+
+    @Override public void onRequestPermissionsResult(int req, String[] p, int[] r) {
+        if (req == REQ_AUDIO) { askCapture(); return; } // sem a permissao, espelha so o video
+        if (req == REQ_PERM && pendingPerm != null) {
+            PermissionRequest pr = pendingPerm;
+            pendingPerm = null;
+            List<String> ok = new ArrayList<>();
+            for (String res : pr.getResources()) {
+                String perm = PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(res) ? Manifest.permission.CAMERA
+                        : PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(res) ? Manifest.permission.RECORD_AUDIO : null;
+                if (perm != null && checkSelfPermission(perm) == PackageManager.PERMISSION_GRANTED) ok.add(res);
+            }
+            if (ok.isEmpty()) pr.deny(); else pr.grant(ok.toArray(new String[0]));
+        }
+    }
+
+    @Override protected void onActivityResult(int req, int res, Intent data) {
+        if (req == REQ_FILE) {
+            if (fileCb != null) fileCb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));
+            fileCb = null;
+        } else if (req == REQ_CAPTURE) {
+            String t = mTicket;
+            mTicket = null;
+            if (res != RESULT_OK || data == null || t == null) { Toast.makeText(this, "Captura cancelada", Toast.LENGTH_SHORT).show(); return; }
+            startForegroundService(new Intent(this, MirrorService.class).setAction(MirrorService.START)
+                    .putExtra("code", res).putExtra("data", data).putExtra("base", mBase).putExtra("ticket", t));
+            Toast.makeText(this, "Espelhando no projetor", Toast.LENGTH_SHORT).show();
+            moveTaskToBack(true);
+        }
+    }
+}
