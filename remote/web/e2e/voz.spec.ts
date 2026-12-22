@@ -17,7 +17,10 @@ test.beforeEach(async ({ page }) => {
       }
       stop() { this.onend?.() }
     }
-    ;(window as unknown as { webkitSpeechRecognition: unknown }).webkitSpeechRecognition = FakeSpeech
+    // o Chromium novo tem SpeechRecognition sem prefixo, que o painel usa primeiro
+    const w = window as unknown as { SpeechRecognition: unknown; webkitSpeechRecognition: unknown }
+    w.SpeechRecognition = FakeSpeech
+    w.webkitSpeechRecognition = FakeSpeech
   })
   await ensureLogin(page)
   await page.goto('/')
