@@ -1163,6 +1163,12 @@ button.oc-card:disabled { opacity: .45; }
 .tv .gd-cell.open { animation: ms-pop .5s cubic-bezier(.2, 1.6, .4, 1); }
 @media (prefers-reduced-motion: reduce) { .tv .gd-cell, .tv .gd-cell.open { animation: none; } }
 
+/* Favoritos no seletor de mídia */
+.pick-wrap { position: relative; display: block; }
+.pick-wrap > .pick { width: 100%; }
+.fav-btn { min-width: 0; min-height: 0; padding: 0 4px; line-height: 1.2; font-size: 16px; background: transparent; border: 0; color: var(--muted, #999); }
+.pick-wrap > .fav-btn { position: absolute; top: 2px; right: 2px; background: color-mix(in srgb, var(--surface-2) 80%, transparent); border-radius: 8px; }
+.fav-btn.on { color: #f5c518; }
 /* #104: ficha do jogo, opções avançadas, jogadores sem celular, celular revezando e decisão do anfitrião */
 .g-sheet { display: flex; flex-direction: column; gap: 10px; }
 .g-sheet h3 { margin: 4px 0 0; font-size: 14px; }
