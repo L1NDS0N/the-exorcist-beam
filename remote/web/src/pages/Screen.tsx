@@ -1,13 +1,12 @@
-import { Match, Switch, createSignal, lazy } from 'solid-js'
+import { Match, Switch, lazy } from 'solid-js'
 import { Chunk } from '../components/Lazy'
+import { screenTab as tab, setScreenTab as go } from '../lib/screen'
 
 const Mirror = lazy(() => import('./Mirror'), { export: 'Mirror' })
 const Media = lazy(() => import('./Media'), { export: 'Media' })
 
 /** Tela: espelho ao vivo do projetor ou enviar midia para ele. */
 export function Screen() {
-  const [tab, setTab] = createSignal(localStorage.getItem('hy300.screenTab') === 'media' ? 'media' : 'mirror')
-  const go = (t: string) => { setTab(t); localStorage.setItem('hy300.screenTab', t) }
   return (
     <>
       <div class="seg" role="group" aria-label="Seção da tela">
