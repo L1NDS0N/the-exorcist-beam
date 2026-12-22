@@ -4,6 +4,7 @@ import './index.css'
 import { Show, lazy } from 'solid-js'
 import App from './App.tsx'
 import { registerSW } from './lib/pwa'
+import { startTooltips } from './lib/tooltip'
 import { roomInPath } from './lib/games'
 import { Chunk, PageSkeleton } from './components/Lazy'
 
@@ -13,6 +14,7 @@ const Room = lazy(() => import('./pages/Room'), { export: 'Room' })
 const Tv = lazy(() => import('./pages/Tv'), { export: 'Tv' })
 
 registerSW()
+startTooltips()
 import { me, refreshMe } from './lib/auth'
 
 refreshMe()
