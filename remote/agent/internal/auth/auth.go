@@ -5,7 +5,6 @@
 package auth
 
 import (
-	"strings"
 	"crypto/pbkdf2"
 	"crypto/rand"
 	"crypto/sha256"
@@ -20,6 +19,7 @@ import (
 	"os"
 	"regexp"
 	"sort"
+	"strings"
 	"sync"
 	"time"
 
@@ -30,6 +30,7 @@ const (
 	iterations  = 120_000 // ~0,3 s no RK3326; caro para forca bruta offline
 	SessionTTL  = 90 * 24 * time.Hour
 	PairTTL     = 2 * time.Minute
+	DeviceTTL   = 180 * 24 * time.Hour // "lembrar este aparelho"
 	maxCodeTry  = 5
 	MinPassword = 6
 )
@@ -44,6 +45,7 @@ var (
 	ErrLastAdmin  = errors.New("não é possível remover o último administrador")
 	ErrRoot       = errors.New("o root não pode ser excluído nem rebaixado")
 	ErrNeedsSetup = errors.New("crie o primeiro administrador")
+	ErrNeedPass   = errors.New("administrador precisa da senha ou do Google para entrar pelo QR")
 	nameRe        = regexp.MustCompile(`^[\p{L}\p{N}._-]{2,32}$`)
 )
 
@@ -107,6 +109,23 @@ type Store struct {
 	pair *Pairing
 	blk  map[string]string // sub Google bloqueado -> e-mail
 	hist []Access
+	dev  map[string]*Device // chave: sha256 do token do aparelho
+}
+
+// Device e um aparelho lembrado: o QR lido nele volta direto para a mesma conta.
+type Device struct {
+	User     string    `json:"user"`
+	Agent    string    `json:"agent"`
+	Created  time.Time `json:"created"`
+	LastSeen time.Time `json:"lastSeen"`
+}
+
+// DeviceInfo e a versao publica (ID = prefixo do hash, para revogar).
+type DeviceInfo struct {
+	ID       string    `json:"id"`
+	Agent    string    `json:"agent"`
+	Created  time.Time `json:"created"`
+	LastSeen time.Time `json:"lastSeen"`
 }
 
 type fileData struct {
@@ -114,11 +133,12 @@ type fileData struct {
 	Sessions map[string]*Session `json:"sessions"`
 	Blocked  map[string]string   `json:"blocked,omitempty"`
 	History  []Access            `json:"history,omitempty"`
+	Devices  map[string]*Device  `json:"devices,omitempty"`
 }
 
 // New carrega (ou cria) o arquivo de usuarios. path vazio = so memoria.
 func New(path string, now func() time.Time) (*Store, error) {
-	s := &Store{path: path, now: now, acc: map[string]*account{}, ses: map[string]*Session{}, blk: map[string]string{}}
+	s := &Store{path: path, now: now, acc: map[string]*account{}, ses: map[string]*Session{}, blk: map[string]string{}, dev: map[string]*Device{}}
 	if path == "" {
 		return s, nil
 	}
@@ -136,8 +156,19 @@ func New(path string, now func() time.Time) (*Store, error) {
 		log.Printf("contas: %s ilegivel (%v); guardado como .corrompido, comecando do primeiro acesso", path, err)
 		return s, disk.Aside(path)
 	}
+	migrated := false
 	for _, a := range d.Users {
 		s.acc[a.Name] = a
+		if a.Role == Admin && a.QR { // admin nunca entra pelo QR sem senha
+			a.QR = false
+			migrated = true
+			log.Printf("auth: QR sem senha desligado para o administrador %q", a.Name)
+		}
+	}
+	for k, v := range d.Devices {
+		if s.now().Sub(v.LastSeen) < DeviceTTL {
+			s.dev[k] = v
+		}
 	}
 	s.hist = d.History
 	for k, v := range d.Blocked {
@@ -148,6 +179,11 @@ func New(path string, now func() time.Time) (*Store, error) {
 			s.ses[k] = v
 		}
 	}
+	if migrated {
+		if err := s.saveLocked(); err != nil {
+			return nil, err
+		}
+	}
 	return s, nil
 }
 
@@ -155,7 +191,7 @@ func (s *Store) saveLocked() error {
 	if s.path == "" {
 		return nil
 	}
-	d := fileData{Sessions: s.ses, Blocked: s.blk, History: s.hist}
+	d := fileData{Sessions: s.ses, Blocked: s.blk, History: s.hist, Devices: s.dev}
 	for _, a := range s.acc {
 		d.Users = append(d.Users, a)
 	}
@@ -200,7 +236,7 @@ func (s *Store) AddUser(name, pass string, role Role, qr bool) error {
 	if _, ok := s.acc[name]; ok {
 		return ErrExists
 	}
-	s.acc[name] = &account{Name: name, Role: role, QR: qr, Salt: salt, Hash: h, Created: s.now()}
+	s.acc[name] = &account{Name: name, Role: role, QR: qr && role != Admin, Salt: salt, Hash: h, Created: s.now()}
 	return s.saveLocked()
 }
 
@@ -224,6 +260,7 @@ func (s *Store) SetPassword(name, pass, keepToken string) error {
 			delete(s.ses, k)
 		}
 	}
+	s.dropDevicesLocked(name)
 	return s.saveLocked()
 }
 
@@ -244,7 +281,7 @@ func (s *Store) Update(name string, role Role, qr bool) error {
 	if role != Admin && role != User {
 		return errors.New("papel inválido")
 	}
-	a.Role, a.QR = role, qr
+	a.Role, a.QR = role, qr && role != Admin
 	return s.saveLocked()
 }
 
@@ -273,6 +310,7 @@ func (s *Store) DeleteUser(name string) error {
 		return ErrRoot // sem isto, outro administrador apagaria o root e herdaria o lugar dele
 	}
 	delete(s.acc, name)
+	s.dropDevicesLocked(name)
 	for k, v := range s.ses {
 		if v.User == name {
 			delete(s.ses, k)
@@ -415,27 +453,37 @@ func (s *Store) checkPairLocked(secret, code string) bool {
 	return false
 }
 
-// PairUsers lista quem pode entrar pelo QR (exige QR valido, sem consumir).
-func (s *Store) PairUsers(secret, code string) ([]UserInfo, bool, error) {
+// PairUsers lista quem pode entrar pelo QR sem senha (exige QR valido, sem consumir).
+// Administradores nunca aparecem. device e a conta lembrada neste aparelho (cookie).
+func (s *Store) PairUsers(secret, code, deviceTok string) (users []UserInfo, setup bool, device *UserInfo, err error) {
 	s.mu.Lock()
 	ok := s.checkPairLocked(secret, code)
-	setup := len(s.acc) == 0
+	setup = len(s.acc) == 0
 	s.mu.Unlock()
 	if !ok {
-		return nil, false, ErrPairing
+		return nil, false, nil, ErrPairing
 	}
-	var out []UserInfo
 	for _, u := range s.Users() {
-		if u.QR {
-			out = append(out, u)
+		if u.QR && u.Role != Admin {
+			users = append(users, u)
 		}
 	}
-	return out, setup, nil
+	if name, ok := s.DeviceUser(deviceTok); ok {
+		s.mu.Lock()
+		if a := s.acc[name]; a != nil && !a.Blocked {
+			i := a.info()
+			device = &i
+		}
+		s.mu.Unlock()
+	}
+	return users, setup, device, nil
 }
 
-// ClaimPairing consome o QR e abre sessao. Sem usuarios (primeiro uso),
-// cria o administrador com newPass. Usuario sem permissao de QR precisa da senha.
-func (s *Store) ClaimPairing(secret, code, name, newPass, agent string) (string, error) {
+// ClaimPairing consome o QR e abre sessao. Sem usuarios (primeiro uso), cria o
+// administrador com pass. Depois, entra sem senha so a conta comum com QR ligado
+// ou a conta lembrada neste aparelho; as demais precisam da senha. Administrador
+// sem aparelho lembrado sempre precisa da senha (ou do Google, fora do QR).
+func (s *Store) ClaimPairing(secret, code, name, pass, deviceTok, agent string) (string, error) {
 	s.mu.Lock()
 	if !s.checkPairLocked(secret, code) {
 		s.mu.Unlock()
@@ -443,17 +491,110 @@ func (s *Store) ClaimPairing(secret, code, name, newPass, agent string) (string,
 	}
 	setup := len(s.acc) == 0
 	a, exists := s.acc[name]
+	var admin, qr bool
+	if exists {
+		admin, qr = a.Role == Admin, a.QR
+	}
 	s.mu.Unlock()
 
 	if setup {
-		if err := s.AddUser(name, newPass, Admin, true); err != nil {
+		if err := s.AddUser(name, pass, Admin, false); err != nil {
 			return "", err
 		}
-	} else if !exists || !a.QR {
-		return "", ErrPairing
+	} else {
+		if !exists {
+			return "", ErrPairing
+		}
+		dev, remembered := s.DeviceUser(deviceTok)
+		if !(remembered && dev == name) && (admin || !qr) {
+			if pass == "" {
+				if admin {
+					return "", ErrNeedPass
+				}
+				return "", ErrPairing
+			}
+			if err := s.Authenticate(name, pass); err != nil {
+				return "", err
+			}
+		}
 	}
 	s.CancelPairing()
 	return s.newSession(name, agent, "qr")
+}
+
+// RememberDevice cria o token de "lembrar este aparelho" para a conta.
+func (s *Store) RememberDevice(name, agent string) (string, error) {
+	if len(agent) > 120 {
+		agent = agent[:120]
+	}
+	tok := randToken(32)
+	now := s.now()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.acc[name] == nil {
+		return "", ErrNotFound
+	}
+	s.dev[tokenKey(tok)] = &Device{User: name, Agent: agent, Created: now, LastSeen: now}
+	return tok, s.saveLocked()
+}
+
+// DeviceUser diz de quem e o aparelho lembrado (vencido ou revogado = ninguem).
+func (s *Store) DeviceUser(tok string) (string, bool) {
+	if tok == "" {
+		return "", false
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	k := tokenKey(tok)
+	d, ok := s.dev[k]
+	if !ok {
+		return "", false
+	}
+	now := s.now()
+	if now.Sub(d.LastSeen) > DeviceTTL || s.acc[d.User] == nil {
+		delete(s.dev, k)
+		return "", false
+	}
+	if now.Sub(d.LastSeen) > time.Hour {
+		d.LastSeen = now
+		_ = s.saveLocked()
+	}
+	return d.User, true
+}
+
+// Devices lista os aparelhos lembrados da conta (mais recente primeiro).
+func (s *Store) Devices(name string) []DeviceInfo {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := []DeviceInfo{}
+	for k, d := range s.dev {
+		if d.User == name {
+			out = append(out, DeviceInfo{ID: k[:16], Agent: d.Agent, Created: d.Created, LastSeen: d.LastSeen})
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].LastSeen.After(out[j].LastSeen) })
+	return out
+}
+
+// RevokeDevice esquece um aparelho da conta.
+func (s *Store) RevokeDevice(name, id string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for k, d := range s.dev {
+		if d.User == name && len(id) == 16 && k[:16] == id {
+			delete(s.dev, k)
+			return s.saveLocked()
+		}
+	}
+	return ErrNotFound
+}
+
+func (s *Store) dropDevicesLocked(name string) {
+	for k, d := range s.dev {
+		if d.User == name {
+			delete(s.dev, k)
+		}
+	}
 }
 
 // Verify confere a senha sem abrir sessao (ex.: trocar a propria senha).
@@ -520,7 +661,9 @@ func (s *Store) AddGoogle(sub, email, display string) (string, error) {
 }
 
 // SessionFor abre sessao para um usuario ja autenticado por outro meio (Google).
-func (s *Store) SessionFor(name, agent string) (string, error) { return s.SessionBy(name, agent, "google") }
+func (s *Store) SessionFor(name, agent string) (string, error) {
+	return s.SessionBy(name, agent, "google")
+}
 
 // SessionBy abre sessao para um usuario ja conferido, com o metodo que vai no historico.
 func (s *Store) SessionBy(name, agent, method string) (string, error) {

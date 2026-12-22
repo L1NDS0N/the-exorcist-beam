@@ -68,7 +68,7 @@ func TestLoginEsperaOProjetor(t *testing.T) {
 
 	id := askLogin(t, h)
 	st, ck := loginResult(h, id)
-	if st != gOK || len(ck) != 1 {
+	if st != gOK || len(ck) != 2 { // sessao + aparelho lembrado
 		t.Fatal("autorizar no aviso", st, ck)
 	}
 	if a := <-asked; a.Buttons[0] != "Negar" || !strings.Contains(a.Message, "ana") {
@@ -104,7 +104,7 @@ func TestLoginEsperaOProjetor(t *testing.T) {
 	if c := anon(local, "POST", "/admin/logins/"+id, `{"ok":false}`).Code; c != 404 {
 		t.Fatal("ja respondido", c)
 	}
-	if st, ck := loginResult(h, id); st != gOK || len(ck) != 1 {
+	if st, ck := loginResult(h, id); st != gOK || len(ck) != 2 {
 		t.Fatal("aprovado depois", st)
 	}
 
@@ -257,7 +257,7 @@ func TestCookieSemHTTPSTemOutroNome(t *testing.T) {
 	for tls, name := range map[bool]string{true: cookieName, false: plainCookie} {
 		s.TLS = tls
 		ck := anon(h, "POST", "/api/auth/login", loginAna).Result().Cookies()
-		if len(ck) != 1 || ck[0].Name != name || ck[0].Secure != tls {
+		if len(ck) != 2 || ck[0].Name != name || ck[0].Secure != tls {
 			t.Fatalf("tls=%v: %+v", tls, ck)
 		}
 		r := httptest.NewRequest("GET", "/api/auth/me", nil)

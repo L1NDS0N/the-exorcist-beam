@@ -260,6 +260,9 @@ func (s *Server) googleStatus(w http.ResponseWriter, r *http.Request) {
 		}
 		f.consumed = true
 		s.setCookie(w, f.token, int(auth.SessionTTL.Seconds()))
+		if u, ok := s.Auth.Check(f.token); ok {
+			s.remember(w, r, u.Name)
+		}
 	}
 	writeJSON(w, map[string]any{"status": f.status, "message": f.msg, "name": f.name, "picture": f.picture})
 }
