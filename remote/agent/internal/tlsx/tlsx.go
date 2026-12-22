@@ -128,8 +128,9 @@ func NewListener(inner net.Listener, cfg *tls.Config) *Listener {
 	return l
 }
 
+// Temporario: um 301 ficaria gravado no navegador e quebraria o acesso ao desligar o HTTPS.
 func redirect(w http.ResponseWriter, r *http.Request) {
-	http.Redirect(w, r, "https://"+r.Host+r.URL.RequestURI(), http.StatusMovedPermanently)
+	http.Redirect(w, r, "https://"+r.Host+r.URL.RequestURI(), http.StatusTemporaryRedirect)
 }
 
 func (l *Listener) loop() {

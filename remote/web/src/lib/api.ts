@@ -22,6 +22,8 @@ export type Settings = {
   lightHistory: boolean
   idle: { enabled: boolean; minutes: number; warnSeconds: number; keepIfPlaying: boolean; keepIfPanel: boolean }
   duckdns: { domain: string; token?: string; hasToken: boolean }
+  /** So leitura: muda no app do projetor. */
+  server?: { port: number; https: string; readOnly: boolean; approveLogins: boolean }
   thermal: { enabled: boolean; limitC: number; noReplySeconds: number; reAlertDeltaC: number; reAlertMinutes: number; dnd: boolean }
 }
 export type Proc = { pid: number; name: string; rssMB: number }

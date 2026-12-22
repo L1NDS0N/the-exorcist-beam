@@ -36,6 +36,16 @@ type Values struct {
 	Thermal      Thermal `json:"thermal"`
 	// DuckDNS: endereco seguro opcional (certificado valido). Token nunca volta ao painel.
 	DuckDNS DuckDNS `json:"duckdns"`
+	// Server: so o app do projetor altera (issue #37); o painel web nunca grava aqui.
+	Server Server `json:"server"`
+}
+
+// Server: como o painel e servido e o que ele aceita.
+type Server struct {
+	Port          int    `json:"port"`          // 0 = a da flag -addr
+	HTTPS         string `json:"https"`         // "on", "off" ou "" = a flag -tls
+	ReadOnly      bool   `json:"readOnly"`      // so o root muda o aparelho pelo painel
+	ApproveLogins bool   `json:"approveLogins"` // login por senha espera o Autorizar no projetor
 }
 
 type DuckDNS struct {
@@ -49,6 +59,7 @@ func Defaults() Values {
 	return Values{
 		Idle:    Idle{Enabled: true, Minutes: 5, WarnSeconds: 30, KeepIfPlaying: true, KeepIfPanel: true},
 		Thermal: Thermal{Enabled: true, LimitC: 85, NoReplySeconds: 60, ReAlertDeltaC: 3},
+		Server:  Server{ApproveLogins: true},
 	}
 }
 
@@ -64,6 +75,12 @@ func (v *Values) Validate() {
 	v.Thermal.ReAlertMinutes = clamp(v.Thermal.ReAlertMinutes, 0, 600)
 	v.Thermal.LimitC = min(max(v.Thermal.LimitC, 50), 110)
 	v.Thermal.ReAlertDeltaC = min(max(v.Thermal.ReAlertDeltaC, 0), 20)
+	if v.Server.Port < 0 || v.Server.Port > 65535 {
+		v.Server.Port = 0
+	}
+	if v.Server.HTTPS != "on" && v.Server.HTTPS != "off" {
+		v.Server.HTTPS = ""
+	}
 }
 
 type Store struct {

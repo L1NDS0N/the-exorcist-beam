@@ -277,22 +277,34 @@ func (s *Store) Users() []UserInfo {
 	return out
 }
 
-// Login confere a senha (tempo constante) e abre sessao.
+// Login confere a senha e abre sessao.
 func (s *Store) Login(name, pass, agent string) (string, error) {
+	if err := s.Authenticate(name, pass); err != nil {
+		return "", err
+	}
+	return s.newSession(name, agent, "senha")
+}
+
+// Authenticate confere a senha (tempo constante) e o bloqueio, sem abrir sessao.
+func (s *Store) Authenticate(name, pass string) error {
 	s.mu.Lock()
 	a, ok := s.acc[name]
 	var salt, want string
+	var blocked bool
 	if ok {
-		salt, want = a.Salt, a.Hash
+		salt, want, blocked = a.Salt, a.Hash, a.Blocked
 	} else {
 		salt, want = "x", "" // gasta o mesmo tempo para nao revelar se o usuario existe
 	}
 	s.mu.Unlock()
 	got := hashPass(pass, salt)
 	if !ok || subtle.ConstantTimeCompare([]byte(got), []byte(want)) != 1 {
-		return "", ErrBadLogin
+		return ErrBadLogin
 	}
-	return s.newSession(name, agent, "senha")
+	if blocked {
+		return ErrBlocked
+	}
+	return nil
 }
 
 func (s *Store) newSession(name, agent, method string) (string, error) {
@@ -492,12 +504,15 @@ func (s *Store) AddGoogle(sub, email, display string) (string, error) {
 }
 
 // SessionFor abre sessao para um usuario ja autenticado por outro meio (Google).
-func (s *Store) SessionFor(name, agent string) (string, error) {
+func (s *Store) SessionFor(name, agent string) (string, error) { return s.SessionBy(name, agent, "google") }
+
+// SessionBy abre sessao para um usuario ja conferido, com o metodo que vai no historico.
+func (s *Store) SessionBy(name, agent, method string) (string, error) {
 	s.mu.Lock()
 	_, ok := s.acc[name]
 	s.mu.Unlock()
 	if !ok {
 		return "", ErrBadLogin
 	}
-	return s.newSession(name, agent, "google")
+	return s.newSession(name, agent, method)
 }

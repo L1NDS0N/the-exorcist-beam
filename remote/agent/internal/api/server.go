@@ -22,6 +22,7 @@ import (
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/games"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/hub"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/input"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/logbuf"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/media"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/metrics"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/mirror"
@@ -48,6 +49,9 @@ type Server struct {
 	Ask     Asker        // confirmacao na tela do projetor
 	HTTP    *http.Client // saida para a internet (foto do Google)
 	gflows  googleFlows
+	appr    approvals      // logins esperando o Autorizar no projetor
+	Logs    *logbuf.Buffer // ultimas linhas do log do agente
+	Update  Updater        // atualizacao pela release do GitHub
 	Store   Store  // loja F-Droid; nil = desligada
 	TmpDir  string // onde gravar APKs antes do pm install
 	fcache  findCache
@@ -373,6 +377,7 @@ func (s *Server) putSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	old := s.Config.Get()
+	v.Server = old.Server // porta, HTTPS, so-leitura e aprovacao: so pelo app do projetor
 	if v.DuckDNS.Domain != "" {
 		d, err := acmex.Normalize(v.DuckDNS.Domain)
 		if err != nil {

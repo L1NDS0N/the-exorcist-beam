@@ -18,6 +18,8 @@ import java.nio.ByteOrder;
  */
 public class BootReceiver extends BroadcastReceiver {
     static final String CMD = "cd /data/local/tmp && [ -x hy300d ] && { pidof hy300d >/dev/null || setsid ./hy300d > hy300d.log 2>&1 < /dev/null & }; sleep 2";
+    /** Volta ao agente anterior, guardado pela atualizacao, quando o novo nao sobe (#37). */
+    static final String ROLLBACK = "cd /data/local/tmp && [ -f hy300d.old ] && { kill $(pidof hy300d) 2>/dev/null; sleep 1; mv -f hy300d.old hy300d; }";
     static final int CNXN = 0x4e584e43, OPEN = 0x4e45504f, OKAY = 0x59414b4f, CLSE = 0x45534c43, AUTH = 0x48545541, WRTE = 0x45545257;
 
     @Override public void onReceive(Context ctx, Intent in) {
@@ -59,6 +61,10 @@ public class BootReceiver extends BroadcastReceiver {
         byte[] d = new byte[m[3]];
         in.readFully(d);
         return m;
+    }
+
+    static void rollback() {
+        for (int port : new int[]{38291, 5555}) if (open(port, "shell:" + ROLLBACK)) return;
     }
 
     static boolean run(int port) { return open(port, "shell:" + CMD); }

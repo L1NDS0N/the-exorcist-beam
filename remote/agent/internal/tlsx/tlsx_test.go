@@ -44,7 +44,7 @@ func TestPortaUnicaHTTPeHTTPS(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if r.StatusCode != 301 || r.Header.Get("Location") != "https://"+addr+"/x?y=1" {
+	if r.StatusCode != 307 || r.Header.Get("Location") != "https://"+addr+"/x?y=1" {
 		t.Fatalf("redirect: %d %q", r.StatusCode, r.Header.Get("Location"))
 	}
 	tc := &http.Client{Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}}}

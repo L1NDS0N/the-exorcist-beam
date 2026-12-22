@@ -103,5 +103,8 @@ export function scheduleRemaining(): number | null {
 /** Envia uma tecla com vibracao curta no celular. */
 export async function press(key: Parameters<typeof api.key>[0]) {
   navigator.vibrate?.(8)
-  try { await api.key(key) } catch { notify('Não deu para falar com o projetor') }
+  try { await api.key(key) } catch (e) {
+    const m = (e as Error).message
+    notify(m.startsWith('Modo só-leitura') ? m.trim() : 'Não deu para falar com o projetor')
+  }
 }

@@ -64,12 +64,8 @@ func (s *Server) withRoom(h func(http.ResponseWriter, *http.Request, *games.Room
 
 // roomUser devolve o usuario logado, se houver (estas rotas nao passam pela exigencia do guard).
 func (s *Server) roomUser(r *http.Request) string {
-	if c, _ := r.Cookie(cookieName); c != nil {
-		if u, ok := s.Auth.Check(c.Value); ok {
-			return u.Name
-		}
-	}
-	return ""
+	u, _ := s.Auth.Check(s.token(r))
+	return u.Name
 }
 
 func (s *Server) roomGuest(r *http.Request, room *games.Room) *games.Player {

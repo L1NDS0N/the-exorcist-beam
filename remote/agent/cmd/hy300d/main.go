@@ -29,6 +29,7 @@ import (
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/gauth"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/guard"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/input"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/logbuf"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/media"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/metrics"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/mirror"
@@ -36,6 +37,7 @@ import (
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/settings"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/stats"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/tlsx"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/update"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/webpush"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/webui"
 )
@@ -65,7 +67,11 @@ func main() {
 		return filepath.Join(*dataDir, n)
 	}
 
-	srv := &api.Server{Version: version, Now: time.Now, Web: webui.FS(), MinPreviewEvery: 10 * time.Second, PairEvery: 5 * time.Second, ScreenW: 1024, ScreenH: 600}
+	// o log tambem fica em memoria, para a aba Logs do app do projetor
+	logs := &logbuf.Buffer{Max: 300}
+	log.SetOutput(io.MultiWriter(os.Stderr, logs))
+
+	srv := &api.Server{Logs: logs, Version: version, Now: time.Now, Web: webui.FS(), MinPreviewEvery: 10 * time.Second, PairEvery: 5 * time.Second, ScreenW: 1024, ScreenH: 600}
 	if *fake {
 		srv.PairEvery = 0
 	}
@@ -102,6 +108,12 @@ func main() {
 		log.Fatal(err)
 	}
 	srv.Config = cfg
+	if *fake {
+		// simulado: o "projetor" autoriza sozinho e os E2E entram direto; ligue em POST /admin/server
+		_ = cfg.Update(func(v *settings.Values) { v.Server.ApproveLogins = false })
+	} else {
+		acmex.UseResolvers() // antes de qualquer acesso a internet, com HTTPS ligado ou nao
+	}
 	srv.Usage = apps.NewUsage(file("apps-usage.json"))
 	if *fake {
 		srv.Apps = apps.NewCatalog(device.SimApps, time.Now)
@@ -134,9 +146,14 @@ func main() {
 	if *fake {
 		srv.Google = fakeGoogle{}
 		srv.Ask = func(context.Context, guard.Alert, []byte) (guard.Result, error) { return guard.Result{Button: 1}, nil }
-	} else if googleID != "" && googleSecret != "" {
-		srv.Google = gauth.New(googleID, googleSecret)
+	} else {
 		srv.Ask = asker(srv, runner)
+		if googleID != "" && googleSecret != "" {
+			srv.Google = gauth.New(googleID, googleSecret)
+		}
+		if bin, err := os.Executable(); err == nil {
+			srv.Update = &update.Updater{API: "https://api.github.com/repos/L1NDS0N/the-exorcist-beam", HTTP: &http.Client{}, Bin: bin}
+		}
 	}
 	srv.TmpDir = "/data/local/tmp"
 	if *fake {
@@ -180,21 +197,21 @@ func main() {
 		}()
 	}
 	go protect(srv, runner)
-	srv.Addr = *addr
+	if v := cfg.Get().Server.HTTPS; v != "" { // escolha feita no app do projetor
+		*useTLS = v
+	}
 	srv.TLS = *useTLS == "on" || (*useTLS == "auto" && !*fake)
-	ln, err := net.Listen("tcp", *addr)
+	ln, err := listen(addr, cfg.Get().Server.Port)
 	if err != nil {
 		log.Fatal(err)
 	}
+	srv.Addr = *addr
 	if srv.TLS {
 		cert, err := tlsx.LoadOrCreate(file("cert.pem"), tlsx.LocalIPs(), time.Now())
 		if err != nil {
 			log.Fatal(err)
 		}
 		log.Printf("HTTPS ativo; impressao digital do certificado: %s", tlsx.Fingerprint(cert))
-		if !*fake {
-			acmex.UseResolvers()
-		}
 		cm := acmex.New(filepath.Dir(file("cert.pem")))
 		cm.Log = log.Printf
 		cm.Staging = *acmeStaging
@@ -218,6 +235,22 @@ func main() {
 	}
 	log.Printf("hy300d %s escutando em %s (simulado=%v, https=%v)", version, *addr, *fake, srv.TLS)
 	log.Fatal(http.Serve(ln, srv.Handler()))
+}
+
+// listen abre a porta escolhida no app do projetor. Se ela nao abrir, volta para a da flag:
+// sem painel, so daria para consertar pelo proprio projetor.
+func listen(addr *string, port int) (net.Listener, error) {
+	if port != 0 {
+		host, _, _ := net.SplitHostPort(*addr)
+		a := net.JoinHostPort(host, strconv.Itoa(port))
+		ln, err := net.Listen("tcp", a)
+		if err == nil {
+			*addr = a
+			return ln, nil
+		}
+		log.Printf("a porta %d nao abriu (%v); usando %s", port, err, *addr)
+	}
+	return net.Listen("tcp", *addr)
 }
 
 // screenrecord abre o encoder H.264 por hardware e devolve a saida padrao.
