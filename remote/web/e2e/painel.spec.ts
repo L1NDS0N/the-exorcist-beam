@@ -217,14 +217,15 @@ test('apps: gerenciar (limpar cache, desinstalar) e instalar do F-Droid', async 
   const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
   await nav.getByRole('button', { name: 'Apps' }).click()
   await page.getByRole('button', { name: 'Instalados' }).click()
-  await page.getByTestId('managed-app').filter({ hasText: 'org.fdroid.fdroid' }).getByRole('button').first().click()
+  await page.getByTestId('managed-app').filter({ hasText: 'org.fdroid.fdroid' }).click()
   await page.getByRole('button', { name: 'Limpar cache' }).click()
   await expect.poll(async () => (await calls()).includes('cmd package clear --cache-only org.fdroid.fdroid')).toBe(true)
   await page.getByRole('button', { name: 'Desinstalar' }).click()
   await expect.poll(async () => (await calls()).includes('pm uninstall org.fdroid.fdroid')).toBe(true)
   // o proprio painel e protegido: sem botao de desinstalar
-  await page.getByTestId('managed-app').filter({ hasText: 'io.hy300.painel' }).getByRole('button').first().click()
-  await expect(page.getByTestId('managed-app').filter({ hasText: 'io.hy300.painel' }).getByRole('button', { name: 'Desinstalar' })).toHaveCount(0)
+  await page.getByTestId('managed-app').filter({ hasText: 'io.hy300.painel' }).click()
+  await expect(page.locator('.app-detail')).toContainText('protegido')
+  await expect(page.locator('.app-detail').getByRole('button', { name: 'Desinstalar' })).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Loja F-Droid' }).click()
   await page.getByTestId('store-q').fill('newpipe')
@@ -259,5 +260,33 @@ test('midia: envia arquivo e link, toca no player do projetor e controla', async
   expect((await page.request.post('/api/cast/link', { data: { url: 'file:///etc/passwd' } })).status()).toBe(400)
   expect((await page.request.post('/api/cast/control', { data: { cmd: 'speed', v: '1.5' } })).status()).toBe(204)
   expect((await calls()).some((c) => c.includes('--es cmd speed --es v 1.5'))).toBe(true)
+  await page.evaluate(() => localStorage.removeItem('hy300.screenTab'))
+})
+
+test('compartilhar tela: abre a tela no projetor e o video chega por WebRTC', async ({ page, context, isMobile }) => {
+  test.skip(!!isMobile, 'celulares nao tem getDisplayMedia')
+  // no lugar da escolha de tela: um canvas animado
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getDisplayMedia = async () => {
+      const c = document.createElement('canvas'); c.width = 320; c.height = 180
+      const g = c.getContext('2d')!; let n = 0
+      setInterval(() => { g.fillStyle = `hsl(${n++ % 360},80%,50%)`; g.fillRect(0, 0, 320, 180) }, 50)
+      return c.captureStream(20)
+    }
+  })
+  await page.reload()
+  const calls = async () => (await (await page.request.get('/api/debug/calls')).json()) as string[]
+  const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
+  await nav.getByRole('button', { name: 'Espelho' }).click()
+  await page.getByRole('button', { name: 'Enviar mídia' }).click()
+  await page.getByTestId('share-start').click()
+  await expect.poll(async () => (await calls()).some((c) => c.includes('ShareActivity'))).toBe(true)
+  // o "projetor": a pagina local que o ShareActivity abre
+  const tv = await context.newPage()
+  await tv.goto(`http://127.0.0.1:${Number(process.env.PW_PORT ?? '8399') + 1000}/share`)
+  await expect.poll(() => tv.evaluate(() => (document.querySelector('video') as HTMLVideoElement).videoWidth), { timeout: 15000 }).toBeGreaterThan(0)
+  await expect(page.getByText('Ao vivo no projetor')).toBeVisible()
+  await page.getByTestId('share-stop').click()
+  await expect(tv.getByText('Compartilhamento encerrado')).toBeVisible()
   await page.evaluate(() => localStorage.removeItem('hy300.screenTab'))
 })

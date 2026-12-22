@@ -52,6 +52,8 @@ type Server struct {
 	fcache  findCache
 	Push    *Push // notificacoes Web Push; nil = desligado
 	Cast    *cast.Caster
+	Sleep   func(context.Context) error // "apagar a luz" (tela preta); nil = tecla SLEEP
+	share   shareRelay
 	Usage   *apps.Usage
 	Hub      *hub.Hub   // quem esta online e chat; nil = criado no Handler
 	WSTiming hub.Timing // sinal de vida do WebSocket; zero = padrao
@@ -119,6 +121,7 @@ func (s *Server) Handler() http.Handler {
 	}
 	s.pushRoutes(m)
 	s.castRoutes(m)
+	m.HandleFunc("GET /api/share/ws", s.shareSender)
 	m.HandleFunc("GET /api/exorcism", s.exorcismScan)
 	m.HandleFunc("POST /api/exorcism", s.exorcismApply)
 	m.HandleFunc("GET /api/assistant/tools", s.assistantTools)
@@ -253,6 +256,14 @@ func (s *Server) key(w http.ResponseWriter, r *http.Request) {
 		Key string `json:"key"`
 	}
 	if !readJSON(w, r, &body) {
+		return
+	}
+	if body.Key == "sleep" && s.Sleep != nil { // apagar a luz = tela preta neste projetor
+		if err := s.Sleep(r.Context()); err != nil {
+			http.Error(w, err.Error(), http.StatusBadGateway)
+		} else {
+			w.WriteHeader(http.StatusNoContent)
+		}
 		return
 	}
 	if err := s.Input.Key(r.Context(), body.Key); err != nil {

@@ -48,6 +48,7 @@ func main() {
 	addr := flag.String("addr", ":8300", "endereco de escuta")
 	fake := flag.Bool("fake-device", false, "dados simulados (dev/CI sem projetor)")
 	useTLS := flag.String("tls", "auto", "HTTPS na mesma porta: on, off ou auto (on no aparelho, off no simulado)")
+	localAddr := flag.String("local", "127.0.0.1:8301", "servidor so-local (player e tela compartilhada do APK)")
 	acmeStaging := flag.Bool("acme-staging", false, "usar o ambiente de testes do Let's Encrypt")
 	dataDir := flag.String("data", "/data/local/tmp/hy300d-data", "pasta de dados (agendamento, estatisticas)")
 	flag.Parse()
@@ -115,7 +116,9 @@ func main() {
 		defer cancel()
 		log.Printf("programador: executando %q", a)
 		switch a {
-		case "pause", "sleep":
+		case "sleep":
+			return blackScreen(ctx, runner.Run)
+		case "pause":
 			return srv.Input.Key(ctx, a)
 		case "poweroff":
 			_, err := runner.Run(ctx, "reboot", "-p")
@@ -151,13 +154,18 @@ func main() {
 		mediaDir = filepath.Join(os.TempDir(), "hy300d-media")
 	}
 	os.RemoveAll(mediaDir) // a fila nao sobrevive a reinicio: nao acumular arquivos
-	srv.Cast = &cast.Caster{Dir: mediaDir, LocalURL: "http://127.0.0.1:8301", State: alertDir + "/player.json", MaxBytes: 4 << 30,
+	srv.Cast = &cast.Caster{Dir: mediaDir, LocalURL: "http://" + *localAddr, State: alertDir + "/player.json", MaxBytes: 4 << 30,
 		Run: func(ctx context.Context, n string, a ...string) ([]byte, error) { return runner.Run(ctx, n, a...) }}
 	go func() {
-		if err := http.ListenAndServe("127.0.0.1:8301", srv.Cast.Files()); err != nil {
+		if err := http.ListenAndServe(*localAddr, srv.LocalHandler(srv.Cast.Files())); err != nil {
 			log.Printf("servidor de midia local: %v", err)
 		}
 	}()
+	srv.Sleep = func(ctx context.Context) error { return blackScreen(ctx, runner.Run) }
+	if !*fake {
+		keepAwake()
+		go ensureBootTrigger(runner)
+	}
 	go protect(srv, runner)
 	srv.TLS = *useTLS == "on" || (*useTLS == "auto" && !*fake)
 	ln, err := net.Listen("tcp", *addr)
@@ -314,6 +322,9 @@ func protect(srv *api.Server, runner device.Runner) {
 				return false, 0, err
 			}
 			awake, idle, ok := guard.ParsePower(string(out))
+			if awake && blackOn(ctx, run) {
+				awake = false // tela preta = luz "apagada" para a protecao
+			}
 			if !ok {
 				return awake, 0, nil // formato desconhecido: nunca apaga por engano
 			}
@@ -331,7 +342,7 @@ func protect(srv *api.Server, runner device.Runner) {
 			return showAlert(ctx, srv, run, a, "")
 		},
 		Poll: func(ctx context.Context, id string) (guard.Result, bool) { return pollAlert(ctx, run, id) },
-		Sleep: func(ctx context.Context) error { return srv.Input.Key(ctx, "sleep") },
+		Sleep: func(ctx context.Context) error { return blackScreen(ctx, run) },
 		Log:   log.Printf,
 	})
 	for {
@@ -426,4 +437,57 @@ func (fakeStore) Find(_ context.Context, q string) ([]appmgr.Hit, error) {
 func (fakeStore) Install(ctx context.Context, run appmgr.Runner, _, pkg string) (string, error) {
 	_, err := run(ctx, "pm", "install", "-r", "/data/local/tmp/fdroid-"+pkg+".apk")
 	return "0.29.3", err
+}
+
+// keepAwake impede a suspensao profunda do kernel. Neste firmware (RK3326) o aparelho as vezes
+// nao volta da suspensao: Wi-Fi some, o controle e o botao nao acordam e so tirando da tomada.
+// Com o wakelock, "apagar a luz" so desliga a tela/lampada; o sistema e a rede seguem no ar.
+// Precisa de root (o APK sobe o agente como root); sem root apenas avisa no log.
+func keepAwake() {
+	if err := os.WriteFile("/sys/power/wake_lock", []byte("hy300d"), 0); err != nil {
+		log.Printf("wakelock indisponivel (%v): apagar a luz pode suspender o aparelho", err)
+		return
+	}
+	log.Printf("wakelock ativo: apagar a luz nao suspende o sistema")
+}
+
+// ensureBootTrigger deixa a Home invisivel do APK como tela inicial padrao. O fabricante bloqueia o
+// BOOT_COMPLETED e apaga servicos de acessibilidade de terceiros, mas o Android sempre abre a Home ao
+// ligar; ela sobe o agente e passa na hora para o launcher de verdade (Projectivy).
+func ensureBootTrigger(r device.Runner) {
+	const home = "io.hy300.painel/.HomeActivity"
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	out, _ := r.Run(ctx, "cmd", "package", "query-activities", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.HOME")
+	if !strings.Contains(string(out), "io.hy300.painel") {
+		return // APK antigo ou ausente
+	}
+	cur, _ := r.Run(ctx, "cmd", "package", "resolve-activity", "--brief", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.HOME")
+	if strings.Contains(string(cur), home) {
+		return
+	}
+	// papel de Home (Android 10+) sem a caixa "qual app usar", e a atividade preferida
+	r.Run(ctx, "cmd", "role", "add-role-holder", "android.app.role.HOME", "io.hy300.painel", "0")
+	if _, err := r.Run(ctx, "cmd", "package", "set-home-activity", home); err == nil {
+		log.Printf("Home invisivel ativada (%s): o agente sobe sozinho no boot", home)
+	}
+}
+
+// BlackActivity: "apagar a luz" sem suspender (ver BlackActivity.java no APK).
+const blackActivity = "io.hy300.painel/.BlackActivity"
+
+func blackScreen(ctx context.Context, run func(context.Context, string, ...string) ([]byte, error)) error {
+	_, err := run(ctx, "am", "start", "-n", blackActivity)
+	return err
+}
+
+// blackOn diz se a tela preta esta na frente.
+func blackOn(ctx context.Context, run func(context.Context, string, ...string) ([]byte, error)) bool {
+	out, _ := run(ctx, "dumpsys", "activity", "activities")
+	for _, l := range strings.Split(string(out), "\n") {
+		if strings.Contains(l, "mResumedActivity") || strings.Contains(l, "ResumedActivity:") {
+			return strings.Contains(l, "BlackActivity")
+		}
+	}
+	return false
 }

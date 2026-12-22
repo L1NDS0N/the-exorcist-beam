@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test'
 
 // PW_PORT: porta do agente simulado (sessoes em paralelo usam portas diferentes)
 const PORT = process.env.PW_PORT ?? '8399'
+export const LOCAL_PORT = String(Number(PORT) + 1000) // servidor so-local do agente (no projetor: 8301)
 
 // E2E contra o agente Go em modo simulado (-fake-device), com o painel ja embutido (rode `npm run build` antes).
 export default defineConfig({
@@ -14,7 +15,7 @@ export default defineConfig({
     { name: 'pc', use: { viewport: { width: 1366, height: 800 } } },
   ],
   webServer: {
-    command: `go run ./cmd/hy300d -fake-device -addr 127.0.0.1:${PORT}`,
+    command: `go run ./cmd/hy300d -fake-device -addr 127.0.0.1:${PORT} -local 127.0.0.1:${LOCAL_PORT}`,
     cwd: '../agent',
     url: `http://127.0.0.1:${PORT}/api/health`,
     reuseExistingServer: true,
