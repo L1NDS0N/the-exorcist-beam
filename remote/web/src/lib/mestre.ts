@@ -67,8 +67,8 @@ ${clean(JSON.stringify({ historia_ate_aqui: v.story ?? [], acoes: acts }))}
 }
 
 /** Pede a narração à IA. Devolve null sem IA configurada ou se ela não narrar. */
-export async function narrate(v: MestreView, nameOf: (id: string) => string, cfg: AIConfig | null = loadConfig(), fetchFn?: typeof fetch): Promise<Narration | null> {
-  if (!cfg) return null
+export async function narrate(v: MestreView, nameOf: (id: string) => string, cfg?: AIConfig, fetchFn?: typeof fetch): Promise<Narration | null> {
+  if (!cfg && !loadConfig()) return null
   let out: Narration | null = null
   const history: Msg[] = [{ role: 'user', content: mestrePrompt(v, nameOf) }]
   await runTurn({

@@ -1,6 +1,8 @@
 import { For, Show, createEffect, createSignal, lazy, onCleanup } from 'solid-js'
 import { aiKey, aiStep, moods } from '../../lib/aiplayer'
 import { loadConfig } from '../../lib/assistant'
+import { describe } from '../../lib/aikeys'
+import { AIPicker } from '../AssistantSettings'
 import type { AIMood, RoomState } from '../../lib/games'
 import type { RoomLink } from '../../lib/room'
 import { notify } from '../../lib/store'
@@ -58,7 +60,8 @@ export function AIPanel(p: { link: RoomLink }) {
     <section class="card g-card" data-testid="ai-panel">
       <CardHead title="Jogar com a IA" icon="robot" info="A IA entra como jogadora, joga e comenta no chat. Usa a IA configurada no Assistente deste navegador; a chave não sai daqui, e as chamadas saem deste celular." />
       <Show when={cfg} fallback={<p class="hint" style={{ margin: 0 }}>Configure uma IA no painel, em <b>Apps › IA</b>, para ligar este modo.</p>}>
-        <label class="g-ai-toggle"><input type="checkbox" checked={on()} data-testid="ai-toggle" onChange={(e) => set(e.currentTarget.checked)} /> IA na sala ({cfg!.model})</label>
+        <label class="g-ai-toggle"><input type="checkbox" checked={on()} data-testid="ai-toggle" onChange={(e) => set(e.currentTarget.checked)} /> IA na sala ({describe(cfg!)})</label>
+        <AIPicker />
         <Show when={on()}>
           <div class="g-ai-moods" role="group" aria-label="Personalidade da IA">
             <For each={moods}>{(m) => (
@@ -77,12 +80,11 @@ export function AIPanel(p: { link: RoomLink }) {
  */
 export function useAIPlayer(link: RoomLink) {
   let busy = false, lastAt = 0, timer: ReturnType<typeof setTimeout> | undefined, done = ''
-  const cfg = loadConfig()
   const off = link.onAIError(() => { /* jogada recusada: a IA tenta de novo na próxima mudança */ })
   const send = (inner: object) => link.send({ type: 'as_ai', data: inner })
   const key = () => {
     const st = link.state()
-    if (!st || !st.control || !st.aiMood || !cfg) return ''
+    if (!st || !st.control || !st.aiMood || !loadConfig()) return ''
     // a própria fala da IA não a faz pensar de novo
     const lastFrom = st.chat?.at(-1)?.from
     return lastFrom === st.aiId ? aiKey({ ...st, chat: st.chat?.slice(0, -1) }) : aiKey(st)
@@ -95,7 +97,7 @@ export function useAIPlayer(link: RoomLink) {
     const wait = lastAt + 6000 - Date.now()
     if (wait > 0) { timer = setTimeout(run, wait); return }
     busy = true; lastAt = Date.now(); done = k
-    try { await aiStep(st, send, cfg) } catch (e) { notify(`IA: ${(e as Error).message.slice(0, 120)}`) }
+    try { await aiStep(st, send) } catch (e) { notify(`IA: ${(e as Error).message.slice(0, 120)}`) }
     busy = false
     if (key() !== done && !timer) timer = setTimeout(run, 1000)
   }

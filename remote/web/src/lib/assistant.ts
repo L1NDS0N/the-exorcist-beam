@@ -1,27 +1,13 @@
 // Assistente de IA: o loop roda no navegador, com a chave do proprio usuario (localStorage).
 // O agente no projetor nunca recebe a chave; ele so valida e executa ferramentas da lista fechada.
 
-export type Provider = 'gemini' | 'openrouter' | 'openai' | 'custom'
-export type AIConfig = { provider: Provider; baseUrl: string; model: string; key: string }
+import { AIHttpError, loadStore, usable, withRotation, type AIConfig, type AIStore } from './aikeys'
+export type { AIConfig, AIStore, Provider } from './aikeys'
 
-export const presets: Record<Provider, { label: string; baseUrl: string; model: string }> = {
-  gemini: { label: 'Google Gemini', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.5-flash' },
-  openrouter: { label: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1', model: 'google/gemini-2.5-flash' },
-  openai: { label: 'OpenAI', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
-  custom: { label: 'Outro (compatível com OpenAI)', baseUrl: 'http://localhost:11434/v1', model: 'llama3.1' },
-}
-
-const KEY = 'hy300.ai'
-
-export function loadConfig(store: Pick<Storage, 'getItem'> = localStorage): AIConfig | null {
-  try {
-    const c = JSON.parse(store.getItem(KEY) ?? 'null') as AIConfig | null
-    return c && c.baseUrl && c.model ? c : null
-  } catch { return null }
-}
-export function saveConfig(c: AIConfig | null, store: Pick<Storage, 'setItem' | 'removeItem'> = localStorage) {
-  if (c) store.setItem(KEY, JSON.stringify(c))
-  else store.removeItem(KEY)
+/** Chaves prontas neste navegador (ligadas e com modelo escolhido), ou null se nenhuma. */
+export function loadConfig(store: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> = globalThis.localStorage): AIStore | null {
+  const s = loadStore(store)
+  return usable(s).length ? s : null
 }
 
 /** Links de referencia mostrados no chat (verificados). */
@@ -73,7 +59,10 @@ export type Events = {
 
 /** Roda o loop: modelo -> ferramentas -> modelo, ate uma resposta sem ferramentas (ou o limite). */
 export async function runTurn(opts: {
-  cfg: AIConfig
+  /** Destino fixo; sem ele, usa as chaves deste navegador com revezamento. */
+  cfg?: AIConfig
+  /** Onde estão as chaves (testes); padrão localStorage. */
+  store?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
   tools: ToolDef[]
   history: Msg[]
   callTool: (name: string, args: unknown) => Promise<ToolResult>
@@ -86,17 +75,22 @@ export async function runTurn(opts: {
   const { cfg, tools, callTool, events = {} } = opts
   const f = opts.fetchFn ?? fetch
   const msgs = [...opts.history]
-  const url = cfg.baseUrl.replace(/\/+$/, '') + '/chat/completions'
   const toolSpec = tools.map((t) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.parameters } }))
   for (let step = 0; step < (opts.maxSteps ?? 8); step++) {
-    const r = await f(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...(cfg.key ? { Authorization: `Bearer ${cfg.key}` } : {}) },
-      body: JSON.stringify({ model: cfg.model, messages: [{ role: 'system', content: opts.system ?? systemPrompt }, ...msgs]
-, tools: toolSpec }),
-    })
-    if (!r.ok) throw new Error(`Provedor de IA respondeu ${r.status}: ${(await r.text()).slice(0, 300)}`)
-    const j = await r.json()
+    const body = { messages: [{ role: 'system', content: opts.system ?? systemPrompt }, ...msgs], tools: toolSpec }
+    const call = async (c: AIConfig) => {
+      let r: Response
+      try {
+        r = await f(c.baseUrl.replace(/\/+$/, '') + '/chat/completions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...(c.key ? { Authorization: `Bearer ${c.key}` } : {}) },
+          body: JSON.stringify({ model: c.model, ...body }),
+        })
+      } catch { throw new AIHttpError(0, 'Sem resposta do provedor de IA (rede ou bloqueio de CORS)') }
+      if (!r.ok) throw new AIHttpError(r.status, `Provedor de IA respondeu ${r.status}: ${(await r.text()).slice(0, 300)}`)
+      return r.json()
+    }
+    const j = cfg ? await call(cfg) : await withRotation(call, opts.store ? { store: opts.store } : {})
     const m = j.choices?.[0]?.message
     if (!m) throw new Error('Resposta inesperada do provedor de IA')
     const calls: ToolCall[] = m.tool_calls ?? []
