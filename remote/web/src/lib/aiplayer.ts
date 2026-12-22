@@ -26,6 +26,8 @@ export const moveHints: Record<string, string> = {
   royale: 'Na fase "place", kind "ready" (data nulo). Na fase "battle", kind "shoot" com {"x","y"} numa casa "." do grid que não seja do seu barco (mine).',
   fantasma: 'Veja seu papel em role. Líder na fase "team": kind "team" com a lista de ids. Fase "vote": kind "vote" com true/false. Na equipe, fase "mission": kind "card" com false (limpar) ou true (assombrar, só fantasma). Fase "lamp" (líder): kind "lamp" com um id da equipe anterior. Fase "hunt" (fantasma): kind "hunt" com o id de quem acha que é o Médium. Nunca revele seu papel no chat.',
   mestre: 'Neste jogo a IA é a mestra e não faz jogadas: no máximo comente no chat.',
+  infiltrado: 'Se spyYou é true, você é o infiltrado e só sabe o tema: blefe. Na fase "clue", quando turn é o seu id, kind "clue" com UMA palavra de dica (sem entregar a palavra, se você a conhece). Na fase "vote", kind "vote" com o id de quem você acha que é o infiltrado (nunca você). Na fase "guess", se você é o infiltrado, kind "guess" com a palavra que acha que é. Nunca revele a palavra no chat.',
+  duplas: 'Se giver é o seu id, você vê word: na fase "hint", kind "hint" com UMA palavra de dica que não contenha a palavra. Se você está em teams[team] e não é o giver, na fase "guess" kind "guess" com um chute. Nunca diga a palavra no chat.',
   naval: 'Na fase "place", kind "place" com a frota: lista de {"x","y","len","v"}. Na fase "battle", kind "shoot" com {"t": id do inimigo, "x", "y"}.',
 }
 

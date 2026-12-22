@@ -10,6 +10,12 @@ const room = (over: Partial<RoomState> = {}): RoomState => ({
 })
 
 describe('IA na sala', () => {
+  it('sabe jogar o Infiltrado e a Senha em Dupla', () => {
+    const t = turnPrompt(room({ game: { id: 'infiltrado', name: 'O Infiltrado', about: '', min: 3 }, aiView: { phase: 'clue', spyYou: true, theme: 'Animais' } }), () => '?')
+    expect(t).toContain('spyYou')
+    expect(t).toContain('kind "vote"')
+    expect(turnPrompt(room({ game: { id: 'duplas', name: 'Senha em Dupla', about: '', min: 2 } }), () => '?')).toContain('kind "hint"')
+  })
   it('monta o pedido com dica do jogo e dados embalados', () => {
     const t = turnPrompt(room(), (id) => (id === 'p1' ? 'Ana' : 'IA'))
     expect(t).toContain('kind "guess"')
