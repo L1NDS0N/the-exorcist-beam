@@ -3,6 +3,7 @@ package games
 import (
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"time"
 )
@@ -69,7 +70,10 @@ var qzBank = strings.Split(""+
 	"👠🕛🎃|Filme|cinderela\n"+
 	"🐉🔥🛡️|Coisa|dragao", "\n")
 
-type qzItem struct{ Emoji, Theme string; Answers []string }
+type qzItem struct {
+	Emoji, Theme string
+	Answers      []string
+}
 
 func qzParse(s string) qzItem {
 	f := strings.SplitN(s, "|", 3)
@@ -83,6 +87,8 @@ func qzParse(s string) qzItem {
 type qzOptions struct {
 	Questions int `json:"questions"`
 	Seconds   int `json:"seconds"`
+	// Cards: sorteio do repertorio estatico feito pelo navegador do anfitriao (#90).
+	Cards []webCard `json:"cards,omitempty"`
 }
 
 type qzHit struct {
@@ -112,8 +118,11 @@ func quizDef() Def {
 			}
 			o.Questions, o.Seconds = min(max(o.Questions, 3), 30), min(max(o.Seconds, 10), 60)
 			g := &quiz{opt: o}
-			for _, l := range qzBank {
-				g.pool = append(g.pool, card{l, ""})
+			if g.pool = qzWebPool(o.Cards); len(g.pool) < 5 {
+				g.pool = nil // sem rede: enigmas embutidos
+				for _, l := range qzBank {
+					g.pool = append(g.pool, qzCard(l))
+				}
 			}
 			return g, nil
 		}}
@@ -227,4 +236,37 @@ func (g *quiz) View(_ *Room, p *Player) any {
 		v.Mine = g.answered(p.ID)
 	}
 	return v
+}
+
+// qzCard: linha do banco como carta; as respostas viram variantes (nao repete
+// enigma de mesma resposta).
+func qzCard(line string) card {
+	f := strings.SplitN(line, "|", 3)
+	return card{Word: line, Theme: "quiz", Alt: strings.Split(f[2], ";")}
+}
+
+// qzWebPool monta linhas do banco a partir dos enigmas que o navegador mandou.
+func qzWebPool(in []webCard) []card {
+	var out []card
+	seen := map[string]bool{}
+	for _, c := range in[:min(len(in), maxWebCards)] {
+		e, t := tidy(c.Emoji, 40), tidy(c.Hint, 30)
+		ans := []string{tidy(c.Word, 60)}
+		for _, a := range c.Alt[:min(len(c.Alt), 8)] {
+			ans = append(ans, tidy(a, 60))
+		}
+		ans = slices.DeleteFunc(ans, func(a string) bool { return fold(a) == "" || strings.ContainsAny(a, "|;") })
+		if e == "" || t == "" || len(ans) == 0 || strings.ContainsAny(e+t, "|;") {
+			continue
+		}
+		x := qzCard(e + "|" + t + "|" + strings.Join(ans, ";"))
+		if slices.ContainsFunc(x.Alt, func(a string) bool { return seen[fold(a)] }) {
+			continue
+		}
+		for _, a := range x.Alt {
+			seen[fold(a)] = true
+		}
+		out = append(out, x)
+	}
+	return out
 }
