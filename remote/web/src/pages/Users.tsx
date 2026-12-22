@@ -1,5 +1,6 @@
 import { For, Match, Show, Switch, createSignal } from 'solid-js'
-import { me, type Role } from '../lib/auth'
+import { me, signupApi, type Role } from '../lib/auth'
+import { api } from '../lib/api'
 import { notify } from '../lib/store'
 import { useSWR } from '../lib/swr'
 import { canBlock, canDelete, methodLabel, shortAgent, usersApi, when, type AdminUser } from '../lib/users'
@@ -108,7 +109,38 @@ function Accounts() {
           </button>
         </form>
       </section>
+      <SelfSignup />
     </>
+  )
+}
+
+/** Autocadastro (#69): liga/desliga e mostra os ultimos pedidos. */
+function SelfSignup() {
+  const st = useSWR('admin.signups', signupApi.log)
+  const toggle = async () => {
+    try {
+      const v = await api.settings()
+      await api.saveSettings({ ...v, server: { ...v.server!, selfSignup: !st.data()?.enabled } })
+      notify(st.data()?.enabled ? 'Autocadastro desligado' : 'Autocadastro ligado')
+      await st.revalidate()
+    } catch (e) { fail(e) }
+  }
+  const result: Record<string, string> = { pedido: 'pediu', criada: 'conta criada', logado: 'aparelho logado', recusado: 'recusado no projetor', 'codigo-errado': 'código errado', limite: 'barrado (limite)' }
+  return (
+    <section class="card" data-testid="self-signup">
+      <CardHead title="Autocadastro" icon="users" info="Quem está na sala cria a própria conta pelo app ou pelo painel. O projetor mostra um código de 6 dígitos e um QR por 2 minutos; a conta nova é sempre usuário comum. Para bloquear ou excluir, use a lista acima." />
+      <Show when={st.data()} fallback={<Skeleton n={2} />}>
+        <div class="kv" style={{ 'align-items': 'center' }}>
+          <span>{st.data()!.enabled ? 'Ligado' : 'Desligado'}</span>
+          <AsyncButton testid="self-signup-toggle" run={toggle}>{st.data()!.enabled ? 'Desligar' : 'Ligar'}</AsyncButton>
+        </div>
+        <div class="opts">
+          <For each={[...st.data()!.log].reverse()} fallback={<p class="muted">Nenhum pedido ainda.</p>}>
+            {(e) => <div class="kv"><span><strong>{e.name || '?'}</strong> <span class="muted">· {e.mode} · {e.ip}</span></span><span class="muted">{result[e.result] ?? e.result} · {when(e.at)}</span></div>}
+          </For>
+        </div>
+      </Show>
+    </section>
   )
 }
 

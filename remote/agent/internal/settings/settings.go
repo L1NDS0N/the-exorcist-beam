@@ -55,6 +55,7 @@ type Server struct {
 	HTTPS         string `json:"https"`         // "on", "off" ou "" = a flag -tls
 	ReadOnly      bool   `json:"readOnly"`      // so o root muda o aparelho pelo painel
 	ApproveLogins bool   `json:"approveLogins"` // login por senha espera o Autorizar no projetor
+	SelfSignup    bool   `json:"selfSignup"`    // contas novas pelo app/painel, confirmadas no projetor
 }
 
 type DuckDNS struct {
@@ -68,7 +69,7 @@ func Defaults() Values {
 	return Values{
 		Idle:    Idle{Enabled: true, Minutes: 5, WarnSeconds: 30, KeepIfPlaying: true, KeepIfPanel: true},
 		Thermal: Thermal{Enabled: true, LimitC: 85, NoReplySeconds: 60, ReAlertDeltaC: 3},
-		Server:  Server{ApproveLogins: true},
+		Server:  Server{ApproveLogins: true, SelfSignup: true},
 		Telemetry: Telemetry{Seconds: 30},
 	}
 }

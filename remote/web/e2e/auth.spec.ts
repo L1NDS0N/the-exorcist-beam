@@ -21,7 +21,7 @@ test('entrar com senha e sair', async ({ page }) => {
   await ensureLogin(page)
   await page.request.post('/api/auth/logout')
   await page.goto('/')
-  await page.getByRole('button', { name: 'Entrar com senha' }).click()
+  await page.getByRole('button', { name: 'Já tenho conta' }).click()
   await page.getByLabel('Nome').fill(ADMIN.name)
   await page.getByLabel('Senha').fill(ADMIN.password)
   await page.getByRole('button', { name: 'Entrar', exact: true }).click()

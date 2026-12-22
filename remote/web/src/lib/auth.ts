@@ -27,6 +27,7 @@ export async function refreshMe() {
     const b = await r.json().catch(() => ({}))
     setNeedsSetup(!!b.setup)
     setGoogleOn(!!b.google)
+    setSignupOn(!!b.signup)
     setMe(null)
   }
 }
@@ -57,3 +58,33 @@ export function takePairSecret(): string | null {
   history.replaceState(null, '', location.pathname)
   return m[1]
 }
+
+/** O projetor aceita autocadastro (#69). */
+export const [signupOn, setSignupOn] = createSignal(false)
+
+export const signupApi = {
+  /** device = logar este aparelho numa conta que ja existe (com a senha). */
+  start: (name: string, password: string, device = false) =>
+    call<{ id: string; expiresAt: string }>('POST', '/api/auth/signup/start', { name, password, device }),
+  confirm: (p: { id?: string; code?: string; secret?: string }) => call<{ name: string }>('POST', '/api/auth/signup/confirm', p),
+  cancel: (id: string) => call<void>('POST', '/api/auth/signup/cancel', { id }),
+  log: () => call<{ enabled: boolean; log: { at: string; name: string; ip: string; mode: string; result: string }[] }>('GET', '/api/admin/signups'),
+}
+
+/** Le o segredo do QR de autocadastro (#signup=...) e limpa a barra de endereco. */
+export function takeSignupSecret(): string | null {
+  const m = location.hash.match(/^#signup=([\w-]+)$/)
+  if (!m) return null
+  history.replaceState(null, '', location.pathname)
+  return m[1]
+}
+
+/** Extrai o segredo de um texto lido no QR (link completo ou so o segredo). */
+export function signupSecretFrom(text: string): string | null {
+  const m = text.match(/#signup=([\w-]+)/)
+  return m ? m[1] : null
+}
+
+/** Ponte do app Android (remote/phone): leitor de QR embutido. */
+type BeamBridge = { scanQr?: () => void }
+export const beamApp = (): BeamBridge | undefined => (window as unknown as { BeamApp?: BeamBridge }).BeamApp
