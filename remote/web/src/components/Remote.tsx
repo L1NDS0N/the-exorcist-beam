@@ -1,8 +1,10 @@
-import { For, Show, createSignal, onSettled } from 'solid-js'
+import { For, Show } from 'solid-js'
 import { api, type AppInfo } from '../lib/api'
 import { press, notify, shortcuts } from '../lib/store'
+import { useSWR } from '../lib/swr'
 import { catalog, type ShortcutId } from '../lib/shortcuts'
 import { Icon } from './Icon'
+import { listen, listening } from '../lib/voice'
 
 /** D-pad circular do controle. */
 export function DPad() {
@@ -12,7 +14,7 @@ export function DPad() {
       <button data-tip="Baixo" class="d" aria-label="Baixo" onClick={() => press('down')}><Icon name="down" /></button>
       <button data-tip="Esquerda" class="l" aria-label="Esquerda" onClick={() => press('left')}><Icon name="left" /></button>
       <button data-tip="Direita" class="r" aria-label="Direita" onClick={() => press('right')}><Icon name="right" /></button>
-      <button data-tip="OK" class="ok" aria-label="OK" onClick={() => press('ok')}>OK</button>
+      <button class="ok" aria-label="OK" onClick={() => press('ok')}>OK</button>
     </div>
   )
 }
@@ -41,7 +43,7 @@ export function MoreKeys(p: { on: Handlers }) {
       case 'schedule': return p.on.schedule()
       case 'mute': return press('mute')
       case 'menu': return press('menu')
-      case 'mic': return notify('Comando de voz chega com o certificado válido (#29)')
+      case 'mic': return listen()
       default:
         try { await api.action(id) } catch { notify('Não deu para abrir no projetor') }
     }
@@ -50,8 +52,8 @@ export function MoreKeys(p: { on: Handlers }) {
     <Show when={shortcuts().length > 0}>
       <div class="more" role="group" aria-label="Atalhos">
         <For each={shortcuts()}>{(id) => (
-          <button aria-label={catalog[id].label} data-tip={catalog[id].label} onClick={() => run(id)}>
-            <Icon name={catalog[id].icon} /><span>{catalog[id].label}</span>
+          <button aria-label={catalog[id].label} onClick={() => run(id)}>
+            <Icon name={catalog[id].icon} /><span>{id === 'mic' && listening() ? 'Ouvindo…' : catalog[id].label}</span>
           </button>
         )}</For>
       </div>
@@ -59,30 +61,41 @@ export function MoreKeys(p: { on: Handlers }) {
   )
 }
 
-const [apps, setApps] = createSignal<AppInfo[] | null>(null)
-let loading = false
-
-/** Fileira de apps: mais usados primeiro (padrao quando ainda nao ha historico). Carrega uma vez, sem polling. */
-export function AppsRow(p: { max?: number }) {
-  onSettled(() => {
-    if (apps() || loading) return
-    loading = true
-    api.apps().then(setApps).catch(() => setApps([])).finally(() => { loading = false })
-  })
+/** Atalhos de apps: mais usados primeiro (padrao quando ainda nao ha historico). Fileira rolavel ou grade (Inicio). Sem polling. */
+export function AppsRow(p: { max?: number; grid?: boolean }) {
+  const max = () => p.max ?? 8
+  const apps = useSWR('apps', api.apps)
   const open = async (a: AppInfo) => {
     try { await api.openApp(a.package); notify(`Abrindo ${a.label}`) } catch { notify(`Não deu para abrir ${a.label}`) }
   }
   return (
-    <Show when={(apps() ?? []).length > 0}>
-      <div class="apps-row" role="group" aria-label="Apps">
-        <For each={(apps() ?? []).slice(0, p.max ?? 8)}>{(a) => (
-          <button class="app" onClick={() => open(a)} data-tip={a.label} data-testid="app">
+    <Show when={(apps.data() ?? []).length > 0} fallback={
+      <Show when={!apps.data() && !apps.error()}>
+        <div class={p.grid ? 'apps-row grid' : 'apps-row'} aria-busy="true" aria-label="Carregando apps">
+          <For each={Array.from({ length: max() })}>{() => <span class="app-tap skeleton"><span class="sk sk-ic" /><span class="sk sk-line" /></span>}</For>
+        </div>
+      </Show>
+    }>
+      <div class={p.grid ? 'apps-row grid' : 'apps-row'} role="group" aria-label="Apps">
+        <For each={apps.data()!.slice(0, max())}>{(a) => (
+          <button class="app-tap" onClick={() => open(a)} data-testid="app">
             <img src={`/api/apps/${a.package}/icon`} alt="" loading="lazy" width="40" height="40" />
             <span>{a.label}</span>
           </button>
         )}</For>
       </div>
     </Show>
+  )
+}
+
+/** Lembrete dos atalhos de teclado (so no PC). */
+export function KeyHints() {
+  return (
+    <div class="shortcuts pc-only">
+      <span><span class="kbd">←↑→↓</span> navegar</span><span><span class="kbd">Enter</span> OK</span>
+      <span><span class="kbd">Esc</span> voltar</span><span><span class="kbd">T</span> digitar</span>
+      <span><span class="kbd">?</span> todos os atalhos</span>
+    </div>
   )
 }
 

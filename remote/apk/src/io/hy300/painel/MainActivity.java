@@ -38,16 +38,19 @@ import java.net.URL;
 /**
  * App na grade do projetor: painel de administracao do servidor (issues #29 e #37), por D-pad, em abas.
  * Inicio (QR e endereco), Usuarios (online, lista, bloqueio, historico), Servidor (ligar/desligar,
- * reiniciar, status, iniciar no boot) e Root (senha, regerar, encerrar sessoes).
+ * reiniciar, status, iniciar no boot, porta, HTTPS, so-leitura, atualizar), Root (senha, regerar,
+ * encerrar sessoes) e Logs (do agente).
  * Tudo vem do agente no servidor local 127.0.0.1:8301 (/access e /admin/*), que so atende o APK.
  */
 public class MainActivity extends Activity {
     static final String LOCAL = "http://127.0.0.1:8301";
     static final int BG = Color.rgb(18, 18, 22), FG = Color.rgb(230, 230, 236), DIM = Color.rgb(150, 150, 160), ACCENT = Color.rgb(206, 203, 246);
     private final Handler ui = new Handler(Looper.getMainLooper());
+    /** O que nao pode se perder ao trocar de aba ou sair do app (o refresh() limpa a fila do ui). */
+    private final Handler keep = new Handler(Looper.getMainLooper());
     private AccessView access;
     private FrameLayout content;
-    private final Button[] tabs = new Button[4];
+    private final Button[] tabs = new Button[5];
     private int tab;
     private boolean started, visible, stopped;
 
@@ -59,7 +62,7 @@ public class MainActivity extends Activity {
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER);
         bar.setPadding(0, dp(8), 0, dp(4));
-        String[] names = {"Início", "Usuários", "Servidor", "Root"};
+        String[] names = {"Início", "Usuários", "Servidor", "Root", "Logs"};
         for (int i = 0; i < names.length; i++) {
             final int t = i;
             tabs[i] = button(names[i], v -> select(t));
@@ -90,7 +93,7 @@ public class MainActivity extends Activity {
     private void select(int t) {
         tab = t;
         for (int i = 0; i < tabs.length; i++) tabs[i].setSelected(i == t);
-        content.removeAllViews();
+        clear();
         if (t == 0) { content.addView(access); }
         refresh();
     }
@@ -100,7 +103,8 @@ public class MainActivity extends Activity {
         if (tab == 0) loadAccess();
         else if (tab == 1) loadUsers();
         else if (tab == 2) loadServer();
-        else loadRoot();
+        else if (tab == 3) loadRoot();
+        else loadLogs();
     }
 
     // ---------- HTTP ----------
@@ -108,27 +112,37 @@ public class MainActivity extends Activity {
     interface Done { void run(String body, String err); }
 
     /** Chamada ao agente fora da thread de UI; o resultado volta na UI. */
-    private void call(String method, String path, String body, Done done) {
+    private void call(String method, String path, String body, Done done) { call(method, path, body, 5000, ui, done); }
+
+    private void call(String method, String path, String body, int readMs, Handler h, Done done) {
         new Thread(() -> {
             String out = null, err = null;
-            try {
-                HttpURLConnection c = (HttpURLConnection) new URL(LOCAL + path).openConnection();
-                c.setConnectTimeout(1500); c.setReadTimeout(5000);
-                c.setRequestMethod(method);
-                if (body != null) {
-                    c.setDoOutput(true);
-                    c.setRequestProperty("Content-Type", "application/json");
-                    try (OutputStream o = c.getOutputStream()) { o.write(body.getBytes("UTF-8")); }
-                }
-                int code = c.getResponseCode();
-                InputStream in = code < 400 ? c.getInputStream() : c.getErrorStream();
-                String text = "";
-                if (in != null) try (InputStream i = in) { text = read(i); }
-                if (code < 400) out = text; else err = text.trim().isEmpty() ? "erro " + code : text.trim();
-            } catch (Exception e) { err = "O servidor não respondeu"; }
+            try { out = http(method, path, body, readMs); }
+            catch (Refused e) { err = e.getMessage(); }
+            catch (Exception e) { err = "O servidor não respondeu"; }
             final String o = out, er = err;
-            ui.post(() -> done.run(o, er));
+            h.post(() -> done.run(o, er));
         }).start();
+    }
+
+    /** O agente respondeu com erro; a mensagem e a dele. */
+    static class Refused extends Exception { Refused(String m) { super(m); } }
+
+    static String http(String method, String path, String body, int readMs) throws Exception {
+        HttpURLConnection c = (HttpURLConnection) new URL(LOCAL + path).openConnection();
+        c.setConnectTimeout(1500); c.setReadTimeout(readMs);
+        c.setRequestMethod(method);
+        if (body != null) {
+            c.setDoOutput(true);
+            c.setRequestProperty("Content-Type", "application/json");
+            try (OutputStream o = c.getOutputStream()) { o.write(body.getBytes("UTF-8")); }
+        }
+        int code = c.getResponseCode();
+        InputStream in = code < 400 ? c.getInputStream() : c.getErrorStream();
+        String text = "";
+        if (in != null) try (InputStream i = in) { text = read(i); }
+        if (code >= 400) throw new Refused(text.trim().isEmpty() ? "erro " + code : text.trim());
+        return text;
     }
 
     static String read(InputStream in) throws java.io.IOException {
@@ -179,6 +193,31 @@ public class MainActivity extends Activity {
 
     private void loadUsers() {
         LinearLayout list = page();
+        call("GET", "/admin/logins", null, (b, err) -> {
+            if (tab != 1) return;
+            if (err == null) logins(list, b);
+            loadOnline(list);
+        });
+    }
+
+    /** Pedidos de entrada que ninguem respondeu no aviso da tela. */
+    private void logins(LinearLayout list, String body) {
+        try {
+            JSONArray a = new JSONArray(body);
+            if (a.length() == 0) return;
+            header(list, "Esperando aprovação");
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject o = a.getJSONObject(i);
+                String id = o.optString("id"), who = o.optString("user"), detail = o.optString("detail"), ip = o.optString("ip");
+                row(list, who + (detail.isEmpty() ? "" : " (" + detail + ")") + "  ·  " + o.optString("device") + (ip.isEmpty() ? "" : "  ·  " + ip)
+                                + "  ·  " + when(o.optString("time")),
+                        button("Negar", v -> call("POST", "/admin/logins/" + enc(id), "{\"ok\":false}", reloadOr("Entrada de " + who + " negada"))),
+                        button("Autorizar", v -> call("POST", "/admin/logins/" + enc(id), "{\"ok\":true}", reloadOr(who + " autorizado"))));
+            }
+        } catch (Exception e) { note(list, "Resposta inválida"); }
+    }
+
+    private void loadOnline(LinearLayout list) {
         call("GET", "/admin/online", null, (b, err) -> {
             if (tab != 1) return;
             header(list, "Online agora");
@@ -254,6 +293,9 @@ public class MainActivity extends Activity {
                     JSONObject s = new JSONObject(b);
                     note(list, "No ar  ·  versão " + s.optString("version") + "  ·  ligado há " + uptime(s.optLong("uptimeSec")));
                     note(list, "Porta " + s.optString("port") + "  ·  HTTPS " + (s.optBoolean("https") ? "ligado" : "desligado"));
+                    int want = s.optInt("wantPort");
+                    if (want != 0 && !String.valueOf(want).equals(s.optString("port")))
+                        note(list, "A porta " + want + " não abriu; o servidor voltou para a " + s.optString("port") + ".");
                     note(list, s.optInt("users") + " usuários  ·  " + s.optInt("online") + " online  ·  " + s.optInt("sessions") + " sessões abertas");
                 } catch (Exception e) { note(list, "Resposta inválida"); }
             } else {
@@ -273,13 +315,114 @@ public class MainActivity extends Activity {
                 toast(boot ? "O servidor não vai mais subir ao ligar o projetor" : "O servidor sobe ao ligar o projetor");
                 refresh();
             }));
+            if (up) try { serverOptions(list, new JSONObject(b)); } catch (Exception e) { note(list, "Resposta inválida"); }
         });
+    }
+
+    private void serverOptions(LinearLayout list, JSONObject s) {
+        if (!s.has("approveLogins")) { note(list, "Atualize o agente para ver mais opções aqui."); return; }
+        boolean https = s.optBoolean("https"), ro = s.optBoolean("readOnly"), ask = s.optBoolean("approveLogins");
+        header(list, "Acesso");
+        row(list, "Aprovar no projetor quem entra com senha: " + onOff(ask), button(ask ? "Desligar" : "Ligar",
+                v -> saveServer("{\"approveLogins\":" + !ask + "}", false)));
+        row(list, "Modo só-leitura (só o root muda o projetor pelo painel): " + onOff(ro), button(ro ? "Desligar" : "Ligar",
+                v -> saveServer("{\"readOnly\":" + !ro + "}", false)));
+        header(list, "Endereço");
+        row(list, "Porta do painel: " + s.optString("port"), button("Trocar", v -> askPort(s.optString("port"))));
+        row(list, "HTTPS: " + onOff(https), button(https ? "Desligar" : "Ligar", v -> confirm(https ? "Desligar o HTTPS?" : "Ligar o HTTPS?",
+                (https ? "Sem HTTPS, a senha passa sem proteção na rede, e o espelho ao vivo, compartilhar a tela e as notificações param de funcionar.\n" : "")
+                        + "O servidor reinicia, o endereço muda e todos precisam entrar de novo. O QR novo fica em Início.",
+                () -> saveServer("{\"https\":" + !https + "}", true))));
+        header(list, "Atualização");
+        row(list, "Versão instalada: " + s.optString("version"), button("Procurar atualização", v -> checkUpdate()));
+    }
+
+    static String onOff(boolean v) { return v ? "ligado" : "desligado"; }
+
+    private void saveServer(String json, boolean restart) {
+        call("POST", "/admin/server", json, (b, err) -> {
+            if (err != null) { toast(err); return; }
+            if (restart) stopServer(true); else { toast("Salvo"); refresh(); }
+        });
+    }
+
+    private void askPort(String current) {
+        EditText in = new EditText(this);
+        in.setInputType(InputType.TYPE_CLASS_NUMBER);
+        in.setHint("1 a 65535 (padrão 8300)");
+        new AlertDialog.Builder(this).setTitle("Nova porta do painel").setMessage("Agora é a " + current
+                        + ". O servidor reinicia e o endereço muda: o QR novo fica em Início.").setView(in)
+                .setNegativeButton("Cancelar", null)
+                .setPositiveButton("Salvar", (d, w) -> {
+                    try { saveServer("{\"port\":" + Integer.parseInt(in.getText().toString().trim()) + "}", true); }
+                    catch (NumberFormatException e) { toast("Digite só números"); }
+                }).show();
+    }
+
+    // ---------- Atualizacao ----------
+
+    private void checkUpdate() {
+        toast("Consultando o GitHub…");
+        call("GET", "/admin/update", null, 25000, ui, (b, err) -> {
+            if (err != null) { message("Atualização", err); return; }
+            try {
+                JSONObject o = new JSONObject(b);
+                if (!o.optBoolean("newer")) { message("Atualização", "Você já está na última versão (" + o.optString("current") + ")."); return; }
+                String notes = o.optString("notes").trim();
+                if (notes.length() > 1500) notes = notes.substring(0, 1500) + "…";
+                confirm("Atualizar para a " + o.optString("latest") + "?", "O painel fica fora do ar por cerca de um minuto. Se a versão nova não subir, a atual volta sozinha.\n\n" + notes,
+                        this::installUpdate);
+            } catch (Exception e) { toast("Resposta inválida"); }
+        });
+    }
+
+    private void installUpdate() {
+        AlertDialog d = new AlertDialog.Builder(this).setTitle("Atualizando").setMessage("Baixando a versão nova… Deixe esta tela aberta.").setCancelable(false).show();
+        call("POST", "/admin/update", "", 10 * 60 * 1000, keep, (b, err) -> {
+            if (err != null) { close(d); message("Não deu para atualizar", err); return; }
+            String version = "";
+            try { version = new JSONObject(b).optString("version"); } catch (Exception ignored) { }
+            final String want = version;
+            d.setMessage("Reiniciando o servidor na " + want + "…");
+            new Thread(() -> {
+                String msg;
+                if (want.equals(restartAndWait())) msg = "O servidor está na " + want + ".";
+                else {
+                    BootReceiver.rollback();
+                    String back = restartAndWait();
+                    msg = "A versão nova não subiu. " + (back != null ? "O servidor voltou para a " + back + "." : "O servidor também não voltou: desligue e ligue o projetor da tomada.");
+                }
+                final String m = msg;
+                keep.post(() -> { close(d); message("Atualização", m); if (visible) refresh(); });
+            }).start();
+        });
+    }
+
+    /** Encerra o agente, sobe de novo e devolve a versao no ar (null = nao respondeu em ~40 s). */
+    private static String restartAndWait() {
+        try { http("POST", "/admin/server/stop", "", 5000); } catch (Exception ignored) { }
+        try {
+            Thread.sleep(1500);
+            BootReceiver.startAgent();
+            for (int i = 0; i < 20; i++) {
+                try { return new JSONObject(http("GET", "/admin/status", null, 3000)).optString("version"); }
+                catch (Exception e) { Thread.sleep(2000); }
+            }
+        } catch (InterruptedException ignored) { }
+        return null;
+    }
+
+    private void close(AlertDialog d) { if (!isDestroyed() && d.isShowing()) d.dismiss(); }
+
+    private void message(String title, String msg) {
+        if (isFinishing() || isDestroyed()) return;
+        new AlertDialog.Builder(this).setTitle(title).setMessage(msg).setPositiveButton("OK", null).show();
     }
 
     private void stopServer(boolean restart) {
         call("POST", "/admin/server/stop", "", (b, err) -> {
             if (err != null) { toast(err); return; }
-            if (restart) { toast("Reiniciando o servidor…"); ui.postDelayed(this::startServer, 1500); }
+            if (restart) { toast("Reiniciando o servidor…"); keep.postDelayed(this::startServer, 1500); }
             else { stopped = true; toast("Servidor desligado"); ui.postDelayed(this::refresh, 800); }
         });
     }
@@ -333,10 +476,38 @@ public class MainActivity extends Activity {
         });
     }
 
+    // ---------- Logs ----------
+
+    private void loadLogs() {
+        LinearLayout list = page();
+        call("GET", "/admin/logs", null, (b, err) -> {
+            if (tab != 4) return;
+            row(list, "Mais recentes primeiro, desde que o servidor ligou", button("Atualizar", v -> refresh()));
+            if (err != null) { note(list, err); return; }
+            try {
+                JSONArray a = new JSONArray(b);
+                if (a.length() == 0) note(list, "Nada registrado ainda.");
+                for (int i = 0; i < Math.min(a.length(), 100); i++) {
+                    TextView t = note(list, a.getString(i));
+                    t.setTypeface(Typeface.MONOSPACE);
+                    t.setTextSize(12);
+                    t.setFocusable(true); // D-pad consegue rolar a lista
+                }
+            } catch (Exception e) { note(list, "Resposta inválida"); }
+        });
+    }
+
     // ---------- UI ----------
 
-    private LinearLayout page() {
+    /** Esvazia a pagina. O foco vai antes para a aba atual: se ficasse num botao removido, o Android
+     *  o mandaria para a primeira aba, e o app pularia para Início. */
+    private void clear() {
+        if (content.hasFocus()) tabs[tab].requestFocus();
         content.removeAllViews();
+    }
+
+    private LinearLayout page() {
+        clear();
         ScrollView sv = new ScrollView(this);
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
@@ -360,11 +531,11 @@ public class MainActivity extends Activity {
         return t;
     }
 
-    private void row(LinearLayout l, String label, Button b) {
+    private void row(LinearLayout l, String label, Button... buttons) {
         LinearLayout r = new LinearLayout(this);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.addView(text(label, 15, FG), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        r.addView(b);
+        for (Button b : buttons) r.addView(b);
         l.addView(r);
     }
 

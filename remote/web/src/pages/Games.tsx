@@ -22,11 +22,11 @@ export function Games() {
     <>
       <section class="card">
         <CardHead title='Jogar em família' icon="dice" info='O projetor é o tabuleiro e cada celular é um controle. Quem não tem conta entra só com um apelido.' />
-        <button data-tip="Criar uma sala de jogos nova" class="primary" disabled={busy()} onClick={create}>Abrir uma sala</button>
+        <button class="primary" disabled={busy()} onClick={create}>Abrir uma sala</button>
         <form style={{ display: 'flex', gap: '8px' }} onSubmit={(e) => { e.preventDefault(); if (box.value.length === 4) enter(box.value) }}>
           <input ref={box} placeholder="Código da sala" aria-label="Código da sala" autocomplete="off" autocapitalize="characters" style={{ flex: 1, 'min-width': 0 }}
             onInput={(e) => { e.currentTarget.value = cleanCode(e.currentTarget.value) }} />
-          <button data-tip="Entrar" type="submit" style={{ padding: '0 16px' }}>Entrar</button>
+          <button type="submit" style={{ padding: '0 16px' }}>Entrar</button>
         </form>
       </section>
       <Show when={data()?.rooms.length}>
@@ -34,7 +34,7 @@ export function Games() {
           <h2>Salas abertas</h2>
           <For each={data()!.rooms}>{(r) => (
             <div class="room-row">
-              <button class="opt" data-tip={`Entrar na sala ${r.code}`} data-testid="room-item" onClick={() => enter(r.code)}>
+              <button class="opt" data-testid="room-item" onClick={() => enter(r.code)}>
                 <b>{r.code}</b>
                 <span class="hint" style={{ 'margin-left': 'auto' }}>{r.game ?? `sala de ${r.host}`} · {r.players === 1 ? '1 pessoa' : `${r.players} pessoas`}</span>
               </button>

@@ -28,14 +28,33 @@ type Thermal struct {
 	DND            bool    `json:"dnd"`            // "nao perturbe novamente" marcado no aviso
 }
 
+// Telemetry: gravacao para o painel de historico (issue #14). O lote fica no projetor so ate
+// os navegadores buscarem.
+type Telemetry struct {
+	Enabled bool `json:"enabled"`
+	Seconds int  `json:"seconds"` // intervalo entre amostras: 10, 30 ou 60
+	Disk    bool `json:"disk"`    // espelha o lote em disco para sobreviver a desligar
+}
+
 // Values: tudo que muda o comportamento do agente em segundo plano.
 type Values struct {
 	// LightHistory: mede a luz acesa a cada 30 s para o historico por dia.
 	LightHistory bool    `json:"lightHistory"`
 	Idle         Idle    `json:"idle"`
 	Thermal      Thermal `json:"thermal"`
+	Telemetry    Telemetry `json:"telemetry"`
 	// DuckDNS: endereco seguro opcional (certificado valido). Token nunca volta ao painel.
 	DuckDNS DuckDNS `json:"duckdns"`
+	// Server: so o app do projetor altera (issue #37); o painel web nunca grava aqui.
+	Server Server `json:"server"`
+}
+
+// Server: como o painel e servido e o que ele aceita.
+type Server struct {
+	Port          int    `json:"port"`          // 0 = a da flag -addr
+	HTTPS         string `json:"https"`         // "on", "off" ou "" = a flag -tls
+	ReadOnly      bool   `json:"readOnly"`      // so o root muda o aparelho pelo painel
+	ApproveLogins bool   `json:"approveLogins"` // login por senha espera o Autorizar no projetor
 }
 
 type DuckDNS struct {
@@ -49,6 +68,8 @@ func Defaults() Values {
 	return Values{
 		Idle:    Idle{Enabled: true, Minutes: 5, WarnSeconds: 30, KeepIfPlaying: true, KeepIfPanel: true},
 		Thermal: Thermal{Enabled: true, LimitC: 85, NoReplySeconds: 60, ReAlertDeltaC: 3},
+		Server:  Server{ApproveLogins: true},
+		Telemetry: Telemetry{Seconds: 30},
 	}
 }
 
@@ -63,7 +84,16 @@ func (v *Values) Validate() {
 	v.Thermal.NoReplySeconds = clamp(v.Thermal.NoReplySeconds, 10, 600)
 	v.Thermal.ReAlertMinutes = clamp(v.Thermal.ReAlertMinutes, 0, 600)
 	v.Thermal.LimitC = min(max(v.Thermal.LimitC, 50), 110)
+	if t := &v.Telemetry; t.Seconds != 10 && t.Seconds != 60 {
+		t.Seconds = 30
+	}
 	v.Thermal.ReAlertDeltaC = min(max(v.Thermal.ReAlertDeltaC, 0), 20)
+	if v.Server.Port < 0 || v.Server.Port > 65535 {
+		v.Server.Port = 0
+	}
+	if v.Server.HTTPS != "on" && v.Server.HTTPS != "off" {
+		v.Server.HTTPS = ""
+	}
 }
 
 type Store struct {

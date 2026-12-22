@@ -1,15 +1,19 @@
-import { NowPlaying } from '../components/NowPlaying'
+import { NowMini } from '../components/NowPlaying'
 import { Tiles } from '../components/Tiles'
-import { RemoteBlock, type Handlers } from '../components/Remote'
+import { AppsRow, DPad, KeyHints, MainKeys, MoreKeys, type Handlers } from '../components/Remote'
 
-export function Home(p: { on: Handlers }) {
+/** Início: o controle é o centro da tela; prévia, apps e estatísticas ficam em volta (ou abaixo, no celular). */
+export function Home(p: { on: Handlers; onMirror: () => void }) {
   return (
-    <>
-      <NowPlaying />
-      <div class="mobile-only" style={{ display: 'flex', 'flex-direction': 'column', gap: '14px' }}>
-        <Tiles />
-        <RemoteBlock on={p.on} />
-      </div>
-    </>
+    <div class="home">
+      <div class="home-now"><NowMini onOpen={p.onMirror} interval /></div>
+      <section class="home-remote glass" aria-label="Controle remoto">
+        <DPad />
+        <MainKeys />
+      </section>
+      <div class="home-apps"><AppsRow grid /></div>
+      <div class="home-more"><MoreKeys on={p.on} /><KeyHints /></div>
+      <div class="home-stats"><Tiles /></div>
+    </div>
   )
 }

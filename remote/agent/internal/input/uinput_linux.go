@@ -37,6 +37,9 @@ func OpenUinput() (*Uinput, error) {
 		return nil, err
 	}
 	for _, k := range Keys {
+		if k.Linux == 0 { // vai so por `input keyevent`
+			continue
+		}
 		if err := ioctl(f, uiSetKeyBit, uintptr(k.Linux)); err != nil {
 			f.Close()
 			return nil, err

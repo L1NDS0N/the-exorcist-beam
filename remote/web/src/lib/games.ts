@@ -31,6 +31,8 @@ export const gamesApi = {
   join: (code: string, nick: string) => req<void>('POST', `${room(code)}/join`, { nick }),
   qr: (code: string) => req<{ link: string; rows: string[] }>('GET', `${room(code)}/qr`),
   socket: (code: string, tv: boolean) => `${room(code)}/ws${tv ? '?tv=1' : ''}`,
+  /** Abre o telão desta sala na tela do projetor (só o anfitrião). */
+  project: (code: string) => req<{ link: string }>('POST', `${room(code)}/project`),
 }
 
 /** "/sala/kxpt" -> "KXPT"; outras páginas -> null. */
@@ -56,3 +58,22 @@ export function secondsLeft(deadline: number | undefined, now: number, skew: num
 export function names(list: string[]): string {
   return list.length < 2 ? (list[0] ?? '') : `${list.slice(0, -1).join(', ')} e ${list[list.length - 1]}`
 }
+
+/** Cara de cada jogo no telão e na sala: emoji e cor de destaque. */
+export const gameLook: Record<string, { emoji: string; color: string }> = {
+  adedanha: { emoji: '🛑', color: '#ff7a59' },
+  megasenha: { emoji: '🔤', color: '#f6d58e' },
+  naval: { emoji: '🚢', color: '#5ac8fa' },
+  velha: { emoji: '❌', color: '#b68cff' },
+  quemsou: { emoji: '🙈', color: '#ff8fc7' },
+  bomba: { emoji: '💣', color: '#ff5f5f' },
+  quiz: { emoji: '⚡', color: '#ffd23f' },
+}
+export const lookOf = (id?: string) => gameLook[id ?? ''] ?? { emoji: '🎲', color: '#b68cff' }
+
+/** Apelido de jogo guardado neste navegador (vale para todas as salas). */
+const NICK = 'hy300.nick'
+export const savedNick = () => { try { return localStorage.getItem(NICK) ?? '' } catch { return '' } }
+export const saveNick = (v: string) => { try { v ? localStorage.setItem(NICK, v) : localStorage.removeItem(NICK) } catch { /* modo privado */ } }
+/** Mesmas regras do agente: 1 a 16 letras, números, espaço, ponto, _ ou -. */
+export const validNick = (v: string) => /^[\p{L}\p{N}][\p{L}\p{N} ._-]{0,15}$/u.test(v.trim().replace(/\s+/g, ' '))

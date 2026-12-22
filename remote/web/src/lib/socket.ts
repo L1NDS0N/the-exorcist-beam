@@ -7,14 +7,14 @@ type Handlers = {
   down?: () => void | boolean | Promise<boolean>
 }
 
-/** WebSocket que reconecta sozinho até stop(). */
-export function openSocket(path: string, on: Handlers) {
+/** WebSocket que reconecta sozinho até stop(). `path` como função é relido a cada conexão. */
+export function openSocket(path: string | (() => string), on: Handlers) {
   let ws: WebSocket
   let stopped = false
   let tries = 0
   let timer: number | undefined
   const connect = () => {
-    ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${path}`)
+    ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${typeof path === 'string' ? path : path()}`)
     ws.onopen = () => { tries = 0; on.open?.() }
     ws.onmessage = (m) => { if (!stopped) on.message(JSON.parse(m.data as string)) }
     ws.onclose = async () => {

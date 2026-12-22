@@ -16,7 +16,7 @@ export function GoogleLogin(p: { onBack: () => void }) {
       const s = await authApi.googleStatus(id)
       setSt(s)
       if (s.status === 'ok') { await refreshMe(); return }
-      if (s.status === 'pending' || s.status === 'approval') timer = window.setTimeout(() => poll(id), 2000)
+      if (['pending', 'approval', 'waiting'].includes(s.status)) timer = window.setTimeout(() => poll(id), 2000)
     } catch (e) {
       setSt({ status: 'error', message: (e as Error).message })
     }
@@ -37,7 +37,7 @@ export function GoogleLogin(p: { onBack: () => void }) {
   const copy = async () => {
     try { await navigator.clipboard.writeText(code()!.code); setCopied(true) } catch { /* sem area de transferencia (http) */ }
   }
-  const done = () => !['starting', 'pending', 'approval'].includes(st().status)
+  const done = () => !['starting', 'pending', 'approval', 'waiting'].includes(st().status)
   return (
     <div class="google-login" data-testid="google-login">
       <Switch>
@@ -53,12 +53,15 @@ export function GoogleLogin(p: { onBack: () => void }) {
           <Show when={st().picture}><img class="gpic" src={st().picture} alt="" referrerpolicy="no-referrer" /></Show>
           <p><b>{st().name}</b>, confirme no projetor: escolha <b>Autorizar</b> na tela.</p>
         </Match>
+        <Match when={st().status === 'waiting'}>
+          <p>Ninguém respondeu no projetor. O pedido continua valendo: abra o The Exorcist Beam no projetor, aba Usuários.</p>
+        </Match>
         <Match when={st().status === 'ok'}><p>Entrando…</p></Match>
         <Match when={done()}><p class="error" data-testid="google-msg">{st().message || 'Não deu certo.'}</p></Match>
       </Switch>
       <div style={{ display: 'flex', gap: '8px', 'justify-content': 'center' }}>
         <Show when={done() && st().status !== 'ok' && st().status !== 'blocked'}><button data-tip="Pedir um novo código ao Google" onClick={start}>Tentar de novo</button></Show>
-        <button data-tip="Voltar" onClick={p.onBack} style={{ padding: '10px' }}>Voltar</button>
+        <button onClick={p.onBack} style={{ padding: '10px' }}>Voltar</button>
       </div>
     </div>
   )

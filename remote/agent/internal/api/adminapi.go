@@ -28,6 +28,10 @@ type AdminStatus struct {
 	Users     int     `json:"users"`
 	Online    int     `json:"online"`
 	Sessions  int     `json:"sessions"`
+
+	WantPort      int  `json:"wantPort"` // porta salva no app; 0 = a padrao
+	ReadOnly      bool `json:"readOnly"`
+	ApproveLogins bool `json:"approveLogins"`
 }
 
 func (s *Server) adminRoutes(m *http.ServeMux) {
@@ -40,12 +44,19 @@ func (s *Server) adminRoutes(m *http.ServeMux) {
 	h("GET /admin/sessions", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, s.Auth.Sessions()) })
 	h("DELETE /admin/sessions/{id}", s.adminRevoke)
 	h("POST /admin/sessions/revoke-all", func(w http.ResponseWriter, _ *http.Request) {
+		s.appr.drop("")
 		writeJSON(w, map[string]int{"revoked": s.Auth.RevokeAll()})
 	})
 	h("GET /admin/history", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, s.Auth.History()) })
 	h("POST /admin/root/password", s.adminRootPassword)
 	h("POST /admin/root/regenerate", s.adminRootRegenerate)
 	h("POST /admin/server/stop", s.adminStop)
+	h("POST /admin/server", s.adminServer)
+	h("GET /admin/logins", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, s.appr.pending(s.Now())) })
+	h("POST /admin/logins/{id}", s.adminApprove)
+	h("GET /admin/logs", s.adminLogs)
+	h("GET /admin/update", s.adminUpdateCheck)
+	h("POST /admin/update", s.adminUpdateInstall)
 }
 
 // adminOnly barra quem nao e o APK (LocalPeer nil = sem conferencia, modo simulado e testes).
@@ -67,7 +78,9 @@ func (s *Server) port() string {
 }
 
 func (s *Server) adminStatus(w http.ResponseWriter, _ *http.Request) {
-	st := AdminStatus{Version: s.Version, Port: s.port(), HTTPS: s.TLS, Root: s.Auth.Root(),
+	cfg := s.serverCfg()
+	st := AdminStatus{WantPort: cfg.Port, ReadOnly: cfg.ReadOnly, ApproveLogins: cfg.ApproveLogins,
+		Version: s.Version, Port: s.port(), HTTPS: s.TLS, Root: s.Auth.Root(),
 		Users: len(s.Auth.Users()), Sessions: len(s.Auth.Sessions())}
 	if !s.Started.IsZero() {
 		st.UptimeSec = s.Now().Sub(s.Started).Seconds()
@@ -105,6 +118,9 @@ func (s *Server) adminBlock(w http.ResponseWriter, r *http.Request) {
 		authErr(w, err)
 		return
 	}
+	if b.Blocked {
+		s.appr.drop(r.PathValue("name"))
+	}
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -138,6 +154,7 @@ func (s *Server) adminRootPassword(w http.ResponseWriter, r *http.Request) {
 		authErr(w, err)
 		return
 	}
+	s.appr.drop(name)
 	writeJSON(w, map[string]string{"name": name})
 }
 
@@ -148,6 +165,7 @@ func (s *Server) adminRootRegenerate(w http.ResponseWriter, _ *http.Request) {
 		authErr(w, err)
 		return
 	}
+	s.appr.drop(name)
 	rows, _ := qrRows("usuário: " + name + "\nsenha: " + pass)
 	writeJSON(w, map[string]string{"name": name, "password": pass, "qr": rows})
 }

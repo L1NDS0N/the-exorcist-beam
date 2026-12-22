@@ -48,7 +48,7 @@ function Options(p: { start: (o: unknown) => void }) {
         {pick('Voltas', 'laps', [1, 2, 3].map((n) => [n, n === 1 ? '1 volta' : `${n} voltas`]))}
       </div>
       <p class="hint" style={{ margin: 0 }}>Na sua vez, fique de costas para o telão e faça perguntas de sim ou não. Acertou ou passou, vem o próximo até o tempo acabar.</p>
-      <button class="primary" data-tip="Começa a partida" onClick={go}>Começar</button>
+      <button class="primary" onClick={go}>Começar</button>
     </div>
   )
 }
@@ -104,12 +104,12 @@ function Phone(p: P) {
         </section>
         <div class="qs-answers" role="group" aria-label="Sua resposta">
           <For each={answers}>{([k, label]) => (
-            <button class={`qs-${k}`} aria-pressed={String(v().mine === k) as 'true' | 'false'} data-tip={`Responder ${label.toLowerCase()}`} onClick={() => p.link.act('answer', k)}>{label}</button>
+            <button class={`qs-${k}`} aria-pressed={String(v().mine === k) as 'true' | 'false'} onClick={() => p.link.act('answer', k)}>{label}</button>
           )}</For>
         </div>
         <Tally {...p} />
         <Show when={p.room.control}>
-          <button class="g-skip" data-tip="Pula esta carta" onClick={() => p.link.act('pass')}>Pular esta carta</button>
+          <button class="g-skip" onClick={() => p.link.act('pass')}>Pular esta carta</button>
         </Show>
       </Match>
     </Switch>

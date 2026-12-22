@@ -57,6 +57,7 @@ Abriu o navegador, apontou para o projetor, pronto. ✨
 - O agente usa **~9 MB de RAM**; o app Android tem **37 KB**
 - **Nada roda em segundo plano sem você pedir:** estatísticas, tela ao vivo e histórico só existem enquanto você olha
 - Estatísticas para nerds com **gráficos de temperatura, CPU e RAM**, feitos à mão, sem biblioteca
+- **Histórico só seu:** ligando "Gravar telemetria", o projetor guarda um lote pequeno (~115 KB) até o seu navegador buscar; temperatura, memória, luz e uso por app ficam no navegador, com exportação em CSV e JSON
 
 ## 🚀 Instalar em 1 minuto
 Baixe a **[última release](../../releases/latest)**: `hy300d` (o agente) e `the-exorcist-beam.apk`. Com o ADB conectado ao projetor:

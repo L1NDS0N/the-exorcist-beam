@@ -29,13 +29,16 @@ import (
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/gauth"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/guard"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/input"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/logbuf"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/media"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/metrics"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/mirror"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/schedule"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/settings"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/stats"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/telemetry"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/tlsx"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/update"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/webpush"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/webui"
 )
@@ -65,7 +68,11 @@ func main() {
 		return filepath.Join(*dataDir, n)
 	}
 
-	srv := &api.Server{Version: version, Now: time.Now, Web: webui.FS(), MinPreviewEvery: 10 * time.Second, PairEvery: 5 * time.Second, ScreenW: 1024, ScreenH: 600}
+	// o log tambem fica em memoria, para a aba Logs do app do projetor
+	logs := &logbuf.Buffer{Max: 300}
+	log.SetOutput(io.MultiWriter(os.Stderr, logs))
+
+	srv := &api.Server{Logs: logs, Version: version, Now: time.Now, Web: webui.FS(), MinPreviewEvery: 10 * time.Second, PairEvery: 5 * time.Second, ScreenW: 1024, ScreenH: 600}
 	if *fake {
 		srv.PairEvery = 0
 	}
@@ -77,6 +84,7 @@ func main() {
 		srv.Capture = func(context.Context) ([]byte, error) { return device.SimScreencap(time.Now()), nil }
 		srv.Input = &input.Injector{Runner: f}
 		srv.Mirror = mirror.New(simStream)
+		srv.Logcat = simLogcat
 	} else {
 		runner = device.Local{}
 		srv.Sys, srv.Proc = os.DirFS("/sys"), os.DirFS("/proc")
@@ -89,7 +97,8 @@ func main() {
 			log.Printf("uinput indisponivel (%v); usando `input keyevent`", err)
 		}
 		srv.Input = inj
-		srv.Mirror = mirror.New(screenrecord)
+		srv.Mirror = mirror.New(streamOf("screenrecord")) // encoder H.264 por hardware
+		srv.Logcat = streamOf("logcat")
 	}
 	srv.Runner = runner
 	st, err := auth.New(file("users.json"), time.Now)
@@ -102,6 +111,12 @@ func main() {
 		log.Fatal(err)
 	}
 	srv.Config = cfg
+	if *fake {
+		// simulado: o "projetor" autoriza sozinho e os E2E entram direto; ligue em POST /admin/server
+		_ = cfg.Update(func(v *settings.Values) { v.Server.ApproveLogins = false })
+	} else {
+		acmex.UseResolvers() // antes de qualquer acesso a internet, com HTTPS ligado ou nao
+	}
 	srv.Usage = apps.NewUsage(file("apps-usage.json"))
 	if *fake {
 		srv.Apps = apps.NewCatalog(device.SimApps, time.Now)
@@ -113,6 +128,7 @@ func main() {
 		log.Print("primeiro acesso: abra o painel e toque em Entrar com QR para criar o administrador")
 	}
 	srv.Stats = stats.New(file("stats.json"))
+	srv.Telemetry = telemetry.New(file("telemetry.json"))
 	srv.Sched = schedule.New(file("schedule.json"), func(a string) error {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
@@ -130,13 +146,19 @@ func main() {
 	})
 
 	go background(srv, runner)
+	go record(srv, runner)
 	srv.HTTP = &http.Client{Timeout: 20 * time.Second}
 	if *fake {
 		srv.Google = fakeGoogle{}
 		srv.Ask = func(context.Context, guard.Alert, []byte) (guard.Result, error) { return guard.Result{Button: 1}, nil }
-	} else if googleID != "" && googleSecret != "" {
-		srv.Google = gauth.New(googleID, googleSecret)
+	} else {
 		srv.Ask = asker(srv, runner)
+		if googleID != "" && googleSecret != "" {
+			srv.Google = gauth.New(googleID, googleSecret)
+		}
+		if bin, err := os.Executable(); err == nil {
+			srv.Update = &update.Updater{API: "https://api.github.com/repos/L1NDS0N/the-exorcist-beam", HTTP: &http.Client{}, Bin: bin}
+		}
 	}
 	srv.TmpDir = "/data/local/tmp"
 	if *fake {
@@ -180,21 +202,21 @@ func main() {
 		}()
 	}
 	go protect(srv, runner)
-	srv.Addr = *addr
+	if v := cfg.Get().Server.HTTPS; v != "" { // escolha feita no app do projetor
+		*useTLS = v
+	}
 	srv.TLS = *useTLS == "on" || (*useTLS == "auto" && !*fake)
-	ln, err := net.Listen("tcp", *addr)
+	ln, err := listen(addr, cfg.Get().Server.Port)
 	if err != nil {
 		log.Fatal(err)
 	}
+	srv.Addr = *addr
 	if srv.TLS {
 		cert, err := tlsx.LoadOrCreate(file("cert.pem"), tlsx.LocalIPs(), time.Now())
 		if err != nil {
 			log.Fatal(err)
 		}
 		log.Printf("HTTPS ativo; impressao digital do certificado: %s", tlsx.Fingerprint(cert))
-		if !*fake {
-			acmex.UseResolvers()
-		}
 		cm := acmex.New(filepath.Dir(file("cert.pem")))
 		cm.Log = log.Printf
 		cm.Staging = *acmeStaging
@@ -220,17 +242,35 @@ func main() {
 	log.Fatal(http.Serve(ln, srv.Handler()))
 }
 
-// screenrecord abre o encoder H.264 por hardware e devolve a saida padrao.
-func screenrecord(ctx context.Context, args ...string) (io.ReadCloser, error) {
-	cmd := exec.CommandContext(ctx, "screenrecord", args...)
-	out, err := cmd.StdoutPipe()
-	if err != nil {
-		return nil, err
+// listen abre a porta escolhida no app do projetor. Se ela nao abrir, volta para a da flag:
+// sem painel, so daria para consertar pelo proprio projetor.
+func listen(addr *string, port int) (net.Listener, error) {
+	if port != 0 {
+		host, _, _ := net.SplitHostPort(*addr)
+		a := net.JoinHostPort(host, strconv.Itoa(port))
+		ln, err := net.Listen("tcp", a)
+		if err == nil {
+			*addr = a
+			return ln, nil
+		}
+		log.Printf("a porta %d nao abriu (%v); usando %s", port, err, *addr)
 	}
-	if err := cmd.Start(); err != nil {
-		return nil, err
+	return net.Listen("tcp", *addr)
+}
+
+// streamOf devolve quem abre um programa e entrega a saida padrao enquanto ele roda.
+func streamOf(name string) func(context.Context, ...string) (io.ReadCloser, error) {
+	return func(ctx context.Context, args ...string) (io.ReadCloser, error) {
+		cmd := exec.CommandContext(ctx, name, args...)
+		out, err := cmd.StdoutPipe()
+		if err != nil {
+			return nil, err
+		}
+		if err := cmd.Start(); err != nil {
+			return nil, err
+		}
+		return waitCloser{out, cmd}, nil
 	}
-	return waitCloser{out, cmd}, nil
 }
 
 type waitCloser struct {
@@ -259,6 +299,39 @@ func simStream(ctx context.Context, _ ...string) (io.ReadCloser, error) {
 				if _, err := pw.Write([]byte{0, 0, 0, 1, 0x65, 0x88, byte(i)}); err != nil {
 					return
 				}
+			}
+		}
+	}()
+	return pr, nil
+}
+
+// simLogcat imita o logcat no modo simulado: uma linha a cada 200 ms, de apps e niveis variados.
+func simLogcat(ctx context.Context, args ...string) (io.ReadCloser, error) {
+	const levels = "VDIWEF"
+	min := strings.Index(levels, strings.TrimPrefix(args[len(args)-1], "*:"))
+	lines := []struct {
+		pid   int
+		level byte
+		text  string
+	}{
+		{7023, 'I', "ExoPlayerImpl: Init 3f1c [AndroidXMedia3]"},
+		{9012, 'W', "MediaCodec: buffer atrasado em 42 ms"},
+		{3341, 'D', "Launcher: foco no cartao 3"},
+		{9012, 'E', "IgnitionPlayer: falha ao renovar a licenca"},
+	}
+	pr, pw := io.Pipe()
+	go func() {
+		defer pw.Close()
+		for i := 0; ; i++ {
+			if l := lines[i%len(lines)]; strings.IndexByte(levels, l.level) >= min {
+				if _, err := fmt.Fprintf(pw, "%s %5d %5d %c %s\n", time.Now().Format("01-02 15:04:05.000"), l.pid, l.pid, l.level, l.text); err != nil {
+					return
+				}
+			}
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(200 * time.Millisecond):
 			}
 		}
 	}()
@@ -309,6 +382,48 @@ func background(srv *api.Server, runner device.Runner) {
 	}
 }
 
+// record grava a telemetria (issue #14). Desligada em Config: nenhuma leitura do aparelho, so
+// acorda de hora em hora para vencer um lote que ninguem buscou.
+func record(srv *api.Server, runner device.Runner) {
+	col := &telemetry.Collector{Sys: srv.Sys, Proc: srv.Proc, Run: runner.Run}
+	col.Prime()
+	changed := make(chan struct{}, 1)
+	srv.Config.OnChange(func(settings.Values) {
+		select {
+		case changed <- struct{}{}:
+		default:
+		}
+	})
+	var last, mirrored time.Time
+	for {
+		cfg, now, wait := srv.Config.Get().Telemetry, time.Now(), time.Hour
+		if cfg.Enabled {
+			every := time.Duration(cfg.Seconds) * time.Second
+			if now.Sub(last) >= every {
+				last = now
+				ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+				if s, ok := col.Collect(ctx, now); ok {
+					srv.Telemetry.Add(s)
+				}
+				cancel()
+			}
+			wait = time.Until(last.Add(every))
+		} else {
+			srv.Telemetry.Expire(now)
+		}
+		if !cfg.Disk || !cfg.Enabled || now.Sub(mirrored) >= 5*time.Minute {
+			mirrored = now
+			if err := srv.Telemetry.Sync(cfg.Disk); err != nil {
+				log.Printf("telemetria: %v", err)
+			}
+		}
+		select {
+		case <-changed:
+		case <-time.After(wait):
+		}
+	}
+}
+
 const alertDir = "/sdcard/Android/data/io.hy300.painel/files"
 
 // protect roda o timer de luz e o alerta termico (issue #13), so se algum estiver ligado.
@@ -317,6 +432,7 @@ func protect(srv *api.Server, runner device.Runner) {
 	run := func(ctx context.Context, name string, args ...string) ([]byte, error) {
 		return runner.Run(ctx, name, args...)
 	}
+	lastSignal := ""
 	g := guard.New(guard.Deps{
 		Now:      time.Now,
 		Settings: srv.Config.Get,
@@ -332,27 +448,33 @@ func protect(srv *api.Server, runner device.Runner) {
 			}
 			return m, true
 		},
-		Power: func(ctx context.Context) (bool, time.Duration, error) {
+		Power: func(ctx context.Context) (guard.Power, error) {
 			out, err := run(ctx, "dumpsys", "power")
 			if err != nil {
-				return false, 0, err
+				return guard.Power{}, err
 			}
 			awake, idle, ok := guard.ParsePower(string(out))
 			if awake && blackOn(ctx, run) {
 				awake = false // tela preta = luz "apagada" para a protecao
 			}
 			if !ok {
-				return awake, 0, nil // formato desconhecido: nunca apaga por engano
+				idle = 0 // formato desconhecido: nunca apaga por engano
 			}
-			return awake, idle, nil
+			return guard.Power{Awake: awake, Idle: idle, Sound: media.AudioLock(string(out))}, nil
 		},
 		Playing: func(ctx context.Context) bool {
-			out, _ := run(ctx, "dumpsys", "media_session")
-			if media.Active(string(out)) {
-				return true
+			sig, err := media.Signal(func(args ...string) (string, error) {
+				out, err := run(ctx, "dumpsys", args...)
+				return string(out), err
+			})
+			if err != nil {
+				sig = "sem resposta de " + err.Error() // sem leitura nao da para dizer que parou: nao avisa
 			}
-			out, _ = run(ctx, "dumpsys", "audio")
-			return media.AudioPlaying(string(out))
+			if sig != lastSignal { // fica no log para diagnosticar aviso indevido (ou falta dele)
+				log.Printf("protecao: uso detectado: %q", sig)
+				lastSignal = sig
+			}
+			return sig != ""
 		},
 		Panel: srv.PanelSeen,
 		Show: func(ctx context.Context, a guard.Alert) error {

@@ -7,11 +7,11 @@ export function Spinner() {
 
 /**
  * Botao de acao assincrona (regra do painel): fica desabilitado e com spinner ate terminar.
- * `tip` vira tooltip e nome acessivel quando o botao so tem icone.
+ * `tip`: tooltip, so quando diz algo que o texto do botao nao diz (regra #33).
  */
 export function AsyncButton(p: {
   run: () => Promise<unknown> | unknown
-  tip: string
+  tip?: string
   class?: string
   disabled?: boolean
   testid?: string

@@ -136,7 +136,7 @@ function Options(p: { start: (o: unknown) => void }) {
         </label>
       </div>
       <p class="hint" style={{ margin: 0 }}>{o().mode === 'duelo' ? 'Os dois primeiros da sala jogam; os outros assistem.' : 'Cada um defende um setor do mapa; todos atiram ao mesmo tempo. Último de pé vence.'}</p>
-      <button class="primary" data-tip="Começar a partida" onClick={go}>Começar</button>
+      <button class="primary" onClick={go}>Começar</button>
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cleanCode, names, places, roomInPath, secondsLeft } from './games'
+import { cleanCode, gameLook, lookOf, names, places, roomInPath, secondsLeft, validNick } from './games'
 
 describe('jogos', () => {
   it('lê o código da sala no endereço', () => {
@@ -21,5 +21,18 @@ describe('jogos', () => {
   })
   it('junta nomes', () => {
     expect([names([]), names(['Ana']), names(['Ana', 'Bia']), names(['Ana', 'Bia', 'Caio'])]).toEqual(['', 'Ana', 'Ana e Bia', 'Ana, Bia e Caio'])
+  })
+})
+
+describe('apelido de jogo e cara dos jogos', () => {
+  it('valida como o agente', () => {
+    expect(validNick('Vó Maria')).toBe(true)
+    expect(validNick(' Rainha  do  Lar ')).toBe(true)
+    expect(validNick('-x')).toBe(false)
+    expect(validNick('a'.repeat(17))).toBe(false)
+  })
+  it('todo jogo tem emoji; desconhecido cai no dado', () => {
+    for (const id of ['adedanha', 'megasenha', 'naval', 'velha', 'quemsou', 'bomba', 'quiz']) expect(gameLook[id].emoji).toBeTruthy()
+    expect(lookOf('nada').emoji).toBe('🎲')
   })
 })

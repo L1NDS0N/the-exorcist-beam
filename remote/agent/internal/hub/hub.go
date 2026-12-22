@@ -1,6 +1,7 @@
 package hub
 
 import (
+	"cmp"
 	"encoding/json"
 	"slices"
 	"strings"
@@ -22,28 +23,36 @@ var Reactions = []string{"👍", "😂", "⏸️"}
 type Online struct {
 	Name    string    `json:"name"`
 	Device  string    `json:"device"`            // "celular" ou "pc"
-	Picture string    `json:"picture,omitempty"` // foto da conta Google
+	Picture string    `json:"picture,omitempty"` // foto do perfil (so a URL)
+	Display string    `json:"display,omitempty"` // nome de exibicao
 	Since   time.Time `json:"since"`
 }
 
 type event struct {
-	Type  string    `json:"type"` // presence | chat | reaction | error
+	Type  string    `json:"type"` // presence | chat | reaction | error | history
+	ID    int64     `json:"id,omitempty"`
+	To    string    `json:"to,omitempty"` // chat privado: destinatario
+	Msgs  []Msg     `json:"msgs,omitempty"`
 	Users []Online  `json:"users,omitempty"`
 	From  string    `json:"from,omitempty"`
 	Text  string    `json:"text,omitempty"`
 	At    time.Time `json:"at"`
 }
 
-// Hub sabe quem esta online e repassa mensagens. Nao guarda nenhuma.
+// Hub sabe quem esta online e repassa mensagens. Guarda so um historico curto na memoria.
 type Hub struct {
+	// Exists (opcional) confere se o destinatario de um DM e uma conta de verdade.
+	Exists func(name string) bool
 	now   func() time.Time
 	mu    sync.Mutex
 	peers map[*Peer]Online
 	sent  map[string][]time.Time // envios do ultimo segundo, por usuario
+	convs map[string]*ring
+	seq   int64
 }
 
 func New(now func() time.Time) *Hub {
-	return &Hub{now: now, peers: map[*Peer]Online{}, sent: map[string][]time.Time{}}
+	return &Hub{now: now, peers: map[*Peer]Online{}, sent: map[string][]time.Time{}, convs: map[string]*ring{}}
 }
 
 // Join poe a conexao na lista e avisa todos. false = lotado.
@@ -55,6 +64,7 @@ func (h *Hub) Join(p *Peer, who Online) bool {
 	}
 	who.Since = h.now()
 	h.peers[p] = who
+	p.SendJSON(event{Type: "history", Msgs: h.historyLocked(who.Name), At: h.now()})
 	h.presenceLocked()
 	return true
 }
@@ -115,9 +125,10 @@ func (h *Hub) sendLocked(e event) {
 	}
 }
 
-// Handle trata uma mensagem do navegador: {"type":"chat"|"reaction","text":"..."}.
+// Handle trata uma mensagem do navegador: {"type":"chat"|"reaction","text":"...","to":"bia"}.
+// Sem "to" vai para todos; com "to" so para as abas dos dois participantes.
 func (h *Hub) Handle(p *Peer, raw []byte) {
-	var m struct{ Type, Text string }
+	var m struct{ Type, Text, To string }
 	if json.Unmarshal(raw, &m) != nil {
 		return
 	}
@@ -127,7 +138,11 @@ func (h *Hub) Handle(p *Peer, raw []byte) {
 	if !ok {
 		return
 	}
-	refuse := func(why string) { p.SendJSON(event{Type: "error", Text: why, At: h.now()}) }
+	refuse := func(why string) { p.SendJSON(event{Type: "error", Text: why, To: m.To, At: h.now()}) }
+	if m.To != "" && (m.To == from.Name || (h.Exists != nil && !h.Exists(m.To))) {
+		refuse("destinatário inválido")
+		return
+	}
 	switch m.Type {
 	case "chat":
 		m.Text = clean(m.Text)
@@ -149,7 +164,22 @@ func (h *Hub) Handle(p *Peer, raw []byte) {
 		refuse("calma! Muitas mensagens de uma vez")
 		return
 	}
-	h.sendLocked(event{Type: m.Type, From: from.Name, Text: m.Text, At: h.now()})
+	e := event{Type: m.Type, From: from.Name, To: m.To, Text: m.Text, At: h.now()}
+	if m.Type == "chat" {
+		h.seq++
+		e.ID = h.seq
+		h.storeLocked(Msg{ID: e.ID, From: e.From, To: e.To, Text: e.Text, At: e.At})
+	}
+	if m.To == "" {
+		h.sendLocked(e)
+		return
+	}
+	b, _ := json.Marshal(e)
+	for q, o := range h.peers {
+		if o.Name == from.Name || o.Name == m.To {
+			q.Send(b)
+		}
+	}
 }
 
 func (h *Hub) allowLocked(name string) bool {
@@ -182,3 +212,5 @@ func Device(userAgent string) string {
 	}
 	return "pc"
 }
+
+func slicesSortByID(m []Msg) { slices.SortFunc(m, func(a, b Msg) int { return cmp.Compare(a.ID, b.ID) }) }

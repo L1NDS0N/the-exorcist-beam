@@ -42,6 +42,7 @@ func (s *Server) gamesRoutes(m *http.ServeMux) {
 	m.HandleFunc("GET "+guestPrefix+"{code}/qr", s.withRoom(s.roomQR))
 	m.HandleFunc("POST "+guestPrefix+"{code}/join", s.withRoom(s.roomJoin))
 	m.HandleFunc("GET "+guestPrefix+"{code}/ws", s.withRoom(s.roomWS))
+	m.HandleFunc("POST "+guestPrefix+"{code}/project", s.withRoom(s.roomProject))
 }
 
 // withRoom acha a sala. Codigos errados contam por IP, para ninguem sair adivinhando.
@@ -64,12 +65,8 @@ func (s *Server) withRoom(h func(http.ResponseWriter, *http.Request, *games.Room
 
 // roomUser devolve o usuario logado, se houver (estas rotas nao passam pela exigencia do guard).
 func (s *Server) roomUser(r *http.Request) string {
-	if c, _ := r.Cookie(cookieName); c != nil {
-		if u, ok := s.Auth.Check(c.Value); ok {
-			return u.Name
-		}
-	}
-	return ""
+	u, _ := s.Auth.Check(s.token(r))
+	return u.Name
 }
 
 func (s *Server) roomGuest(r *http.Request, room *games.Room) *games.Player {
@@ -175,4 +172,29 @@ func reachable(host string, ips []net.IP) string {
 		return h
 	}
 	return net.JoinHostPort(h, port)
+}
+
+// roomProject abre o telao desta sala na tela do projetor (o mesmo "am start VIEW"
+// do Espelho/cast). So o anfitriao logado; o telao nunca recebe segredos do jogo.
+func (s *Server) roomProject(w http.ResponseWriter, r *http.Request, room *games.Room) {
+	u, ok := s.Auth.Check(s.token(r))
+	if !ok || u.Name != room.Owner() {
+		http.Error(w, "só o anfitrião pode projetar a sala", http.StatusForbidden)
+		return
+	}
+	if s.readOnlyBlocks(r, u) { // as rotas da sala nao passam pelo guard
+		http.Error(w, readOnlyMsg, http.StatusForbidden)
+		return
+	}
+	if s.Runner == nil {
+		http.Error(w, "projetor indisponível", http.StatusServiceUnavailable)
+		return
+	}
+	a, _ := s.access(tlsx.LocalIPs())
+	link := a.Link + "/tv?sala=" + room.Code
+	if _, err := s.Runner.Run(r.Context(), "am", "start", "-a", "android.intent.action.VIEW", "-d", link); err != nil {
+		http.Error(w, "não deu para abrir o telão no projetor", http.StatusBadGateway)
+		return
+	}
+	writeJSON(w, map[string]string{"link": link})
 }

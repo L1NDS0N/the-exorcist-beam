@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"fmt"
 	"hash/crc32"
 	"strings"
@@ -44,16 +45,24 @@ func (s *Server) openApp(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "app não instalado", http.StatusNotFound)
 		return
 	}
-	out, err := s.Runner.Run(r.Context(), "monkey", "-p", pkg, "-c", "android.intent.category.LEANBACK_LAUNCHER", "1")
-	if err != nil || containsAny(string(out), "No activities found", "aborted") {
-		_, err = s.Runner.Run(r.Context(), "monkey", "-p", pkg, "-c", "android.intent.category.LAUNCHER", "1")
-	}
-	if err != nil {
+	if err := s.launch(r.Context(), pkg); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	s.Usage.Record(pkg, 1, s.Now(), 0)
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// launch abre um app ja conferido (instalado e com nome valido) e conta o uso.
+func (s *Server) launch(ctx context.Context, pkg string) error {
+	out, err := s.Runner.Run(ctx, "monkey", "-p", pkg, "-c", "android.intent.category.LEANBACK_LAUNCHER", "1")
+	if err != nil || containsAny(string(out), "No activities found", "aborted") {
+		_, err = s.Runner.Run(ctx, "monkey", "-p", pkg, "-c", "android.intent.category.LAUNCHER", "1")
+	}
+	if err != nil {
+		return err
+	}
+	s.Usage.Record(pkg, 1, s.Now(), 0)
+	return nil
 }
 
 // actions: atalhos que abrem telas do sistema.

@@ -88,7 +88,7 @@ function Accounts() {
                       </AsyncButton>
                     </Show>
                     <Show when={canDelete(u, me()?.name)}>
-                      <AsyncButton tip="Excluir a conta" class="danger" testid={`delete-${u.name}`} run={() => remove(u)}>Excluir</AsyncButton>
+                      <AsyncButton class="danger" testid={`delete-${u.name}`} run={() => remove(u)}>Excluir</AsyncButton>
                     </Show>
                   </span>
                 </div>

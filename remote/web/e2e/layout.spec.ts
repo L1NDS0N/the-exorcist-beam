@@ -1,0 +1,109 @@
+import { expect, test, type Page } from '@playwright/test'
+import { ensureLogin } from './login'
+
+const nav = (page: Page) => page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
+const tab = (page: Page, group: string, name: string) => page.getByRole('group', { name: group }).getByRole('button', { name, exact: true })
+
+// cada tela (e aba da Config) que a pessoa admin alcança pelo menu
+const screens: [string, (p: Page) => Promise<void>][] = [
+  ...['Início', 'Espelho', 'Monitor', 'Apps', 'Jogos', 'Usuários'].map((n) =>
+    [n, (p: Page) => nav(p).getByRole('button', { name: n }).click()] as [string, (p: Page) => Promise<void>]),
+  ...['Controle', 'Projetor', 'Painel', 'Rede', 'Conta', 'IA'].map((n) =>
+    [`Config > ${n}`, async (p: Page) => {
+      await nav(p).getByRole('button', { name: 'Config' }).click()
+      await tab(p, 'Seção da configuração', n).click()
+    }] as [string, (p: Page) => Promise<void>]),
+]
+
+test.beforeEach(async ({ page }) => {
+  await ensureLogin(page)
+  await page.goto('/')
+  await expect(page.getByTestId('now-title')).toBeVisible()
+})
+
+test('nenhum tooltip sai da tela nem repete o texto do botão', async ({ page }) => {
+  test.slow()
+  const vp = page.viewportSize()!
+  const tip = page.getByRole('tooltip')
+  for (const [name, open] of screens) {
+    await open(page)
+    await expect(page.getByTestId('chunk-loading')).toHaveCount(0)
+    for (const el of (await page.locator('[data-tip]:visible').all()).slice(0, 25)) {
+      const text = ((await el.textContent()) ?? '').trim().toLowerCase()
+      const say = ((await el.getAttribute('data-tip')) ?? '').trim()
+      expect(say.toLowerCase(), `${name}: tooltip repete o botão`).not.toBe(text)
+      await expect(async () => { // rolagem no meio do caminho esconde o tooltip: mostra de novo e mede
+        await el.dispatchEvent('pointerover', { pointerType: 'mouse' })
+        await expect(tip).toBeVisible({ timeout: 500 })
+        await expect(tip).toHaveText(say, { timeout: 500 })
+        const b = (await tip.boundingBox())!
+        expect(b.x >= 0 && b.y >= 0 && b.x + b.width <= vp.width && b.y + b.height <= vp.height, `${name}: "${say}" em ${JSON.stringify(b)}`).toBe(true)
+      }).toPass({ timeout: 5000 })
+    }
+  }
+})
+
+test('botões com altura de toque e nada estoura a largura da tela', async ({ page }) => {
+  test.slow()
+  for (const [name, open] of screens) {
+    await open(page)
+    await expect(page.getByTestId('chunk-loading')).toHaveCount(0)
+    const small = await page.locator('main button:visible').evaluateAll((l) => l
+      .filter((b) => !b.closest('.pill, .q-item') && b.getBoundingClientRect().height < 37.5)
+      .map((b) => `${b.textContent || b.getAttribute('aria-label')} (${Math.round(b.getBoundingClientRect().height)}px)`))
+    expect(small, name).toEqual([])
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), name).toBeLessThanOrEqual(0)
+  }
+})
+
+test('botão flutuante do controle fica preso no canto direito', async ({ page, isMobile }) => {
+  test.skip(!isMobile)
+  await nav(page).getByRole('button', { name: 'Monitor' }).click() // na Início o controle já está na tela
+  const b = (await page.getByRole('button', { name: 'Abrir controle' }).boundingBox())!
+  const vp = page.viewportSize()!
+  expect(Math.round(vp.width - b.x - b.width)).toBe(16)
+  expect(b.y + b.height).toBeLessThan(vp.height)
+})
+
+test('Config em abas e subabas, lembradas ao recarregar', async ({ page }) => {
+  const config = nav(page).getByRole('button', { name: 'Config' })
+  await config.click()
+  await expect(page.getByTestId('shortcuts-config')).toBeVisible()
+  await tab(page, 'Seção da configuração', 'Projetor').click()
+  await expect(page.getByTestId('idle-enabled')).toBeVisible()
+  await expect(page.getByTestId('thermal-enabled')).toHaveCount(0)
+  await tab(page, 'Seção do projetor', 'Temperatura').click()
+  await expect(page.getByTestId('thermal-enabled')).toBeVisible()
+  await page.reload()
+  await config.click()
+  await expect(page.getByTestId('thermal-enabled')).toBeVisible()
+})
+
+test('logs ao vivo: nível, app, texto, pausa e download', async ({ page }) => {
+  await nav(page).getByRole('button', { name: 'Monitor' }).click()
+  await tab(page, 'Seção do monitor', 'Logs').click()
+  const logs = page.getByTestId('logs')
+  const lines = logs.locator('.log-line')
+  await expect(lines.filter({ hasText: 'ExoPlayerImpl' }).first()).toBeVisible()
+  await expect(lines.filter({ hasText: 'MediaCodec' }).first()).toContainText('com.amazon.amazonvideo.livingroom')
+
+  await logs.getByRole('combobox', { name: 'App', exact: true }).selectOption('io.github.aedev.flow')
+  await expect(lines.filter({ hasText: 'MediaCodec' })).toHaveCount(0)
+  await logs.getByRole('combobox', { name: 'App', exact: true }).selectOption('')
+
+  await logs.getByRole('combobox', { name: 'Nível' }).selectOption('E')
+  await expect(lines.filter({ hasText: 'IgnitionPlayer' }).first()).toBeVisible()
+  await expect(lines.filter({ hasText: 'ExoPlayerImpl' })).toHaveCount(0)
+
+  await logs.getByRole('button', { name: 'Pausar' }).click()
+  const n = await lines.count()
+  await page.waitForTimeout(1500) // no simulado, um erro novo a cada 0,8 s
+  expect(await lines.count()).toBe(n)
+  const [file] = await Promise.all([page.waitForEvent('download'), logs.getByRole('button', { name: 'Baixar' }).click()])
+  expect(file.suggestedFilename()).toMatch(/^projetor-.*\.log$/)
+  await logs.getByRole('button', { name: 'Continuar' }).click()
+  await expect.poll(() => lines.count()).toBeGreaterThan(n)
+
+  await logs.getByLabel('Filtrar por tag ou texto').fill('não existe')
+  await expect(logs.getByText('Nenhuma linha com esses filtros.')).toBeVisible()
+})

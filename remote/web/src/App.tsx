@@ -9,10 +9,14 @@ import { Ambient } from './components/Ambient'
 import { Icon } from './components/Icon'
 import { Logo } from './components/Logo'
 import { Tiles } from './components/Tiles'
-import { RemoteBlock, type Handlers } from './components/Remote'
+import { KeyHints, RemoteBlock, type Handlers } from './components/Remote'
 import { ControlSheet, HelpSheet, ScheduleSheet, TextSheet } from './components/Sheets'
-import { ChatSheet, OnlineButton } from './components/Chat'
+import { ChatButton, UserMenu } from './components/Chat'
 import { startLive } from './lib/live'
+import { listen } from './lib/voice'
+import { startTelemetry } from './lib/telemetrydb'
+import { screenTab, setScreenTab } from './lib/screen'
+import { NowMini } from './components/NowPlaying'
 import { Home } from './pages/Home'
 import { Chunk } from './components/Lazy'
 import type { IconName } from './lib/icons'
@@ -23,7 +27,10 @@ const Monitor = lazy(() => import('./pages/Monitor'), { export: 'Monitor' })
 const Apps = lazy(() => import('./pages/Apps'), { export: 'Apps' })
 const Games = lazy(() => import('./pages/Games'), { export: 'Games' })
 const Config = lazy(() => import('./pages/Config'), { export: 'Config' })
+const Chats = lazy(() => import('./pages/Chats'), { export: 'Chats' })
+const Profile = lazy(() => import('./pages/Profile'), { export: 'Profile' })
 const Users = lazy(() => import('./pages/Users'), { export: 'Users' })
+const Room = lazy(() => import('./pages/Room'), { export: 'Room' })
 /** Depois que o controle abriu, baixa as páginas principais em segundo plano (ficam no cache do SW para uso offline). */
 const preloadPages = () => {
   const go = () => [Screen, Monitor, Apps, Games, Config].forEach((c) => c.preload().catch(() => {}))
@@ -31,8 +38,8 @@ const preloadPages = () => {
   else setTimeout(go, 1500)
 }
 
-type Page = 'home' | 'mirror' | 'monitor' | 'apps' | 'games' | 'config' | 'users'
-type SheetName = 'control' | 'pad' | 'text' | 'schedule' | 'help' | 'chat' | null
+type Page = 'home' | 'mirror' | 'monitor' | 'apps' | 'games' | 'config' | 'users' | 'chats' | 'profile'
+type SheetName = 'control' | 'pad' | 'text' | 'schedule' | 'help' | null
 const pages: { id: Page; label: string; icon: IconName; admin?: boolean }[] = [
   { id: 'home', label: 'Início', icon: 'home' },
   { id: 'mirror', label: 'Espelho', icon: 'cast' },
@@ -46,10 +53,25 @@ const pages: { id: Page; label: string; icon: IconName; admin?: boolean }[] = [
 /** Menus visíveis: "Usuários" só para administradores. */
 const visiblePages = () => pages.filter((p) => !p.admin || me()?.role === 'admin')
 
-export default function App() {
-  const [page, setPage] = createSignal<Page>('home')
+/** PC: o controle lateral só existe (e só pede prints) em tela larga. */
+const wideQuery = window.matchMedia('(min-width: 960px)')
+
+/** room: código da sala quando aberta em /sala/CODIGO (fica dentro do painel, na aba Jogos). */
+export default function App(p: { room?: string } = {}) {
+  const [room, setRoom] = createSignal(p.room ?? '')
+  const [page, setPageRaw] = createSignal<Page>(p.room !== undefined ? 'games' : 'home')
+  const setPage = (id: Page) => { // sair da sala pelo menu volta o endereço para o painel
+    if (room()) { history.replaceState(null, '', '/'); setRoom('') }
+    setPageRaw(id)
+  }
   const [sheet, setSheet] = createSignal<SheetName>(null)
   const on: Handlers = { keyboard: () => setSheet('text'), touchpad: () => setSheet('pad'), schedule: () => setSheet('schedule') }
+
+  const [wide, setWide] = createSignal(wideQuery.matches)
+  const onWide = () => setWide(wideQuery.matches)
+  const openMirror = () => { setScreenTab('mirror'); setPage('mirror') }
+  /** No "Ao vivo" a tela grande já está na frente: a miniatura some e não pede print. */
+  const onLiveTab = () => page() === 'mirror' && screenTab() === 'mirror'
 
   const onKey = (e: KeyboardEvent) => {
     if (sheet()) {
@@ -63,15 +85,17 @@ export default function App() {
     if (s.kind === 'key') press(s.key)
     else if (s.action === 'type') setSheet('text')
     else if (s.action === 'help') setSheet('help')
-    else notify('Comando de voz chega no marco 2')
+    else listen()
   }
   onSettled(() => {
     window.addEventListener('keydown', onKey)
+    wideQuery.addEventListener('change', onWide)
     preloadPages()
   })
   const stop = startPolling()
   const stopLive = startLive()
-  onCleanup(() => { stop(); stopLive(); window.removeEventListener('keydown', onKey) })
+  const stopTelemetry = me()?.role === 'admin' ? startTelemetry() : () => {}
+  onCleanup(() => { stop(); stopLive(); stopTelemetry(); window.removeEventListener('keydown', onKey); wideQuery.removeEventListener('change', onWide) })
 
   const cancelSchedule = async () => {
     await api.cancelSchedule().catch(() => {})
@@ -84,10 +108,12 @@ export default function App() {
       case 'mirror': return <Screen />
       case 'monitor': return <Monitor />
       case 'apps': return <Apps />
-      case 'games': return <Games />
+      case 'games': return room() ? <Room code={room()} shell /> : <Games />
       case 'config': return <Config />
+      case 'chats': return <Chats />
+      case 'profile': return <Profile />
       case 'users': return <Users />
-      default: return <Home on={on} />
+      default: return <Home on={on} onMirror={openMirror} />
     }
   }
 
@@ -97,7 +123,7 @@ export default function App() {
       <Show when={!online()}>
         <div class="offline" role="status">Sem conexão com o projetor. Tentando de novo…</div>
       </Show>
-      <div class="app">
+      <div class={page() === 'home' ? 'app no-aside' : 'app'}>
         <header class="top">
           <h1 class="brand-head"><Logo size={28} /> The Exorcist Beam</h1>
           <div style={{ display: 'flex', gap: '8px', 'align-items': 'center' }}>
@@ -110,14 +136,15 @@ export default function App() {
             <Show when={state() && !state()!.awake}>
               <span class="pill off"><Icon name="bulbOff" /> luz apagada</span>
             </Show>
-            <OnlineButton onClick={() => setSheet('chat')} />
+            <ChatButton active={page() === 'chats'} onClick={() => setPage('chats')} />
+            <UserMenu onProfile={() => setPage('profile')} />
           </div>
         </header>
 
         <nav class="side" aria-label="Seções">
           <For each={visiblePages()}>
             {(p) => (
-              <button data-tip={`Abrir ${p.label}`} aria-current={page() === p.id ? 'page' : undefined} onClick={() => setPage(p.id)}>
+              <button aria-current={page() === p.id ? 'page' : undefined} onClick={() => setPage(p.id)}>
                 <Icon name={p.icon} /> {p.label}
               </button>
             )}
@@ -125,22 +152,21 @@ export default function App() {
           <button data-tip="Programar uma ação (apagar a luz, pausar, desligar)" onClick={() => setSheet('schedule')}><Icon name="clock" /> Programar</button>
         </nav>
 
-        <main class="main"><Chunk on={page()}>{view()}</Chunk></main>
+        <main class="main"><Chunk on={page() + room()}>{view()}</Chunk></main>
 
-        <aside class="aside" aria-label="Controle">
-          <Tiles />
-          <RemoteBlock on={on} />
-          <div class="shortcuts">
-            <span><span class="kbd">←↑→↓</span> navegar</span><span><span class="kbd">Enter</span> OK</span>
-            <span><span class="kbd">Esc</span> voltar</span><span><span class="kbd">T</span> digitar</span>
-            <span><span class="kbd">?</span> todos os atalhos</span>
-          </div>
-        </aside>
+        <Show when={wide() && page() !== 'home'}>
+          <aside class="aside" aria-label="Controle">
+            <Show when={!onLiveTab()}><NowMini onOpen={openMirror} /></Show>
+            <Tiles />
+            <RemoteBlock on={on} />
+            <KeyHints />
+          </aside>
+        </Show>
 
         <nav class="nav" aria-label="Seções">
           <For each={visiblePages()}>
             {(p) => (
-              <button data-tip={`Abrir ${p.label}`} aria-current={page() === p.id ? 'page' : undefined} onClick={() => setPage(p.id)}>
+              <button aria-current={page() === p.id ? 'page' : undefined} onClick={() => setPage(p.id)}>
                 <Icon name={p.icon} /><span>{p.label}</span>
               </button>
             )}
@@ -148,14 +174,15 @@ export default function App() {
         </nav>
       </div>
 
-      <button data-tip="Abrir controle" class="fab" aria-label="Abrir controle" onClick={() => setSheet('control')}><Icon name="gamepad" /></button>
+      <Show when={page() !== 'home'}>
+        <button data-tip="Abrir controle" class="fab" aria-label="Abrir controle" onClick={() => setSheet('control')}><Icon name="gamepad" /></button>
+      </Show>
 
       <Show when={sheet() === 'control' || sheet() === 'pad'}>
         <ControlSheet onClose={() => setSheet(null)} on={on} pad={sheet() === 'pad'} />
       </Show>
       <Show when={sheet() === 'text'}><TextSheet onClose={() => setSheet(null)} /></Show>
       <Show when={sheet() === 'schedule'}><ScheduleSheet onClose={() => setSheet(null)} /></Show>
-      <Show when={sheet() === 'chat'}><ChatSheet onClose={() => setSheet(null)} /></Show>
       <Show when={sheet() === 'help'}><HelpSheet onClose={() => setSheet(null)} /></Show>
       <Show when={toast()}><div class="toast" role="status">{toast()}</div></Show>
     </>

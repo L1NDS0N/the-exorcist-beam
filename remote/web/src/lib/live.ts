@@ -1,36 +1,52 @@
 import { createSignal } from 'solid-js'
 import { me, refreshMe } from './auth'
-import { append, type Msg, type Online, type WsEvent } from './chat'
+import { append, convOf, mergeHistory, totalUnread, type Msg, type Online, type WsEvent } from './chat'
 import { openSocket, type Socket } from './socket'
 import { notify } from './store'
 
 /** Quem está com o painel aberto agora. */
 export const [onlineUsers, setOnlineUsers] = createSignal<Online[]>([])
-/** Mensagens desde que esta aba abriu (o projetor não guarda nenhuma). */
+/** Mensagens desta aba + o histórico curto que o projetor manda ao conectar. */
 export const [messages, setMessages] = createSignal<Msg[]>([])
-export const [unread, setUnread] = createSignal(0)
+/** Não lidas por conversa ("" = global; senão, nome da pessoa). */
+export const [unreadBy, setUnreadBy] = createSignal<Record<string, number>>({})
+export const unread = () => totalUnread(unreadBy())
 export const [liveOn, setLiveOn] = createSignal(false)
 
 let socket: Socket | null = null
-let chatOpen = false
+/** Conversa aberta na página de Chats (null = página fechada). */
+let openConv: string | null = null
+let gotHistory = false
 
-/** Com o chat aberto, nada conta como não lido. */
-export function setChatOpen(v: boolean) {
-  chatOpen = v
-  if (v) setUnread(0)
+/** Abrir uma conversa zera as não lidas dela. */
+export function setOpenConv(c: string | null) {
+  openConv = c
+  if (c !== null) markRead(c)
+}
+
+export function markRead(c: string) {
+  setUnreadBy((u) => (u[c] ? { ...u, [c]: 0 } : u))
 }
 
 function receive(e: WsEvent) {
   if (e.type === 'presence') { setOnlineUsers(e.users ?? []); return }
-  setMessages((l) => append(l, e))
-  if (!chatOpen && e.from !== me()?.name) {
-    setUnread((n) => n + 1)
-    notify(`${e.from}: ${e.text}`)
+  if (e.type === 'history') {
+    setMessages((l) => mergeHistory(l, e.msgs))
+    gotHistory = true
+    return
   }
+  setMessages((l) => append(l, e))
+  const my = me()?.name ?? ''
+  if (e.type === 'error' || e.from === my) return
+  const c = convOf({ from: e.from ?? '', to: e.to }, my)
+  if (openConv === c) return
+  setUnreadBy((u) => ({ ...u, [c]: (u[c] ?? 0) + 1 }))
+  if (gotHistory) notify(c ? `${e.from} (privado): ${e.text}` : `${e.from}: ${e.text}`)
 }
 
-export function send(type: 'chat' | 'reaction', text: string): boolean {
-  if (socket?.send({ type, text })) return true
+/** Envia ao global (sem `to`) ou só para uma pessoa. */
+export function send(type: 'chat' | 'reaction', text: string, to?: string): boolean {
+  if (socket?.send(to ? { type, text, to } : { type, text })) return true
   notify('Sem conexão com o chat')
   return false
 }
@@ -50,9 +66,10 @@ export function startLive(): () => void {
   return () => {
     s.stop()
     socket = null
+    gotHistory = false
     setLiveOn(false)
     setOnlineUsers([])
     setMessages([])
-    setUnread(0)
+    setUnreadBy({})
   }
 }

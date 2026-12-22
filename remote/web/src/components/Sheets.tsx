@@ -13,8 +13,8 @@ export function ControlSheet(p: { onClose: () => void; on: Handlers; pad?: boole
   return (
     <Sheet title="Controle" onClose={p.onClose}>
       <div class="seg" role="group" aria-label="Modo do controle">
-        <button data-tip="Controle com botões" aria-pressed={String(mode() === 'buttons') as 'true' | 'false'} onClick={() => setMode('buttons')}>Botões</button>
-        <button data-tip="Deslize o dedo como num touchpad" aria-pressed={String(mode() === 'pad') as 'true' | 'false'} onClick={() => setMode('pad')}>Touchpad</button>
+        <button aria-pressed={String(mode() === 'buttons') as 'true' | 'false'} onClick={() => setMode('buttons')}>Botões</button>
+        <button aria-pressed={String(mode() === 'pad') as 'true' | 'false'} onClick={() => setMode('pad')}>Touchpad</button>
       </div>
       <Show when={mode() === 'buttons'} fallback={<Touchpad />}>
         <DPad />
@@ -40,7 +40,7 @@ export function TextSheet(p: { onClose: () => void }) {
       <form onSubmit={send} style={{ display: 'flex', gap: '8px' }}>
         <input ref={input} autofocus placeholder="the boys" aria-label="Texto para o projetor" maxlength={500} style={{ flex: 1 }}
           onKeyDown={(e) => { if (e.key === 'Escape') p.onClose() }} />
-        <button data-tip="Enviar" type="submit" class="primary" style={{ padding: '0 16px' }}>Enviar</button>
+        <button type="submit" class="primary" style={{ padding: '0 16px' }}>Enviar</button>
       </form>
       <div class="keys" style={{ 'grid-template-columns': 'repeat(2, minmax(0, 1fr))' }}>
         <button data-tip="Apagar" aria-label="Apagar" onClick={() => press('del')}><Icon name="backspace" /></button>
@@ -88,14 +88,14 @@ export function ScheduleSheet(p: { onClose: () => void }) {
         <div class="card" style={{ 'flex-direction': 'row', 'align-items': 'center' }}>
           <Icon name="clock" />
           <span style={{ flex: 1 }}>Ativo: faltam {countdown(scheduleRemaining() ?? 0)}</span>
-          <button data-tip="Cancelar a programação atual" class="danger" style={{ background: 'none' }} onClick={cancel}>Cancelar</button>
+          <button class="danger" style={{ background: 'none' }} onClick={cancel}>Cancelar</button>
         </div>
       </Show>
       <span class="hint">O que fazer</span>
       <div class="opts">
         <For each={actionInfo}>
           {(a) => (
-            <button data-tip={a.label} class={`opt ${actions().includes(a.id) ? 'on' : ''}`} aria-pressed={String(actions().includes(a.id)) as 'true' | 'false'} onClick={() => toggle(a.id)}>
+            <button class={`opt ${actions().includes(a.id) ? 'on' : ''}`} aria-pressed={String(actions().includes(a.id)) as 'true' | 'false'} onClick={() => toggle(a.id)}>
               <Icon name={a.icon} /> {a.label} <span class="tick"><Icon name="check" /></span>
             </button>
           )}
@@ -108,7 +108,7 @@ export function ScheduleSheet(p: { onClose: () => void }) {
       <div class="grid3">
         <For each={[15, 30, 60, 90, 120, 180]}>
           {(m) => (
-            <button data-tip="Daqui a esse tempo" class={!custom() && minutes() === m ? 'on' : ''} onClick={() => { setCustom(''); setMinutes(m) }}>
+            <button class={!custom() && minutes() === m ? 'on' : ''} onClick={() => { setCustom(''); setMinutes(m) }}>
               {m < 60 ? `${m} min` : `${m / 60} h`.replace('.5', 'h30').replace(' hh', 'h')}
             </button>
           )}
@@ -116,7 +116,7 @@ export function ScheduleSheet(p: { onClose: () => void }) {
       </div>
       <input type="number" min="1" max="1440" inputmode="numeric" placeholder="Outro tempo, em minutos" aria-label="Minutos personalizados"
         value={custom()} onInput={(e) => setCustom(e.currentTarget.value)} />
-      <button class="primary" data-tip="Confirmar a programação" onClick={submit}>Programar para {clock(at())}</button>
+      <button class="primary" onClick={submit}>Programar para {clock(at())}</button>
     </Sheet>
   )
 }
@@ -125,7 +125,7 @@ export function ScheduleSheet(p: { onClose: () => void }) {
 export function HelpSheet(p: { onClose: () => void }) {
   const rows: [string, string][] = [
     ['← ↑ → ↓', 'Navegar'], ['Enter', 'OK'], ['Esc / Backspace', 'Voltar'], ['H', 'Home'], ['M', 'Menu'],
-    ['Espaço', 'Pausar / continuar'], ['+ / −', 'Volume'], ['0', 'Mudo'], ['T', 'Digitar no projetor'], ['?', 'Esta ajuda'],
+    ['Espaço', 'Pausar / continuar'], ['+ / −', 'Volume'], ['0', 'Mudo'], ['T', 'Digitar no projetor'], ['V', 'Comando de voz'], ['?', 'Esta ajuda'],
   ]
   return (
     <Sheet title="Atalhos de teclado" onClose={p.onClose}>

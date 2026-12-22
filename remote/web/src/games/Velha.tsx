@@ -54,7 +54,7 @@ function Options(p: { start: (o: unknown) => void }) {
           ? 'A casa que você joga manda o adversário para o tabuleiro pequeno do mesmo lugar. Ganha quem fechar 3 tabuleiros em linha.'
           : 'Os dois primeiros da sala jogam; os outros assistem. Quem começa alterna a cada partida.'}
       </p>
-      <button class="primary" data-tip="Começa a partida" onClick={go}>Começar</button>
+      <button class="primary" onClick={go}>Começar</button>
     </div>
   )
 }
@@ -73,7 +73,7 @@ function Board(p: P & { play?: (b: number, c: number) => void; mine?: string }) 
         return (
           <Show when={p.play} fallback={<span class={cls()} data-testid={`cell-${b}-${c}`}>{m() === '.' ? '' : m()}</span>}>
             <button class={cls()} disabled={!can()} data-testid={`cell-${b}-${c}`} aria-label={`Casa ${c + 1}${v().mode === 'dificil' ? ` do tabuleiro ${b + 1}` : ''}`}
-              data-tip={can() ? 'Jogar aqui' : undefined} onClick={() => p.play!(b, c)}>{m() === '.' ? '' : m()}</button>
+              onClick={() => p.play!(b, c)}>{m() === '.' ? '' : m()}</button>
           </Show>
         )
       }}</For>

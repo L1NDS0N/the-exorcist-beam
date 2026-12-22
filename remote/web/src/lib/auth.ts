@@ -1,7 +1,7 @@
 import { createSignal } from 'solid-js'
 
 export type Role = 'admin' | 'user'
-export type UserInfo = { name: string; role: Role; qr: boolean; email?: string }
+export type UserInfo = { name: string; role: Role; qr: boolean; email?: string; display?: string; picture?: string; google?: boolean; password?: boolean }
 
 /** undefined = verificando; null = deslogado. */
 export const [me, setMe] = createSignal<UserInfo | null | undefined>(undefined)
@@ -34,7 +34,9 @@ export async function refreshMe() {
 export type PairRef = { secret?: string; code?: string }
 
 export const authApi = {
-  login: (name: string, password: string) => call<void>('POST', '/api/auth/login', { name, password }),
+  /** Com a aprovacao de logins ligada, devolve o ID do pedido em vez de ja entrar. */
+  login: (name: string, password: string) => call<{ id: string } | undefined>('POST', '/api/auth/login', { name, password }),
+  loginStatus: (id: string) => call<{ status: string }>('GET', `/api/auth/login/${id}`),
   googleStart: () => call<{ id: string; code: string; url: string }>('POST', '/api/auth/google/start'),
   googleStatus: (id: string) => call<{ status: string; message?: string; name?: string; picture?: string }>('GET', `/api/auth/google/${id}`),
   logout: () => call<void>('POST', '/api/auth/logout'),

@@ -5,6 +5,7 @@ import "sort"
 
 // Key liga um nome usado pela API ao codigo Linux (uinput, mapeado pelo
 // Generic.kl do Android) e ao KEYCODE do Android (fallback via `input keyevent`).
+// Linux 0 = tecla sem codigo seguro no uinput: vai sempre por `input keyevent`.
 type Key struct {
 	Linux   uint16
 	Android int
@@ -16,7 +17,7 @@ var Keys = map[string]Key{
 	"down":      {108, 20},
 	"left":      {105, 21},
 	"right":     {106, 22},
-	"ok":        {353, 23}, // KEY_SELECT -> DPAD_CENTER
+	"ok":        {0, 23}, // DPAD_CENTER direto: o KEY_SELECT (353) depende do Generic.kl do firmware e sumia calado no HY300 (#46)
 	"back":      {158, 4},
 	"home":      {172, 3},
 	"menu":      {139, 82},

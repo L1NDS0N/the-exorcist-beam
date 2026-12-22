@@ -3,7 +3,6 @@ package api
 import (
 	"context"
 	"crypto/rand"
-	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"io"
@@ -29,6 +28,7 @@ type Asker func(ctx context.Context, a guard.Alert, img []byte) (guard.Result, e
 const (
 	gPending  = "pending"  // esperando digitar o codigo no Google
 	gApproval = "approval" // esperando Autorizar no projetor
+	gWaiting  = "waiting"  // ninguem respondeu: pendente no app do projetor
 	gOK       = "ok"
 	gDenied   = "denied"
 	gBlocked  = "blocked"
@@ -47,6 +47,7 @@ type gflow struct {
 	token    string
 	msg      string
 	consumed bool
+	link     string // vincular: usuario ja logado que recebe a conta Google (sem sessao nova)
 }
 
 type googleFlows struct {
@@ -66,7 +67,10 @@ func (g *googleFlows) active() int {
 	return n
 }
 
-func (s *Server) googleStart(w http.ResponseWriter, r *http.Request) {
+func (s *Server) googleStart(w http.ResponseWriter, r *http.Request) { s.startGoogle(w, r, "") }
+
+// startGoogle abre um fluxo de dispositivo; link != "" vincula a conta Google a esse usuario.
+func (s *Server) startGoogle(w http.ResponseWriter, r *http.Request, link string) {
 	s.gflows.mu.Lock()
 	if s.gflows.m == nil {
 		s.gflows.m = map[string]*gflow{}
@@ -90,7 +94,7 @@ func (s *Server) googleStart(w http.ResponseWriter, r *http.Request) {
 	b := make([]byte, 16)
 	rand.Read(b)
 	id := hex.EncodeToString(b)
-	f := &gflow{status: gPending, code: d.UserCode, url: d.VerificationURL, expires: s.Now().Add(time.Duration(d.ExpiresIn) * time.Second)}
+	f := &gflow{status: gPending, code: d.UserCode, url: d.VerificationURL, expires: s.Now().Add(time.Duration(d.ExpiresIn) * time.Second), link: link}
 	s.gflows.mu.Lock()
 	s.gflows.m[id] = f
 	s.gflows.mu.Unlock()
@@ -101,6 +105,15 @@ func (s *Server) googleStart(w http.ResponseWriter, r *http.Request) {
 func (f *gflow) set(st, msg string) {
 	f.mu.Lock()
 	f.status, f.msg = st, msg
+	f.mu.Unlock()
+}
+
+// hold: ninguem respondeu ao aviso; o pedido segue valendo e deixa de contar como login em andamento.
+func (f *gflow) hold(until time.Time) {
+	f.mu.Lock()
+	if f.status == gApproval {
+		f.status, f.expires = gWaiting, until
+	}
 	f.mu.Unlock()
 }
 
@@ -151,25 +164,43 @@ func (s *Server) googleRun(f *gflow, d gauth.Device, agent string) {
 		f.set(gBlocked, "Esta conta foi bloqueada neste projetor.")
 		return
 	}
+	if f.link != "" { // vincular ao perfil: quem pediu ja esta logado, nao precisa do projetor
+		if err := s.Auth.LinkGoogle(f.link, id.Sub, id.Email); err != nil {
+			f.set(gError, err.Error())
+			return
+		}
+		_ = s.Auth.SetPicture(f.link, id.Picture)
+		f.set(gOK, "Conta Google vinculada.")
+		return
+	}
 	name, known := s.Auth.GoogleUser(id.Sub)
 	if !known {
 		f.set(gApproval, "")
-		actx, acancel := context.WithTimeout(context.Background(), 90*time.Second)
-		res, err := s.Ask(actx, guard.Alert{
-			ID: "g" + hex.EncodeToString(func() []byte { h := sha256.Sum256([]byte(id.Sub + f.code)); return h[:6] }()), Title: "Entrar com Google?",
-			Message: id.Name + "\n" + id.Email + "\nquer acessar este projetor.",
-			Buttons: []string{"Cancelar", "Autorizar", "Bloquear"}, TTL: 60,
-		}, s.picture(actx, id.Picture))
-		acancel()
-		switch {
-		case err != nil:
-			f.set(gError, "O projetor não mostrou a confirmação: "+err.Error())
+		a, err := s.appr.add(approval{User: id.Name, Detail: id.Email, Method: "google", agent: agent}, s.Now())
+		if err != nil {
+			f.set(gError, err.Error())
 			return
-		case res.Button == 2:
+		}
+		go func() {
+			if !s.ask(a, guard.Alert{Title: "Entrar com Google?",
+				Message: id.Name + "\n" + id.Email + "\nquer acessar este projetor.",
+				Buttons: []string{"Cancelar", "Autorizar", "Bloquear"},
+			}, func(ctx context.Context) []byte { return s.picture(ctx, id.Picture) }) {
+				f.hold(s.Now().Add(approvalTTL))
+			}
+		}()
+		select {
+		case <-a.decided:
+		case <-time.After(approvalTTL):
+		}
+		a2, _ := s.appr.take(a.ID, s.Now())
+		switch a2.state {
+		case gOK:
+		case gBlocked:
 			_ = s.Auth.BlockGoogle(id.Sub, id.Email)
 			f.set(gBlocked, "Acesso bloqueado no projetor.")
 			return
-		case res.Button != 1:
+		default:
 			f.set(gDenied, "Cancelado no projetor.")
 			return
 		}
@@ -218,7 +249,11 @@ func (s *Server) googleStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	if f.status == gOK {
+	if f.link != "" && f.link != userFrom(r).Name {
+		http.Error(w, "pedido não encontrado", http.StatusNotFound)
+		return
+	}
+	if f.status == gOK && f.link == "" {
 		if f.consumed {
 			http.Error(w, "já usado", http.StatusGone)
 			return

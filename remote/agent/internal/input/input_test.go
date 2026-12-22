@@ -24,11 +24,23 @@ func (f *fakeDev) Tap(c uint16) error {
 func TestKeyUsaUinput(t *testing.T) {
 	d, r := &fakeDev{}, &device.Fake{}
 	in := Injector{Dev: d, Runner: r}
+	if err := in.Key(context.Background(), "up"); err != nil {
+		t.Fatal(err)
+	}
+	if len(d.taps) != 1 || d.taps[0] != 103 || len(r.History()) != 0 {
+		t.Fatalf("taps=%v calls=%v", d.taps, r.History())
+	}
+}
+
+// OK vai so por `input keyevent 23`: um toque, sem passar pelo uinput (evita confirmar duas vezes).
+func TestKeyOkSempreKeyevent(t *testing.T) {
+	d, r := &fakeDev{}, &device.Fake{}
+	in := Injector{Dev: d, Runner: r}
 	if err := in.Key(context.Background(), "ok"); err != nil {
 		t.Fatal(err)
 	}
-	if len(d.taps) != 1 || d.taps[0] != 353 || len(r.History()) != 0 {
-		t.Fatalf("taps=%v calls=%v", d.taps, r.History())
+	if h := r.History(); len(d.taps) != 0 || len(h) != 1 || h[0] != "input keyevent 23" {
+		t.Fatalf("taps=%v calls=%v", d.taps, h)
 	}
 }
 

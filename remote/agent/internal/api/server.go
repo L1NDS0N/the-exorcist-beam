@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/cast"
+	"io"
 	"io/fs"
 	"net/http"
 	"path"
@@ -22,6 +23,7 @@ import (
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/games"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/hub"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/input"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/logbuf"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/media"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/metrics"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/mirror"
@@ -29,6 +31,7 @@ import (
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/schedule"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/settings"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/stats"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/telemetry"
 )
 
 // Server reune as dependencias. Todas sao injetaveis para testes.
@@ -48,6 +51,9 @@ type Server struct {
 	Ask     Asker        // confirmacao na tela do projetor
 	HTTP    *http.Client // saida para a internet (foto do Google)
 	gflows  googleFlows
+	appr    approvals      // logins esperando o Autorizar no projetor
+	Logs    *logbuf.Buffer // ultimas linhas do log do agente
+	Update  Updater        // atualizacao pela release do GitHub
 	Store   Store  // loja F-Droid; nil = desligada
 	TmpDir  string // onde gravar APKs antes do pm install
 	fcache  findCache
@@ -55,6 +61,7 @@ type Server struct {
 	Cast    *cast.Caster
 	Sleep   func(context.Context) error // "apagar a luz" (tela preta); nil = tecla SLEEP
 	share   shareRelay
+	phone   phoneTickets
 	Usage   *apps.Usage
 	Hub      *hub.Hub   // quem esta online e chat; nil = criado no Handler
 	WSTiming hub.Timing // sinal de vida do WebSocket; zero = padrao
@@ -66,9 +73,11 @@ type Server struct {
 	ScreenW, ScreenH int
 	Sched            *schedule.Scheduler
 	Stats            *stats.Tracker
+	Telemetry        *telemetry.Buffer // lote de telemetria; nil = desligada
 	Web              fs.FS // painel compilado
 	Now              func() time.Time
 	Capture          func(ctx context.Context) ([]byte, error) // saida crua do screencap
+	Logcat           func(ctx context.Context, args ...string) (io.ReadCloser, error) // logcat ao vivo; nil = desligado
 	Debug            func() []string                           // so no modo simulado
 	Started          time.Time                                 // inicio do agente (tempo ligado)
 	Exit             func()                                    // desligar o agente; nil = os.Exit(0)
@@ -79,6 +88,7 @@ type Server struct {
 	// PairEvery e o intervalo minimo entre QRs na tela (anti-spam). 0 = sem limite (simulado).
 	PairEvery time.Duration
 
+	logViewers atomic.Int32 // telas de logs abertas
 	lim       limiter
 	panelSeen atomic.Int64 // unix ms do ultimo acesso autenticado ao painel
 	cpu       metrics.CPU
@@ -99,6 +109,7 @@ func (s *Server) Handler() http.Handler {
 	s.authRoutes(m)
 	s.webAdminRoutes(m)
 	s.wsRoutes(m)
+	s.profileRoutes(m)
 	s.gamesRoutes(m)
 	m.HandleFunc("GET /api/health", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, map[string]any{"status": "ok", "version": s.Version})
@@ -106,10 +117,18 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("GET /api/state", s.state)
 	m.HandleFunc("GET /api/procs", s.procs)
 	m.HandleFunc("GET /api/stats", s.stats)
+	if s.Logcat != nil {
+		m.HandleFunc("GET /api/admin/logs", s.logs)
+	}
+	if s.Telemetry != nil {
+		m.HandleFunc("GET /api/telemetry", s.telemetryBatch)
+		m.HandleFunc("POST /api/telemetry/ack", s.telemetryAck)
+	}
 	m.HandleFunc("GET /api/preview", s.preview)
 	m.HandleFunc("POST /api/input/key", s.key)
 	m.HandleFunc("POST /api/input/text", s.text)
 	m.HandleFunc("POST /api/input/tap", s.tap)
+	m.HandleFunc("POST /api/voice", s.voice)
 	if s.Apps != nil {
 		m.HandleFunc("GET /api/apps", s.listApps)
 		m.HandleFunc("GET /api/apps/{pkg}/icon", s.appIcon)
@@ -127,6 +146,7 @@ func (s *Server) Handler() http.Handler {
 	s.pushRoutes(m)
 	s.castRoutes(m)
 	m.HandleFunc("GET /api/share/ws", s.shareSender)
+	m.HandleFunc("POST /api/phone/ticket", s.phoneTicket)
 	m.HandleFunc("GET /api/exorcism", s.exorcismScan)
 	m.HandleFunc("POST /api/exorcism", s.exorcismApply)
 	m.HandleFunc("GET /api/assistant/tools", s.assistantTools)
@@ -263,23 +283,25 @@ func (s *Server) key(w http.ResponseWriter, r *http.Request) {
 	if !readJSON(w, r, &body) {
 		return
 	}
-	if body.Key == "sleep" && s.Sleep != nil { // apagar a luz = tela preta neste projetor
-		if err := s.Sleep(r.Context()); err != nil {
-			http.Error(w, err.Error(), http.StatusBadGateway)
-		} else {
-			w.WriteHeader(http.StatusNoContent)
-		}
-		return
-	}
-	if err := s.Input.Key(r.Context(), body.Key); err != nil {
+	if err := s.press(r.Context(), body.Key); err != nil {
 		code := http.StatusInternalServerError
 		if errors.Is(err, input.ErrUnknownKey) {
 			code = http.StatusBadRequest
+		} else if body.Key == "sleep" {
+			code = http.StatusBadGateway
 		}
 		http.Error(w, err.Error(), code)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// press envia uma tecla do controle; "sleep" apaga a luz (tela preta neste projetor).
+func (s *Server) press(ctx context.Context, key string) error {
+	if key == "sleep" && s.Sleep != nil {
+		return s.Sleep(ctx)
+	}
+	return s.Input.Key(ctx, key)
 }
 
 func (s *Server) text(w http.ResponseWriter, r *http.Request) {
@@ -368,6 +390,7 @@ func (s *Server) putSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	old := s.Config.Get()
+	v.Server = old.Server // porta, HTTPS, so-leitura e aprovacao: so pelo app do projetor
 	if v.DuckDNS.Domain != "" {
 		d, err := acmex.Normalize(v.DuckDNS.Domain)
 		if err != nil {

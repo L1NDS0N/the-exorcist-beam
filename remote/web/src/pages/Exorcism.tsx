@@ -64,7 +64,7 @@ export function Exorcism() {
                   <div class="hint">{t.why}</div>
                 </div>
                 <Show when={!t.active && admin()}>
-                  <button data-tip="Reativar este app" disabled={busy()} onClick={() => apply([t.package], false)}>Reativar</button>
+                  <button disabled={busy()} onClick={() => apply([t.package], false)}>Reativar</button>
                 </Show>
               </div>
             )}</For>

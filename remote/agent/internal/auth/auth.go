@@ -61,6 +61,8 @@ type account struct {
 	Email   string    `json:"email,omitempty"`
 	Picture string    `json:"picture,omitempty"` // foto do Google (so o endereco)
 	Blocked bool      `json:"blocked,omitempty"`
+	Display string    `json:"display,omitempty"` // nome de exibicao escolhido no perfil
+	Photo   string    `json:"photo,omitempty"`   // foto escolhida no perfil (so a URL)
 }
 
 // Session e o que o cookie representa.
@@ -77,6 +79,11 @@ type UserInfo struct {
 	Role  Role   `json:"role"`
 	QR    bool   `json:"qr"`
 	Email string `json:"email,omitempty"` // conta Google
+	// Perfil (preenchidos por info()).
+	Display  string `json:"display,omitempty"`
+	Picture  string `json:"picture,omitempty"`
+	Google   bool   `json:"google,omitempty"`   // conta Google ligada
+	Password bool   `json:"password,omitempty"` // tem senha (pode desligar o Google)
 }
 
 // Pairing e um QR/codigo ativo na tela.
@@ -271,28 +278,40 @@ func (s *Store) Users() []UserInfo {
 	defer s.mu.Unlock()
 	out := make([]UserInfo, 0, len(s.acc))
 	for _, a := range s.acc {
-		out = append(out, UserInfo{Name: a.Name, Role: a.Role, QR: a.QR, Email: a.Email})
+		out = append(out, a.info())
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	return out
 }
 
-// Login confere a senha (tempo constante) e abre sessao.
+// Login confere a senha e abre sessao.
 func (s *Store) Login(name, pass, agent string) (string, error) {
+	if err := s.Authenticate(name, pass); err != nil {
+		return "", err
+	}
+	return s.newSession(name, agent, "senha")
+}
+
+// Authenticate confere a senha (tempo constante) e o bloqueio, sem abrir sessao.
+func (s *Store) Authenticate(name, pass string) error {
 	s.mu.Lock()
 	a, ok := s.acc[name]
 	var salt, want string
+	var blocked bool
 	if ok {
-		salt, want = a.Salt, a.Hash
+		salt, want, blocked = a.Salt, a.Hash, a.Blocked
 	} else {
 		salt, want = "x", "" // gasta o mesmo tempo para nao revelar se o usuario existe
 	}
 	s.mu.Unlock()
 	got := hashPass(pass, salt)
 	if !ok || subtle.ConstantTimeCompare([]byte(got), []byte(want)) != 1 {
-		return "", ErrBadLogin
+		return ErrBadLogin
 	}
-	return s.newSession(name, agent, "senha")
+	if blocked {
+		return ErrBlocked
+	}
+	return nil
 }
 
 func (s *Store) newSession(name, agent, method string) (string, error) {
@@ -337,7 +356,7 @@ func (s *Store) Check(tok string) (UserInfo, bool) {
 		v.LastSeen = now
 		_ = s.saveLocked()
 	}
-	return UserInfo{Name: a.Name, Role: a.Role, QR: a.QR, Email: a.Email}, true
+	return a.info(), true
 }
 
 // Logout encerra a sessao.
@@ -492,12 +511,15 @@ func (s *Store) AddGoogle(sub, email, display string) (string, error) {
 }
 
 // SessionFor abre sessao para um usuario ja autenticado por outro meio (Google).
-func (s *Store) SessionFor(name, agent string) (string, error) {
+func (s *Store) SessionFor(name, agent string) (string, error) { return s.SessionBy(name, agent, "google") }
+
+// SessionBy abre sessao para um usuario ja conferido, com o metodo que vai no historico.
+func (s *Store) SessionBy(name, agent, method string) (string, error) {
 	s.mu.Lock()
 	_, ok := s.acc[name]
 	s.mu.Unlock()
 	if !ok {
 		return "", ErrBadLogin
 	}
-	return s.newSession(name, agent, "google")
+	return s.newSession(name, agent, method)
 }

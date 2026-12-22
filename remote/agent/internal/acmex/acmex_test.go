@@ -9,7 +9,9 @@ import (
 	"crypto/x509/pkix"
 	"encoding/pem"
 	"errors"
+	"fmt"
 	"math/big"
+	"strings"
 	"testing"
 	"time"
 )
@@ -86,5 +88,19 @@ func TestEmiteAtualizaIPERespeitaBackoff(t *testing.T) {
 	}
 	if New(m.Dir).Get(dom) == nil { // persistiu
 		t.Fatal("nao recarregou do disco")
+	}
+}
+
+func TestErroNaoMostraOToken(t *testing.T) {
+	m := New(t.TempDir())
+	m.LocalIP = func() string { return "192.168.0.9" }
+	m.UpdateIP = func(_ context.Context, d, token, _ string) error {
+		return errors.New(`Get "https://www.duckdns.org/update?token=` + token + `": timeout`)
+	}
+	var logged string
+	m.Log = func(f string, a ...any) { logged = fmt.Sprintf(f, a...) }
+	m.Run(context.Background(), "x.duckdns.org", "tok-secreto", true)
+	if e := m.Status("x.duckdns.org").LastError; e == "" || strings.Contains(e+logged, "tok-secreto") {
+		t.Fatal(e, logged)
 	}
 }
