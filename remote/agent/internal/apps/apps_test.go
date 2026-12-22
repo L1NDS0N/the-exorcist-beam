@@ -21,7 +21,7 @@ func names(a []App) string {
 
 func TestSemHistoricoUsaOrdemPadraoSoComInstalados(t *testing.T) {
 	u := NewUsage("")
-	got := u.Rank([]App{{"org.fdroid.fdroid", "F-Droid", 0}, {"io.hy300.painel", "Painel", 0}, {"com.amazon.amazonvideo.livingroom", "Prime", 0}, {"io.github.aedev.flow", "Flow", 0}, {"z.outro.app", "Zeta", 0}}, t0)
+	got := u.Rank([]App{{"org.fdroid.fdroid", "F-Droid", 0, false}, {"io.hy300.painel", "Painel", 0, false}, {"com.amazon.amazonvideo.livingroom", "Prime", 0, false}, {"io.github.aedev.flow", "Flow", 0, false}, {"z.outro.app", "Zeta", 0, false}}, t0)
 	if names(got) != "io.github.aedev.flow,com.amazon.amazonvideo.livingroom,org.fdroid.fdroid,z.outro.app" {
 		t.Fatal(names(got))
 	}
@@ -30,7 +30,7 @@ func TestSemHistoricoUsaOrdemPadraoSoComInstalados(t *testing.T) {
 func TestMaisUsadosPrimeiroComDecaimento(t *testing.T) {
 	f := filepath.Join(t.TempDir(), "u.json")
 	u := NewUsage(f)
-	list := []App{{"io.github.aedev.flow", "Flow", 0}, {"org.fdroid.fdroid", "F-Droid", 0}, {"com.amazon.amazonvideo.livingroom", "Prime", 0}}
+	list := []App{{"io.github.aedev.flow", "Flow", 0, false}, {"org.fdroid.fdroid", "F-Droid", 0, false}, {"com.amazon.amazonvideo.livingroom", "Prime", 0, false}}
 	for i := 0; i < 5; i++ {
 		u.Record("org.fdroid.fdroid", 1, t0.Add(-60*24*time.Hour), 0) // muito uso, mas antigo
 	}
@@ -46,7 +46,7 @@ func TestIntervaloMinimoEPacoteInvalido(t *testing.T) {
 	u.Record("org.fdroid.fdroid", 0.2, t0, 5*time.Minute)
 	u.Record("org.fdroid.fdroid", 0.2, t0.Add(time.Minute), 5*time.Minute)
 	u.Record("rm -rf /", 1, t0, 0)
-	got := u.Rank([]App{{"org.fdroid.fdroid", "F", 0}}, t0.Add(time.Minute))
+	got := u.Rank([]App{{"org.fdroid.fdroid", "F", 0, false}}, t0.Add(time.Minute))
 	if got[0].Score != 0.2 {
 		t.Fatalf("contou observacao repetida: %v", got[0].Score)
 	}

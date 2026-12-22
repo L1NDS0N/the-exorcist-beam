@@ -21,15 +21,20 @@ public class BootReceiver extends BroadcastReceiver {
     static final int CNXN = 0x4e584e43, OPEN = 0x4e45504f, OKAY = 0x59414b4f, CLSE = 0x45534c43, AUTH = 0x48545541, WRTE = 0x45545257;
 
     @Override public void onReceive(Context ctx, Intent in) {
-        new Thread(() -> {
-            try {
-                // o adbd pode demorar alguns segundos depois do boot
-                for (int i = 0; i < 12; i++) {
-                    for (int port : new int[]{38291, 5555}) if (run(port)) return;
-                    Thread.sleep(5000);
-                }
-            } catch (InterruptedException ignored) { }
-        }).start();
+        new Thread(BootReceiver::startAgent).start();
+    }
+
+    /** Pede ao adbd local (root) para subir o agente; tenta por ~1 min enquanto o adbd liga. */
+    static void startAgent() {
+        try {
+            // o adbd pode demorar alguns segundos depois do boot
+            // adbd como root (aparelho debuggable): o agente precisa de root para o wakelock
+            for (int port : new int[]{38291, 5555}) if (open(port, "root:")) { Thread.sleep(4000); break; }
+            for (int i = 0; i < 12; i++) {
+                for (int port : new int[]{38291, 5555}) if (run(port)) return;
+                Thread.sleep(5000);
+            }
+        } catch (InterruptedException ignored) { }
     }
 
     static byte[] msg(int cmd, int a0, int a1, byte[] data) {
@@ -50,7 +55,9 @@ public class BootReceiver extends BroadcastReceiver {
         return m;
     }
 
-    static boolean run(int port) {
+    static boolean run(int port) { return open(port, "shell:" + CMD); }
+
+    static boolean open(int port, String service) {
         try (Socket s = new Socket()) {
             s.connect(new InetSocketAddress("127.0.0.1", port), 2000);
             s.setSoTimeout(4000);
@@ -59,7 +66,7 @@ public class BootReceiver extends BroadcastReceiver {
             out.write(msg(CNXN, 0x01000001, 256 * 1024, "host::\0".getBytes("UTF-8")));
             int[] m = read(in);
             if (m[0] == AUTH || m[0] != CNXN) return false; // adb com autenticacao: nao ha o que fazer
-            out.write(msg(OPEN, 1, 0, ("shell:" + CMD + "\0").getBytes("UTF-8")));
+            out.write(msg(OPEN, 1, 0, (service + "\0").getBytes("UTF-8")));
             long end = System.currentTimeMillis() + 5000;
             while (System.currentTimeMillis() < end) { // espera o comando terminar (CLSE)
                 try { m = read(in); } catch (java.net.SocketTimeoutException t) { break; }

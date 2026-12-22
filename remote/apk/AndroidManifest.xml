@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="io.hy300.painel" android:versionCode="6" android:versionName="0.6">
+    package="io.hy300.painel" android:versionCode="11" android:versionName="1.1">
     <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="30" />
     <!-- Android 11: para enxergar os apps abriveis -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <queries>
         <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>
@@ -26,6 +27,30 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+        <!-- Gatilho de boot que o firmware nao bloqueia (ver StartService.java) -->
+        <service android:name=".StartService" android:exported="true" android:label="The Exorcist Beam (iniciar agente)"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/start_service" />
+        </service>
+        <!-- Tela compartilhada do navegador (WebRTC), aberta pelo agente. Mesma protecao por DUMP. -->
+        <activity android:name=".ShareActivity" android:exported="true" android:permission="android.permission.DUMP"
+            android:launchMode="singleTask" android:configChanges="orientation|screenSize|keyboardHidden"
+            android:theme="@android:style/Theme.NoTitleBar.Fullscreen" />
+        <!-- Tela preta (apagar a luz sem suspender). Mesma protecao por DUMP. -->
+        <activity android:name=".BlackActivity" android:exported="true" android:permission="android.permission.DUMP"
+            android:launchMode="singleTask" android:excludeFromRecents="true" android:noHistory="true"
+            android:theme="@android:style/Theme.NoTitleBar.Fullscreen" />
+        <!-- Home invisivel: sobe o agente no boot e passa para o launcher de verdade -->
+        <activity android:name=".HomeActivity" android:exported="true" android:excludeFromRecents="true"
+            android:launchMode="singleTask" android:noHistory="true" android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <service android:name=".AgentService" android:exported="false" />
         <!-- Player de midia enviada pelo painel. Mesma protecao por DUMP. -->
         <activity android:name=".PlayerActivity" android:exported="true" android:permission="android.permission.DUMP"
             android:launchMode="singleTask" android:configChanges="orientation|screenSize|keyboardHidden"

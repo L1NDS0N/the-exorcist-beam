@@ -35,6 +35,8 @@ var errClosed = errors.New("websocket fechado")
 
 // Socket e uma conexao WebSocket do lado do servidor (RFC 6455, so texto).
 type Socket struct {
+	// Max: maior mensagem aceita (0 = MaxFrame). A sinalizacao WebRTC (SDP) passa de 4 KB.
+	Max uint64
 	c  net.Conn
 	r  *bufio.Reader
 	wm sync.Mutex
@@ -114,7 +116,11 @@ func (s *Socket) Read(timeout time.Duration) ([]byte, error) {
 			}
 			n = binary.BigEndian.Uint64(b[:])
 		}
-		if n > MaxFrame || uint64(len(msg))+n > MaxFrame {
+		max := uint64(MaxFrame)
+		if s.Max > 0 {
+			max = s.Max
+		}
+		if n > max || uint64(len(msg))+n > max {
 			return nil, s.fail(closeTooBig)
 		}
 		var mask [4]byte

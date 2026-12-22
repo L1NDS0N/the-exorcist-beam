@@ -43,6 +43,7 @@ type App struct {
 	Package string  `json:"package"`
 	Label   string  `json:"label"`
 	Score   float64 `json:"score"`
+	Hidden  bool    `json:"h,omitempty"` // instalado mas sem icone no launcher (so para nome/icone)
 }
 
 type use struct {
@@ -139,6 +140,7 @@ type Catalog struct {
 	mu   sync.Mutex
 	at   time.Time
 	list []App
+	all  []App
 }
 
 func NewCatalog(run Runner, now func() time.Time) *Catalog { return &Catalog{run: run, now: now} }
@@ -159,17 +161,20 @@ func (c *Catalog) List(ctx context.Context) ([]App, error) {
 	if _, err := c.run(ctx, "am", "broadcast", "-f", "0x20", "-n", "io.hy300.painel/.AppsReceiver"); err != nil {
 		return c.list, err
 	}
-	for i := 0; i < 25; i++ {
+	for i := 0; i < 75; i++ { // 1a vez desenha ~150 icones: pode levar alguns segundos
 		out, _ := c.run(ctx, "cat", Dir+"/apps.json")
 		var d dump
 		if json.Unmarshal(out, &d) == nil && d.Generated >= start-2000 {
-			keep := d.Apps[:0]
+			var keep, all []App
 			for _, a := range d.Apps {
 				if ValidPackage(a.Package) {
-					keep = append(keep, a)
+					all = append(all, a)
+					if !a.Hidden {
+						keep = append(keep, a)
+					}
 				}
 			}
-			c.list, c.at = keep, c.now()
+			c.list, c.all, c.at = keep, all, c.now()
 			return c.list, nil
 		}
 		select {
@@ -179,6 +184,14 @@ func (c *Catalog) List(ctx context.Context) ([]App, error) {
 		}
 	}
 	return c.list, errors.New("o app The Exorcist Beam nao respondeu (versao 0.3+ instalada?)")
+}
+
+// All: todos os instalados (abriveis ou nao), para nomes e icones na tela de gerenciar.
+func (c *Catalog) All(ctx context.Context) []App {
+	c.List(ctx)
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.all
 }
 
 // Invalidate forca reler a lista na proxima consulta (apos instalar/desinstalar).

@@ -42,8 +42,7 @@ func (s *Server) admin(w http.ResponseWriter, r *http.Request) bool {
 func (s *Server) labels(ctx context.Context) map[string]string {
 	m := map[string]string{}
 	if s.Apps != nil {
-		l, _ := s.Apps.List(ctx)
-		for _, a := range l {
+		for _, a := range s.Apps.All(ctx) {
 			m[a.Package] = a.Label
 		}
 	}

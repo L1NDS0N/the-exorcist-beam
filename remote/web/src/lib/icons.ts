@@ -35,8 +35,19 @@ import chat from '@tabler/icons/outline/message-circle.svg?raw'
 import enter from '@tabler/icons/outline/corner-down-left.svg?raw'
 import sparkles from '@tabler/icons/outline/sparkles.svg?raw'
 
+import play from '@tabler/icons/outline/player-play.svg?raw'
+import prev from '@tabler/icons/outline/player-skip-back.svg?raw'
+import next from '@tabler/icons/outline/player-skip-forward.svg?raw'
+import back10 from '@tabler/icons/outline/rewind-backward-10.svg?raw'
+import fwd10 from '@tabler/icons/outline/rewind-forward-10.svg?raw'
+import screenShare from '@tabler/icons/outline/screen-share.svg?raw'
+import upload from '@tabler/icons/outline/upload.svg?raw'
+import link from '@tabler/icons/outline/link.svg?raw'
+import stop from '@tabler/icons/outline/player-stop.svg?raw'
+
 export const icons = {
   home, cast, activity, settings, back, mic, keyboard, volUp, volDown, mute, pause, clock: clockIc,
   up, down, left, right, power, bulbOff, close, gamepad, finger, menu, check, camera, backspace, enter, search, chat, dice, trophy, ghost, hdmi, wifi, bluetooth, apps: appsIc, sparkles,
+  play, prev, next, back10, fwd10, screenShare, upload, link, stop,
 }
 export type IconName = keyof typeof icons

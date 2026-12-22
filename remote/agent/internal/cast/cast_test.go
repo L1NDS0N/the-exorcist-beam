@@ -28,6 +28,16 @@ func TestFilaUploadLinkEComandos(t *testing.T) {
 	if l.Kind != Video || l.Name != "tv.m3u8" {
 		t.Fatal(l)
 	}
+	yt, _ := c.AddLink("https://www.youtube.com/watch?v=abc", "")
+	if yt.Kind != Web || yt.Name != "YouTube" {
+		t.Fatal("youtube deveria abrir no app", yt)
+	}
+	c.Play(context.Background(), yt.ID, 0)
+	if !strings.Contains(calls[len(calls)-1], "android.intent.action.VIEW -d https://www.youtube.com/watch?v=abc") {
+		t.Fatal(calls)
+	}
+	c.Remove(yt.ID)
+	calls = nil
 	if _, err := c.Play(context.Background(), it.ID, 0); err != nil || !strings.Contains(calls[0], "--es kind video") {
 		t.Fatal(calls, err)
 	}

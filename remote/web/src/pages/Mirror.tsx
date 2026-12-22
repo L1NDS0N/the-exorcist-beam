@@ -13,6 +13,8 @@ export function Mirror() {
   const [live, setLive] = createSignal(false) // so transmite quando o usuario pede
   const [q, setQ] = createSignal<Q>((localStorage.getItem('hy300.mirrorQ') as Q) || 'media')
   const [fps, setFps] = createSignal(0)
+  const [maxFps, setMaxFps] = createSignal(Number(localStorage.getItem('hy300.mirrorFps')) || 30)
+  const pickFps = (n: number) => { setMaxFps(n); localStorage.setItem('hy300.mirrorFps', String(n)) }
   const [kbps, setKbps] = createSignal(0)
   const [status, setStatus] = createSignal('conectando…')
   let canvas!: HTMLCanvasElement
@@ -26,28 +28,53 @@ export function Mirror() {
     const ctx = canvas.getContext('2d')!
     let frames = 0, bytes = 0, configured = '', ts = 0, waitingKey = true
     const tick = setInterval(() => { setFps(frames); setKbps(Math.round((bytes * 8) / 1000)); frames = 0; bytes = 0 }, 1000)
-    const dec = new VideoDecoder({
+    let hw: HardwareAcceleration = 'prefer-hardware'
+    let errors = 0
+    // o decodificador fecha sozinho quando da erro: recria, espera o proximo quadro-chave e,
+    // se o hardware falhar, tenta por software
+    let latest: VideoFrame | null = null
+    let lastDraw = 0
+    let raf = 0
+    const paint = (t: number) => {
+      raf = requestAnimationFrame(paint)
+      if (!latest || t - lastDraw < 1000 / maxFps() - 2) return
+      lastDraw = t
+      const f = latest; latest = null
+      if (canvas.width !== f.displayWidth) { canvas.width = f.displayWidth; canvas.height = f.displayHeight }
+      ctx.drawImage(f, 0, 0)
+      f.close()
+      frames++
+    }
+    raf = requestAnimationFrame(paint)
+    const make = () => new VideoDecoder({
+      // teto de FPS: guarda so o quadro mais recente e desenha no ritmo escolhido (descarta o resto)
       output: (f) => {
-        if (canvas.width !== f.displayWidth) { canvas.width = f.displayWidth; canvas.height = f.displayHeight }
-        ctx.drawImage(f, 0, 0)
-        f.close()
-        frames++
+        errors = 0
+        latest?.close()
+        latest = f
       },
-      error: (e) => setStatus(`erro no decodificador: ${e.message}`),
+      error: (e) => {
+        errors++
+        if (hw === 'prefer-hardware') hw = 'no-preference'
+        setStatus(errors > 3 ? `erro no decodificador: ${e.message}` : '')
+        configured = ''; waitingKey = true
+      },
     })
+    let dec = make()
     const reader = new AnnexBReader()
     let idle: number | undefined
     const feed = (fr: { data: Uint8Array; key: boolean }) => {
+      if (dec.state === 'closed') { dec = make(); configured = ''; waitingKey = true }
       if (fr.key && reader.sps) {
         const codec = codecFromSps(reader.sps)
         if (codec !== configured) {
-          dec.configure({ codec, optimizeForLatency: true, hardwareAcceleration: 'prefer-hardware' })
+          dec.configure({ codec, optimizeForLatency: true, hardwareAcceleration: hw })
           configured = codec
         }
         waitingKey = false
       }
       if (waitingKey || !configured) return
-      if (dec.decodeQueueSize > 8) { waitingKey = true; return } // atrasou: pula ate o proximo quadro-chave
+      if (dec.decodeQueueSize > 3) { waitingKey = true; return } // atrasou: pula ate o proximo quadro-chave
       dec.decode(new EncodedVideoChunk({ type: fr.key ? 'key' : 'delta', timestamp: (ts += 33_333), data: fr.data }))
     }
     try {
@@ -68,6 +95,8 @@ export function Mirror() {
     } finally {
       clearInterval(tick)
       clearTimeout(idle)
+      cancelAnimationFrame(raf)
+      ;(latest as VideoFrame | null)?.close(); latest = null
       if (dec.state !== 'closed') dec.close()
     }
     if (!ac.signal.aborted && !stopped && live()) setTimeout(start, 1500)
@@ -139,8 +168,13 @@ export function Mirror() {
           <button aria-pressed={String(q() === 'media') as 'true' | 'false'} onClick={() => changeQ('media')}>Normal</button>
           <button aria-pressed={String(q() === 'alta') as 'true' | 'false'} onClick={() => changeQ('alta')}>Nítida</button>
         </div>
-        <button class="touch-toggle" aria-pressed={String(touch()) as 'true' | 'false'} data-testid="mirror-touch" title="Toque/mouse na tela" aria-label="Toque e mouse na tela espelhada" onClick={() => setTouch(!touch())}><Icon name="finger" /></button>
-        <button onClick={stop} style={{ padding: '8px 14px' }}>Parar</button>
+        <div class="seg" style={{ 'grid-template-columns': 'repeat(3, 1fr)', flex: '0 0 150px' }} role="group" aria-label="Teto de FPS">
+          {[15, 30, 60].map((n) => (
+            <button aria-pressed={String(maxFps() === n) as 'true' | 'false'} onClick={() => pickFps(n)} data-tip={`Desenhar no máximo ${n} quadros por segundo`}>{n}</button>
+          ))}
+        </div>
+        <button class="touch-toggle" aria-pressed={String(touch()) as 'true' | 'false'} data-testid="mirror-touch" data-tip="Toque e mouse na tela espelhada" aria-label="Toque e mouse na tela espelhada" onClick={() => setTouch(!touch())}><Icon name="finger" /></button>
+        <button onClick={stop} style={{ padding: '8px 14px' }} data-tip="Parar o espelho ao vivo">Parar</button>
         <span class="muted" data-testid="mirror-stats" style={{ 'font-size': '12px', 'white-space': 'nowrap' }}>{fps()} fps · {kbps()} kbps</span>
       </div>
       <div class="keys" style={{ 'grid-template-columns': 'repeat(4, minmax(0, 1fr))' }}>
