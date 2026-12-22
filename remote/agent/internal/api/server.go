@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/cast"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/devlogs"
 	"io"
 	"io/fs"
 	"net/http"
@@ -89,6 +90,7 @@ type Server struct {
 	Web              fs.FS // painel compilado
 	Now              func() time.Time
 	Capture          func(ctx context.Context) ([]byte, error) // saida crua do screencap
+	DevLogs          *devlogs.Store                                                   // logs do aparelho (tamanho/apagar); nil = desligado
 	Logcat           func(ctx context.Context, args ...string) (io.ReadCloser, error) // logcat ao vivo; nil = desligado
 	Debug            func() []string                           // so no modo simulado
 	Started          time.Time                                 // inicio do agente (tempo ligado)
@@ -134,6 +136,10 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("GET /api/stats", s.stats)
 	if s.Logcat != nil {
 		m.HandleFunc("GET /api/admin/logs", s.logs)
+	}
+	if s.DevLogs != nil {
+		m.HandleFunc("GET /api/logs", s.devLogs)
+		m.HandleFunc("POST /api/logs/clear", s.devLogsClear)
 	}
 	if s.Telemetry != nil {
 		m.HandleFunc("GET /api/telemetry", s.telemetryBatch)
