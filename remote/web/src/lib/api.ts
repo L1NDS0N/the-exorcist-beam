@@ -32,6 +32,9 @@ export type Settings = {
 }
 export type Proc = { pid: number; name: string; rssMB: number }
 
+/** Logs do aparelho: quanto cada grupo ocupa no /data. */
+export type DevLogs = { groups: { id: string; label: string; bytes: number }[]; total: number; dataFree: number; dataTotal: number }
+
 export async function req<T>(method: string, url: string, body?: unknown): Promise<T> {
   const r = await fetch(url, {
     method,
@@ -105,6 +108,8 @@ export const api = {
   stats: (days = 7) => req<Day[]>('GET', `/api/stats?days=${days}`),
   telemetry: (client: string, since: number) => req<{ samples: Sample[]; cursor: number }>('GET', `/api/telemetry?client=${client}&since=${since}`),
   telemetryAck: (client: string, cursor: number) => req<void>('POST', '/api/telemetry/ack', { client, cursor }),
+  devLogs: () => req<DevLogs>('GET', '/api/logs'),
+  clearDevLogs: (groups: string[]) => req<DevLogs>('POST', '/api/logs/clear', { groups }),
   key: (key: RemoteKey) => req<void>('POST', '/api/input/key', { key }),
   voice: (text: string) => req<{ done: string }>('POST', '/api/voice', { text }),
   text: (text: string) => req<void>('POST', '/api/input/text', { text }),

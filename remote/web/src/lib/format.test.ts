@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clock, countdown, duration } from './format'
+import { bytes, clock, countdown, duration } from './format'
 
 describe('format', () => {
   it('duration', () => {
@@ -15,5 +15,14 @@ describe('format', () => {
   })
   it('clock', () => {
     expect(clock(new Date(2026, 11, 21, 23, 5))).toBe('23:05')
+  })
+})
+
+describe('bytes', () => {
+  it('formata tamanhos', () => {
+    expect(bytes(0)).toBe('0 B')
+    expect(bytes(512)).toBe('512 B')
+    expect(bytes(1536)).toBe('1,5 KB')
+    expect(bytes(12 * 1024 * 1024)).toBe('12 MB')
   })
 })
