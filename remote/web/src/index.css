@@ -1033,7 +1033,17 @@ button.oc-card:disabled { opacity: .45; }
 .fg-seen.caught { opacity: 1; }
 .fm-role.fg-ladrao { border-color: #ff8f5f; }
 .fm-role.fg-policia { border-color: #6fb6ff; }
-.proc-end { display: inline-flex; align-items: center; gap: 6px; }
+.procs { width: 100%; border-collapse: collapse; font-size: 13px; }
+.procs th, .procs td { padding: 6px 0 6px 8px; text-align: right; white-space: nowrap; font-weight: 400; }
+.procs th:first-child, .procs td:first-child { padding-left: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.procs th button { all: unset; cursor: pointer; color: var(--muted); font-size: 12px; padding: 6px 0; }
+.procs th[aria-sort="ascending"] button, .procs th[aria-sort="descending"] button { color: var(--text); }
+.procs th button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 4px; }
+.procs tbody tr { border-top: 1px solid var(--surface-3); }
+.cores { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; font-size: 12px; }
+.cores > div { display: grid; grid-template-columns: 1fr auto; gap: 3px 8px; color: var(--muted); }
+.cores .bar { grid-column: 1 / -1; }
+.cores .off { opacity: 0.55; }
 
 /* Ligar projetor pelo infravermelho do celular (so no app com emissor) */
 .ir-power { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; }

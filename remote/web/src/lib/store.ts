@@ -62,7 +62,7 @@ export async function refreshState(p: Parts = {}) {
     }
     setState((old) => {
       const m: State = { ...(old ?? s), schedule: s.schedule, awake: s.awake, today: s.today, serverTime: s.serverTime }
-      if (p.stats) Object.assign(m, { thermal: s.thermal, mem: s.mem, cpu: s.cpu, uptimeSec: s.uptimeSec })
+      if (p.stats) Object.assign(m, { thermal: s.thermal, mem: s.mem, cpu: s.cpu, cores: s.cores, uptimeSec: s.uptimeSec })
       if (p.np) m.nowPlaying = s.nowPlaying
       return m
     })
