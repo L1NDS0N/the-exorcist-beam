@@ -34,6 +34,7 @@ import (
 // Server reune as dependencias. Todas sao injetaveis para testes.
 type Server struct {
 	Version string
+	Addr    string // endereco de escuta do painel (flag -addr), para a tela inicial do APK
 	Sys     fs.FS // /sys
 	Proc    fs.FS // /proc
 	Runner  device.Runner

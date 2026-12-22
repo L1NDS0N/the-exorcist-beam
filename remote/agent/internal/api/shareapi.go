@@ -124,5 +124,6 @@ func (s *Server) LocalHandler(media http.Handler) http.Handler {
 		w.Write(shareHTML)
 	})
 	m.HandleFunc("GET /share/ws", s.shareTV)
+	m.HandleFunc("GET /access", s.accessHandler) // tela inicial do APK (#29)
 	return m
 }
