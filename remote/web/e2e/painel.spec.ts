@@ -9,6 +9,10 @@ async function calls(page: Page): Promise<string[]> {
 const sentKey = async (page: Page, code: number) =>
   expect.poll(async () => (await calls(page)).some((c) => c.includes(`keyevent ${code}`) || c.includes(`key ${code}`))).toBe(true)
 
+/** Abre uma aba da Config. */
+const configTab = (page: Page, name: string) =>
+  page.getByRole('group', { name: 'Seção da configuração' }).getByRole('button', { name, exact: true }).click()
+
 test.beforeEach(async ({ page }) => {
   await ensureLogin(page)
   await page.request.delete('/api/schedule')
@@ -65,6 +69,7 @@ test('monitor lista temperatura e apps', async ({ page, isMobile }) => {
 test('config de intervalo dos prints persiste', async ({ page }) => {
   const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
   await nav.getByRole('button', { name: 'Config' }).click()
+  await configTab(page, 'Painel')
   await page.getByLabel('Intervalo dos prints').selectOption('300')
   await page.reload()
   await nav.getByRole('button', { name: 'Config' }).click()
@@ -125,6 +130,7 @@ test('espelho so transmite depois do toque e para ao sair', async ({ page }) => 
 test('admin liga o historico de luz em Config', async ({ page }) => {
   const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
   await nav.getByRole('button', { name: 'Config' }).click()
+  await configTab(page, 'Projetor')
   const box = page.getByTestId('light-history')
   await expect(box).toBeEnabled()
   const before = await box.isChecked()
@@ -137,6 +143,7 @@ test('admin liga o historico de luz em Config', async ({ page }) => {
 test('admin ajusta o timer de luz e a protecao termica', async ({ page }) => {
   const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
   await nav.getByRole('button', { name: 'Config' }).click()
+  await configTab(page, 'Projetor')
   const min = page.getByTestId('idle-minutes')
   await expect(min).toHaveValue(/\d+/)
   await min.fill('12')
@@ -167,6 +174,7 @@ test('fileira de apps abre o app e atalhos secundarios sao configuraveis', async
 test('endereco seguro opcional: token salvo nunca volta ao painel', async ({ page }) => {
   const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
   await nav.getByRole('button', { name: 'Config' }).click()
+  await configTab(page, 'Rede')
   await page.getByTestId('duck-domain').fill('meuprojetor')
   await page.getByTestId('duck-token').fill('segredo-123')
   await page.getByRole('button', { name: 'Salvar e emitir' }).click()
@@ -244,6 +252,7 @@ test('PWA: service worker ativo, manifest e inscricao de push recusa dados inval
   expect((await page.request.post('/api/push/subscribe', { data: { endpoint: 'http://inseguro/x', keys: { p256dh: 'x', auth: 'y' } } })).status()).toBe(400)
   const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
   await nav.getByRole('button', { name: 'Config' }).click()
+  await configTab(page, 'Painel')
   await expect(page.getByTestId('pwa-config')).toBeVisible()
 })
 
