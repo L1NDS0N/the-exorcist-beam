@@ -1,21 +1,21 @@
 import { describe, expect, it } from 'vitest'
-import { pairOptions, type UserInfo } from './auth'
+import { entryOptions, loginResult } from './auth'
 
-const root: UserInfo = { name: 'root', role: 'admin', qr: true }
-const bia: UserInfo = { name: 'bia', role: 'user', qr: true }
-const caio: UserInfo = { name: 'caio', role: 'user', qr: false }
+describe('entryOptions', () => {
+  it('so lista as contas deste aparelho, e sempre oferece outra conta', () => {
+    expect(entryOptions([])).toEqual([{ kind: 'other' }])
+    const k = entryOptions([{ name: 'bia' }, { name: 'root' }]).map((o) => o.kind === 'account' ? o.account.name : o.kind)
+    expect(k).toEqual(['bia', 'root', 'other'])
+  })
+})
 
-describe('pairOptions', () => {
-  it('nunca oferece admin sem senha', () => {
-    const k = pairOptions({ users: [root, bia, caio], google: false, signup: false })
-    expect(k).toEqual([{ kind: 'qr', user: bia }, { kind: 'password' }])
+describe('loginResult', () => {
+  it('204 entra, 202 espera o projetor, 428 pede o QR', async () => {
+    expect(await loginResult(new Response(null, { status: 204 }))).toEqual({ kind: 'ok' })
+    expect(await loginResult(new Response('{"id":"x"}', { status: 202 }))).toEqual({ kind: 'approval', id: 'x' })
+    expect(await loginResult(new Response('{"need":"pair"}', { status: 428 }))).toEqual({ kind: 'pair' })
   })
-  it('ordem: aparelho > Google > QR > senha > criar conta', () => {
-    const k = pairOptions({ device: root, users: [bia], google: true, signup: true }).map((o) => o.kind)
-    expect(k).toEqual(['device', 'google', 'qr', 'password', 'signup'])
-  })
-  it('nao repete a conta do aparelho na lista', () => {
-    const k = pairOptions({ device: bia, users: [bia], google: false, signup: false })
-    expect(k).toEqual([{ kind: 'device', user: bia }, { kind: 'password' }])
+  it('erro generico vira mensagem, sem dizer se a conta existe', async () => {
+    await expect(loginResult(new Response('nome, senha ou código incorretos\n', { status: 401 }))).rejects.toThrow('nome, senha ou código incorretos')
   })
 })

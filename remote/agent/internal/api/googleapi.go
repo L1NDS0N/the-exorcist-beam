@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"io"
+	"log"
 	"net/http"
 	"sync"
 	"time"
@@ -27,6 +28,7 @@ type Asker func(ctx context.Context, a guard.Alert, img []byte) (guard.Result, e
 // Estados que o painel ve.
 const (
 	gPending  = "pending"  // esperando digitar o codigo no Google
+	gPair     = "pair"     // Google ok; aparelho novo para a conta: falta o QR/codigo do projetor
 	gApproval = "approval" // esperando Autorizar no projetor
 	gWaiting  = "waiting"  // ninguem respondeu: pendente no app do projetor
 	gOK       = "ok"
@@ -47,6 +49,8 @@ type gflow struct {
 	token    string
 	msg      string
 	consumed bool
+	user     string // conta Google confirmada, esperando o QR (gPair)
+	agent    string
 	link     string // vincular: usuario ja logado que recebe a conta Google (sem sessao nova)
 }
 
@@ -98,7 +102,7 @@ func (s *Server) startGoogle(w http.ResponseWriter, r *http.Request, link string
 	s.gflows.mu.Lock()
 	s.gflows.m[id] = f
 	s.gflows.mu.Unlock()
-	go s.googleRun(f, d, r.UserAgent())
+	go s.googleRun(f, d, r.UserAgent(), s.deviceToken(r))
 	writeJSON(w, map[string]any{"id": id, "code": d.UserCode, "url": d.VerificationURL, "expiresIn": d.ExpiresIn})
 }
 
@@ -118,7 +122,7 @@ func (f *gflow) hold(until time.Time) {
 }
 
 // googleRun espera o usuario no Google, depois pede a confirmacao no projetor (contas novas).
-func (s *Server) googleRun(f *gflow, d gauth.Device, agent string) {
+func (s *Server) googleRun(f *gflow, d gauth.Device, agent, devTok string) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(d.ExpiresIn)*time.Second) // relogio real (s.Now pode ser simulado)
 	defer cancel()
 	every := time.Duration(d.Interval) * time.Second
@@ -210,6 +214,12 @@ func (s *Server) googleRun(f *gflow, d gauth.Device, agent string) {
 		}
 	}
 	_ = s.Auth.SetPicture(name, id.Picture)
+	if !s.Auth.DeviceHas(devTok, name) { // 2o fator: Google prova quem e, o QR prova que esta na sala
+		f.mu.Lock()
+		f.user, f.agent, f.status, f.expires = name, agent, gPair, s.Now().Add(5*time.Minute)
+		f.mu.Unlock()
+		return
+	}
 	tok, err := s.Auth.SessionFor(name, agent)
 	if err != nil {
 		f.set(gError, err.Error())
@@ -218,6 +228,46 @@ func (s *Server) googleRun(f *gflow, d gauth.Device, agent string) {
 	f.mu.Lock()
 	f.token, f.status = tok, gOK
 	f.mu.Unlock()
+}
+
+// googlePair: depois do Google, o QR ou codigo da tela do projetor fecha o login num aparelho novo.
+func (s *Server) googlePair(w http.ResponseWriter, r *http.Request) {
+	var b pairBody
+	if !readJSON(w, r, &b) {
+		return
+	}
+	ip, now := clientIP(r), s.Now()
+	if !s.lim.attempt(ip, now) {
+		http.Error(w, "muitas tentativas; aguarde alguns minutos", http.StatusTooManyRequests)
+		return
+	}
+	s.gflows.mu.Lock()
+	f := s.gflows.m[r.PathValue("id")]
+	s.gflows.mu.Unlock()
+	if f == nil {
+		http.Error(w, "pedido não encontrado", http.StatusNotFound)
+		return
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.status != gPair || f.link != "" || now.After(f.expires) {
+		http.Error(w, "pedido não encontrado", http.StatusNotFound)
+		return
+	}
+	if !s.Auth.CheckPair(b.Secret, b.Code) {
+		log.Printf("auth: Google certo, codigo do projetor errado conta=%q ip=%s", f.user, ip)
+		http.Error(w, "código incorreto ou expirado", http.StatusUnauthorized)
+		return
+	}
+	s.lim.ok(ip, now)
+	tok, err := s.Auth.SessionBy(f.user, f.agent, "google")
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusUnauthorized)
+		return
+	}
+	f.status, f.consumed = gOK, true
+	s.hidePairing()
+	s.loggedIn(w, r, tok, "Google + QR")
 }
 
 // picture baixa a foto em alta resolucao para a confirmacao no projetor (limite 2 MB).

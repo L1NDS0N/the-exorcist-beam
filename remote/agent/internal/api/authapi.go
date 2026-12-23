@@ -159,12 +159,14 @@ func (s *Server) authRoutes(m *http.ServeMux) {
 	m.HandleFunc("GET /api/auth/login/{id}", s.loginStatus)
 	m.HandleFunc("POST /api/auth/logout", s.logout)
 	m.HandleFunc("POST /api/auth/pair/start", s.pairStart)
-	m.HandleFunc("POST /api/auth/pair/users", s.pairUsers)
+	m.HandleFunc("GET /api/auth/device", s.deviceAccounts)
+	m.HandleFunc("DELETE /api/auth/device/{name}", s.forgetDevice)
 	m.HandleFunc("POST /api/auth/pair/claim", s.pairClaim)
 	m.HandleFunc("POST /api/auth/phone/claim", s.phoneClaim)
 	if s.Google != nil && s.Ask != nil {
 		m.HandleFunc("POST /api/auth/google/start", s.googleStart)
 		m.HandleFunc("GET /api/auth/google/{id}", s.googleStatus)
+		m.HandleFunc("POST /api/auth/google/{id}/pair", s.googlePair)
 	}
 	m.HandleFunc("GET /api/users", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, s.Auth.Users()) })
 	m.HandleFunc("POST /api/users", s.addUser)
@@ -206,32 +208,98 @@ func (s *Server) me(w http.ResponseWriter, r *http.Request) {
 	writeJSONBody(w, map[string]any{"setup": s.Auth.NeedsSetup(), "pairing": s.Auth.PairingActive(), "google": s.Google != nil && s.Ask != nil, "signup": s.signupEnabled()})
 }
 
+// login: nome + senha, depois a prova de presenca (QR ou codigo da tela do projetor). Os dois
+// fatores podem vir juntos (QR lido antes) ou em duas idas: sem o QR, e se este aparelho ainda nao
+// conhece a conta, responde 428 e o painel pede o codigo. Erros nunca dizem se a conta existe.
 func (s *Server) login(w http.ResponseWriter, r *http.Request) {
-	var b struct{ Name, Password string }
+	var b pairBody
 	if !readJSON(w, r, &b) {
 		return
 	}
+	s.passLogin(w, r, b)
+}
+
+func (s *Server) passLogin(w http.ResponseWriter, r *http.Request, b pairBody) {
 	ip, now := clientIP(r), s.Now()
+	acct := "conta:" + strings.ToLower(b.Name)
 	if !s.lim.attempt(ip, now) {
 		http.Error(w, "muitas tentativas; aguarde alguns minutos", http.StatusTooManyRequests)
 		return
 	}
+	if !s.lim.attempt(acct, now) {
+		s.lim.ok(ip, now)
+		log.Printf("auth: conta=%q travada por tentativas ip=%s", b.Name, ip)
+		http.Error(w, "muitas tentativas; aguarde alguns minutos", http.StatusTooManyRequests)
+		return
+	}
+	hasPair := b.Secret != "" || b.Code != ""
+	if s.Auth.NeedsSetup() { // primeiro uso: so quem ve a tela cria o administrador
+		tok, err := s.Auth.ClaimPairing(b.Secret, b.Code, b.Name, b.Password, r.UserAgent())
+		if err != nil {
+			code := http.StatusBadRequest
+			if errors.Is(err, auth.ErrPairing) {
+				code = http.StatusUnauthorized
+			}
+			http.Error(w, err.Error(), code)
+			return
+		}
+		s.lim.ok(ip, now)
+		s.lim.ok(acct, now)
+		s.loggedIn(w, r, tok, "primeiro acesso")
+		return
+	}
 	if err := s.Auth.Authenticate(b.Name, b.Password); err != nil {
-		http.Error(w, err.Error(), http.StatusUnauthorized)
+		log.Printf("auth: senha recusada conta=%q ip=%s", b.Name, ip)
+		if errors.Is(err, auth.ErrBlocked) {
+			http.Error(w, err.Error(), http.StatusForbidden)
+			return
+		}
+		http.Error(w, auth.ErrLogin.Error(), http.StatusUnauthorized)
+		return
+	}
+	if hasPair {
+		if !s.Auth.CheckPair(b.Secret, b.Code) {
+			log.Printf("auth: senha certa, codigo do projetor errado conta=%q ip=%s", b.Name, ip)
+			http.Error(w, auth.ErrLogin.Error(), http.StatusUnauthorized)
+			return
+		}
+		s.lim.ok(ip, now)
+		s.lim.ok(acct, now)
+		s.hidePairing()
+		tok, err := s.Auth.SessionBy(b.Name, r.UserAgent(), "qr")
+		if err != nil {
+			http.Error(w, auth.ErrLogin.Error(), http.StatusUnauthorized)
+			return
+		}
+		s.loggedIn(w, r, tok, "senha + QR")
 		return
 	}
 	s.lim.ok(ip, now)
+	s.lim.ok(acct, now)
+	if !s.Auth.DeviceHas(s.deviceToken(r), b.Name) { // aparelho novo para esta conta: falta o QR
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusPreconditionRequired)
+		writeJSONBody(w, map[string]string{"need": "pair"})
+		return
+	}
 	if s.needsApproval() {
 		s.loginAsk(w, r, b.Name)
 		return
 	}
 	tok, err := s.Auth.SessionBy(b.Name, r.UserAgent(), "senha")
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusUnauthorized)
+		http.Error(w, auth.ErrLogin.Error(), http.StatusUnauthorized)
 		return
 	}
+	s.loggedIn(w, r, tok, "senha (aparelho lembrado)")
+}
+
+// loggedIn grava a sessao, lembra a conta neste aparelho e registra no log de auditoria.
+func (s *Server) loggedIn(w http.ResponseWriter, r *http.Request, tok, how string) {
+	u, _ := s.Auth.Check(tok)
+	log.Printf("auth: login conta=%q papel=%s via=%s ip=%s aparelho=%q", u.Name, u.Role, how, clientIP(r), r.UserAgent())
 	s.setCookie(w, tok, int(auth.SessionTTL.Seconds()))
-	s.remember(w, r, b.Name)
+	s.remember(w, r, u.Name)
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -307,6 +375,7 @@ func (s *Server) showPairQR(ctx context.Context, extras ...string) error {
 	_, err = s.Runner.Run(ctx, "am", append([]string{"start", "-n", PairActivity}, extras...)...)
 	return err
 }
+
 // qrHost e o endereco que vai no QR mostrado na tela. O Host vem de quem pediu, sem login: com um
 // inventado, o projetor mostraria um QR legitimo apontando para o site de outra pessoa, que ficaria
 // com o segredo de quem lesse. So valem os enderecos do proprio projetor; o resto vira o IP da rede.
@@ -344,53 +413,27 @@ type pairBody struct {
 	Secret, Code, Name, Password string
 }
 
-func (s *Server) pairUsers(w http.ResponseWriter, r *http.Request) {
-	var b pairBody
-	if !readJSON(w, r, &b) {
-		return
-	}
-	ip := clientIP(r)
-	if s.lim.blocked(ip, s.Now()) {
-		http.Error(w, "muitas tentativas; aguarde alguns minutos", http.StatusTooManyRequests)
-		return
-	}
-	us, setup, dev, err := s.Auth.PairUsers(b.Secret, b.Code, s.deviceToken(r))
-	if err != nil {
-		s.lim.fail(ip, s.Now())
-		http.Error(w, err.Error(), http.StatusUnauthorized)
-		return
-	}
-	if us == nil {
-		us = []auth.UserInfo{}
-	}
-	writeJSON(w, map[string]any{"users": us, "setup": setup, "device": dev})
-}
-
+// pairClaim: mesmo login, com o QR/codigo junto (e o primeiro acesso, que cria o administrador).
 func (s *Server) pairClaim(w http.ResponseWriter, r *http.Request) {
 	var b pairBody
 	if !readJSON(w, r, &b) {
 		return
 	}
-	ip := clientIP(r)
-	if s.lim.blocked(ip, s.Now()) {
-		http.Error(w, "muitas tentativas; aguarde alguns minutos", http.StatusTooManyRequests)
+	if b.Secret == "" && b.Code == "" {
+		http.Error(w, auth.ErrLogin.Error(), http.StatusUnauthorized)
 		return
 	}
-	tok, err := s.Auth.ClaimPairing(b.Secret, b.Code, b.Name, b.Password, s.deviceToken(r), r.UserAgent())
-	if err != nil {
-		code := http.StatusBadRequest
-		if errors.Is(err, auth.ErrPairing) || errors.Is(err, auth.ErrBadLogin) {
-			s.lim.fail(ip, s.Now())
-			code = http.StatusUnauthorized
-		}
-		http.Error(w, err.Error(), code)
-		return
-	}
-	s.hidePairing()
-	s.setCookie(w, tok, int(auth.SessionTTL.Seconds()))
-	u, _ := s.Auth.Check(tok)
-	log.Printf("auth: login por QR conta=%q papel=%s ip=%s aparelho=%q", u.Name, u.Role, ip, r.UserAgent())
-	s.remember(w, r, u.Name)
+	s.passLogin(w, r, b)
+}
+
+// deviceAccounts: so as contas que ja passaram pelo QR neste aparelho (nunca as outras).
+func (s *Server) deviceAccounts(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, s.Auth.DeviceUsers(s.deviceToken(r)))
+}
+
+// forgetDevice: "Esquecer neste aparelho" na tela de entrada.
+func (s *Server) forgetDevice(w http.ResponseWriter, r *http.Request) {
+	s.Auth.ForgetOnDevice(s.deviceToken(r), r.PathValue("name"))
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -474,12 +517,10 @@ func (s *Server) deviceToken(r *http.Request) string {
 	return ""
 }
 
-// remember grava o aparelho para a conta que acabou de entrar (troca o anterior).
+// remember junta a conta que acabou de passar pelos dois fatores as contas deste aparelho.
+// Sair da conta nao esquece: a lista serve para trocar de conta sem refazer o QR.
 func (s *Server) remember(w http.ResponseWriter, r *http.Request, name string) {
-	if old, ok := s.Auth.DeviceUser(s.deviceToken(r)); ok && old == name {
-		return
-	}
-	tok, err := s.Auth.RememberDevice(name, r.UserAgent())
+	tok, err := s.Auth.RememberDevice(s.deviceToken(r), name, r.UserAgent())
 	if err != nil {
 		return
 	}

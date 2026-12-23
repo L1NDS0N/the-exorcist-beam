@@ -20,10 +20,10 @@ func TestSetupPorQRCriaAdmin(t *testing.T) {
 		t.Fatal("deveria precisar de setup")
 	}
 	p := s.StartPairing()
-	if _, err := s.ClaimPairing(p.Secret, "", "ana", "123", "", "x"); err != ErrWeakPass {
+	if _, err := s.ClaimPairing(p.Secret, "", "ana", "123", "x"); err != ErrWeakPass {
 		t.Fatalf("senha fraca aceita: %v", err)
 	}
-	tok, err := s.ClaimPairing(p.Secret, "", "ana", "segredo1", "", "x")
+	tok, err := s.ClaimPairing(p.Secret, "", "ana", "segredo1", "x")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -31,7 +31,7 @@ func TestSetupPorQRCriaAdmin(t *testing.T) {
 	if !ok || u.Role != Admin {
 		t.Fatalf("sessao: %v %v", u, ok)
 	}
-	if _, err := s.ClaimPairing(p.Secret, "", "ana", "", "", "x"); err != ErrPairing {
+	if _, err := s.ClaimPairing(p.Secret, "", "ana", "segredo1", "x"); err != ErrLogin {
 		t.Fatal("QR deveria ser de uso unico")
 	}
 }
@@ -59,10 +59,10 @@ func TestLoginSenha(t *testing.T) {
 func TestCodigoExpiraEBloqueia(t *testing.T) {
 	now, adv := clock()
 	s, _ := New("", now)
-	s.AddUser("ana", "segredo1", Admin, true)
+	s.AddUser("ana", "segredo1", Admin, false)
 	p := s.StartPairing()
 	adv(PairTTL + time.Second)
-	if _, err := s.ClaimPairing("", p.Code, "ana", "", "", ""); err != ErrPairing {
+	if _, err := s.ClaimPairing("", p.Code, "ana", "segredo1", ""); err != ErrLogin {
 		t.Fatal("codigo expirado aceito")
 	}
 	p = s.StartPairing()
@@ -71,28 +71,34 @@ func TestCodigoExpiraEBloqueia(t *testing.T) {
 		wrong = "111111"
 	}
 	for i := 0; i < maxCodeTry; i++ {
-		s.ClaimPairing("", wrong, "ana", "", "", "")
+		s.ClaimPairing("", wrong, "ana", "segredo1", "")
 	}
-	if _, err := s.ClaimPairing("", p.Code, "ana", "", "", ""); err != ErrPairing {
+	if _, err := s.ClaimPairing("", p.Code, "ana", "segredo1", ""); err != ErrLogin {
 		t.Fatal("deveria bloquear apos tentativas erradas")
 	}
 }
 
-func TestQRRespeitaPermissao(t *testing.T) {
+// O QR e 2o fator: sozinho nunca entra, e nenhum erro revela se a conta existe.
+func TestQRSozinhoNaoEntraENaoRevelaConta(t *testing.T) {
 	now, _ := clock()
 	s, _ := New("", now)
 	s.AddUser("ana", "segredo1", Admin, false)
 	s.AddUser("bia", "segredo2", User, true)
+	for _, c := range [][2]string{{"bia", ""}, {"ana", ""}, {"bia", "errada"}, {"ninguem", "segredo2"}, {"ninguem", ""}} {
+		p := s.StartPairing()
+		if _, err := s.ClaimPairing(p.Secret, "", c[0], c[1], ""); err != ErrLogin {
+			t.Fatalf("%v: %v", c, err)
+		}
+		if !s.PairingActive() {
+			t.Fatalf("%v: senha errada gastou o QR", c)
+		}
+	}
 	p := s.StartPairing()
-	us, setup, _, err := s.PairUsers(p.Secret, "", "")
-	if err != nil || setup || len(us) != 1 || us[0].Name != "bia" {
-		t.Fatalf("lista: %v %v %v", us, setup, err)
-	}
-	if _, err := s.ClaimPairing(p.Secret, "", "ana", "", "", ""); err != ErrNeedPass {
-		t.Fatal("ana nao permite QR")
-	}
-	if _, err := s.ClaimPairing(p.Secret, "", "bia", "", "", ""); err != nil {
+	if _, err := s.ClaimPairing(p.Secret, "", "bia", "segredo2", ""); err != nil {
 		t.Fatal(err)
+	}
+	if _, err := s.ClaimPairing("", "", "bia", "segredo2", ""); err != ErrLogin {
+		t.Fatal("senha sem QR abriu sessao pelo ClaimPairing")
 	}
 }
 
@@ -153,32 +159,18 @@ func TestContaGoogleSemSenha(t *testing.T) {
 	}
 }
 
-func TestAdminNuncaEntraPeloQRSemSenha(t *testing.T) {
+func TestAdminPrecisaSenhaEQR(t *testing.T) {
 	now, _ := clock()
 	s, _ := New("", now)
-	s.AddUser("root", "segredo1", Admin, true) // pedido de QR ignorado para admin
-	s.AddUser("bia", "segredo2", User, true)
-	s.Update("bia", User, true)
-	if err := s.Update("root", Admin, true); err != nil {
-		t.Fatal(err)
-	}
+	s.AddUser("root", "segredo1", Admin, true)
 	p := s.StartPairing()
-	us, _, dev, err := s.PairUsers(p.Secret, "", "")
-	if err != nil || dev != nil {
-		t.Fatal(err, dev)
-	}
-	for _, u := range us {
-		if u.Role == Admin {
-			t.Fatalf("admin listado no QR: %v", us)
-		}
-	}
-	if _, err := s.ClaimPairing(p.Secret, "", "root", "", "", ""); err != ErrNeedPass {
+	if _, err := s.ClaimPairing(p.Secret, "", "root", "", ""); err != ErrLogin {
 		t.Fatalf("admin entrou sem senha: %v", err)
 	}
-	if _, err := s.ClaimPairing(p.Secret, "", "root", "errada", "", ""); err != ErrBadLogin {
-		t.Fatalf("senha errada: %v", err)
+	if _, err := s.ClaimPairing("", "", "root", "segredo1", ""); err != ErrLogin {
+		t.Fatalf("admin entrou sem QR: %v", err)
 	}
-	tok, err := s.ClaimPairing(p.Secret, "", "root", "segredo1", "", "")
+	tok, err := s.ClaimPairing(p.Secret, "", "root", "segredo1", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -187,48 +179,50 @@ func TestAdminNuncaEntraPeloQRSemSenha(t *testing.T) {
 	}
 }
 
-func TestAparelhoLembrado(t *testing.T) {
+func TestAparelhoLembraVariasContas(t *testing.T) {
 	now, adv := clock()
 	s, _ := New("", now)
 	s.AddUser("root", "segredo1", Admin, false)
 	s.AddUser("bia", "segredo2", User, false)
-	dt, err := s.RememberDevice("root", "celular")
+	s.AddUser("caio", "segredo3", User, false)
+	dt, err := s.RememberDevice("", "root", "celular")
 	if err != nil {
 		t.Fatal(err)
 	}
-	p := s.StartPairing()
-	_, _, dev, _ := s.PairUsers(p.Secret, "", dt)
-	if dev == nil || dev.Name != "root" {
-		t.Fatalf("aparelho: %v", dev)
+	if dt2, _ := s.RememberDevice(dt, "bia", "celular"); dt2 != dt {
+		t.Fatal("deveria reaproveitar o aparelho")
 	}
-	// o token do aparelho nao serve para outra conta
-	if _, err := s.ClaimPairing(p.Secret, "", "bia", "", dt, ""); err != ErrPairing {
-		t.Fatalf("token de outra conta aceito: %v", err)
+	us := s.DeviceUsers(dt)
+	if len(us) != 2 || us[0].Name != "bia" || us[1].Name != "root" || us[0].Role != "" {
+		t.Fatalf("lista: %+v", us)
 	}
-	if _, err := s.ClaimPairing(p.Secret, "", "root", "", dt, ""); err != nil {
-		t.Fatal(err)
+	if s.DeviceHas(dt, "caio") || !s.DeviceHas(dt, "root") || s.DeviceHas("outro", "root") {
+		t.Fatal("DeviceHas")
 	}
-	ds := s.Devices("root")
-	if len(ds) != 1 || ds[0].Agent != "celular" {
-		t.Fatalf("lista: %v", ds)
+	if len(s.DeviceUsers("outro")) != 0 {
+		t.Fatal("outro aparelho viu contas")
 	}
-	// vencido: admin volta a precisar da senha
+	s.ForgetOnDevice(dt, "bia")
+	if s.DeviceHas(dt, "bia") {
+		t.Fatal("esquecer nao valeu")
+	}
+	if ds := s.Devices("root"); len(ds) != 1 || ds[0].Agent != "celular" {
+		t.Fatalf("aparelhos: %v", ds)
+	}
 	adv(DeviceTTL + time.Hour)
-	p = s.StartPairing()
-	if _, err := s.ClaimPairing(p.Secret, "", "root", "", dt, ""); err != ErrNeedPass {
-		t.Fatalf("token vencido aceito: %v", err)
+	if s.DeviceHas(dt, "root") {
+		t.Fatal("vencido ainda vale")
 	}
-	// revogar
-	dt2, _ := s.RememberDevice("root", "pc")
+	s.RememberDevice(dt, "root", "pc")
 	if err := s.RevokeDevice("root", s.Devices("root")[0].ID); err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := s.DeviceUser(dt2); ok {
+	if s.DeviceHas(dt, "root") {
 		t.Fatal("revogado ainda vale")
 	}
 }
 
-func TestMigracaoTiraQRDoAdmin(t *testing.T) {
+func TestMigracaoTiraQRSemSenha(t *testing.T) {
 	now, _ := clock()
 	f := filepath.Join(t.TempDir(), "users.json")
 	os.WriteFile(f, []byte(`{"users":[{"name":"root","role":"admin","qr":true},{"name":"bia","role":"user","qr":true}]}`), 0o600)
@@ -237,12 +231,11 @@ func TestMigracaoTiraQRDoAdmin(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, u := range s.Users() {
-		if u.Name == "root" && u.QR || u.Name == "bia" && !u.QR {
+		if u.QR {
 			t.Fatalf("migracao: %+v", u)
 		}
 	}
-	b, _ := os.ReadFile(f)
-	if strings.Contains(string(b), `"qr": true`) && strings.Count(string(b), `"qr": true`) != 1 {
+	if b, _ := os.ReadFile(f); strings.Contains(string(b), `"qr": true`) {
 		t.Fatalf("nao gravou: %s", b)
 	}
 }

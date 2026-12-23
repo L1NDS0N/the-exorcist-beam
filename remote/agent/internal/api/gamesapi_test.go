@@ -86,7 +86,7 @@ func TestJogosQRECodigoErrado(t *testing.T) {
 	if c := anon(h, "GET", "/api/games/room/"+code, "").Code; c != 429 {
 		t.Fatalf("deveria limitar tentativas: %d", c)
 	}
-	if c := anon(h, "POST", "/api/auth/login", `{"name":"ana","password":"segredo1"}`).Code; c != 204 {
+	if c := anon(h, "POST", "/api/auth/login", `{"name":"ana","password":"segredo1"}`).Code; c != 428 { // senha conferida; falta o QR
 		t.Fatalf("errar a sala nao pode travar o login: %d", c)
 	}
 }
