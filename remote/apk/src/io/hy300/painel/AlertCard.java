@@ -144,7 +144,7 @@ final class AlertCard {
             if (Build.VERSION.SDK_INT >= 28 && d instanceof AnimatedImageDrawable) ((AnimatedImageDrawable) d).start();
         }
         String sound = in.getStringExtra("sound");
-        if (sound != null && sound.startsWith("https://")) playSound(sound);
+        if (sound != null && (sound.startsWith("https://") || LocalMedia.is(sound))) playSound(sound);
 
         TextView title = new TextView(ctx);
         title.setText(in.getStringExtra("title"));
@@ -239,7 +239,7 @@ final class AlertCard {
     /** Le o arquivo inteiro (o agente pode sobrescrever com a proxima mensagem). */
     private Drawable decode(String path) {
         try {
-            byte[] b = Files.readAllBytes(new File(path).toPath());
+            byte[] b = LocalMedia.is(path) ? LocalMedia.bytes(path) : Files.readAllBytes(new File(path).toPath());
             if (Build.VERSION.SDK_INT >= 28) return ImageDecoder.decodeDrawable(ImageDecoder.createSource(ByteBuffer.wrap(b)));
             Bitmap bm = BitmapFactory.decodeByteArray(b, 0, b.length);
             return bm == null ? null : new android.graphics.drawable.BitmapDrawable(ctx.getResources(), bm);
@@ -259,7 +259,7 @@ final class AlertCard {
             p.setOnErrorListener((x, w, e) -> { stopSound(); return true; });
             player = p;
             p.prepareAsync();
-            handler.postDelayed(hush, 8000);
+            handler.postDelayed(hush, LocalMedia.is(url) ? 15500 : 8000); // o do aparelho ja vem cortado em 15 s
         } catch (Exception e) { stopSound(); }
     }
 

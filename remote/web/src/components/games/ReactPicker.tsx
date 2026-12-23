@@ -6,7 +6,7 @@ import { ReactionSheet } from '../ReactionSheet'
 export function ReactPicker(p: { link: RoomLink; onClose: () => void }) {
   const code = p.link.state()!.code
   return (
-    <ReactionSheet title="Reagir no telão" onClose={p.onClose}
+    <ReactionSheet title="Reagir no telão" room={code} onClose={p.onClose}
       searchSounds={(q) => gamesApi.sounds(code, q).then((r) => r.sounds)}
       onPick={(it) => p.link.send({ type: 'react', kind: it.kind, url: it.url, label: it.label })} />
   )

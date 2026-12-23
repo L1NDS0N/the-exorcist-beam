@@ -3,9 +3,7 @@ package api
 import (
 	"net/http"
 
-	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/games"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/hub"
-	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/sounds"
 )
 
 func (s *Server) wsRoutes(m *http.ServeMux) {
@@ -14,12 +12,7 @@ func (s *Server) wsRoutes(m *http.ServeMux) {
 	}
 	s.Hub.Exists = s.Auth.Exists
 	s.Hub.OnChat = s.chatNotice
-	s.Hub.MediaOK = func(kind, u string) bool { // mesmas fontes das reacoes dos jogos
-		if kind == "img" {
-			return games.ReactionImageOK(u)
-		}
-		return sounds.Valid(u)
-	}
+	s.Hub.MediaOK = s.mediaOK // mesmas fontes das reacoes dos jogos
 	m.HandleFunc("GET /api/ws", s.ws)
 }
 

@@ -10,9 +10,8 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/games"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/blobs"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/guard"
-	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/sounds"
 )
 
 // Popup e uma mensagem na tela do projetor (#57): texto, imagem animada e/ou som de meme.
@@ -20,8 +19,8 @@ type Popup struct {
 	ID    string
 	From  string // quem enviou (nome de exibicao)
 	Text  string
-	Image string // URL https do Noto ou do memegen (games.ReactionImageOK)
-	Sound string // mp3 do MyInstants (sounds.Valid)
+	Image string // URL https das fontes publicas ou /blob/<id> (mediaOK)
+	Sound string // mp3 do MyInstants ou /blob/<id> (mediaOK)
 	TTL   int    // segundos; 0 = ate fechar no controle ou pelo painel
 	Big   bool   // texto grande
 	Style string // "" ou "modal" = janela; "toast" = aviso discreto (guard.StyleToast)
@@ -75,10 +74,10 @@ func (s *Server) screenMessage(w http.ResponseWriter, r *http.Request) {
 	case strings.ContainsFunc(b.Text, func(c rune) bool { return unicode.IsControl(c) && c != '\n' }):
 		http.Error(w, "texto com caracteres inválidos", http.StatusBadRequest)
 		return
-	case b.Image != "" && !games.ReactionImageOK(b.Image):
+	case b.Image != "" && !s.mediaOK("img", b.Image):
 		http.Error(w, "imagem não permitida", http.StatusBadRequest)
 		return
-	case b.Sound != "" && !sounds.Valid(b.Sound):
+	case b.Sound != "" && !s.mediaOK("sound", b.Sound):
 		http.Error(w, "som não permitido", http.StatusBadRequest)
 		return
 	case b.Style != "" && b.Style != "modal" && b.Style != guard.StyleToast:
@@ -152,6 +151,9 @@ func popupStyle(s string) string {
 
 // soundName: "…/sounds/bruh-sound-effect.mp3" -> "bruh sound effect".
 func soundName(u string) string {
+	if strings.HasPrefix(u, blobs.Prefix) {
+		return "um áudio"
+	}
 	n := u[strings.LastIndex(u, "/")+1:]
 	n = strings.TrimSuffix(n, ".mp3")
 	n = strings.NewReplacer("-", " ", "_", " ").Replace(n)

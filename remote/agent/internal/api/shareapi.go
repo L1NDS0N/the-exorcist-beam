@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	_ "embed"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/blobs"
 	"log"
 	"net/http"
 	"sync"
@@ -124,8 +125,9 @@ func (s *Server) LocalHandler(media http.Handler) http.Handler {
 		w.Write(shareHTML)
 	})
 	m.HandleFunc("GET /share/ws", s.shareTV)
+	m.HandleFunc("GET "+blobs.Prefix+"{id}", s.blobGet) // aviso na tela com midia do aparelho (#113)
 	m.HandleFunc("GET /talk/stream", s.talkStream)
 	m.HandleFunc("GET /access", s.accessHandler) // tela inicial do APK (#29)
-	s.adminRoutes(m)                              // painel de administracao do APK (#37)
+	s.adminRoutes(m)                             // painel de administracao do APK (#37)
 	return m
 }

@@ -1,5 +1,6 @@
 import { Match, Switch, createSignal, onCleanup, onSettled } from 'solid-js'
 import { bubble } from '../lib/chat'
+import { isOwn } from '../lib/ownmedia'
 import { openDialog } from '../lib/dialog'
 import { Icon } from './Icon'
 
@@ -23,6 +24,7 @@ export function ChatBubble(p: { m: Parameters<typeof bubble>[0] }) {
   const b = () => bubble(p.m)
   const [big, setBig] = createSignal(false)
   const [on, setOn] = createSignal(false)
+  const [gone, setGone] = createSignal(false) // mídia do aparelho vale 1 minuto
   let audio: HTMLAudioElement | undefined
   const toggle = (url: string) => {
     if (on()) { audio?.pause(); setOn(false); return }
@@ -31,7 +33,7 @@ export function ChatBubble(p: { m: Parameters<typeof bubble>[0] }) {
     audio.currentTime = 0
     audio.onended = audio.onpause = () => setOn(false)
     playing = audio
-    audio.play().then(() => setOn(true)).catch(() => setOn(false))
+    audio.play().then(() => setOn(true)).catch(() => { setOn(false); if (isOwn(url)) setGone(true) })
   }
   onCleanup(() => audio?.pause())
   return (
@@ -39,16 +41,16 @@ export function ChatBubble(p: { m: Parameters<typeof bubble>[0] }) {
       <Match when={b().kind === 'emoji'}><span class="txt react-emoji">{(b() as { text: string }).text}</span></Match>
       <Match when={b().kind === 'img' && (b() as { url: string; alt: string })}>{(x) => (
         <>
-          <button type="button" class="react-thumb" aria-label="Ampliar reação" data-tip="Ampliar" onClick={(e) => { e.stopPropagation(); setBig(true) }}>
-            <img src={x().url} alt={x().alt} loading="lazy" decoding="async" referrerpolicy="no-referrer" />
-          </button>
+          {gone() ? <span class="txt muted">Imagem expirada</span> : <button type="button" class="react-thumb" aria-label="Ampliar reação" data-tip="Ampliar" onClick={(e) => { e.stopPropagation(); setBig(true) }}>
+            <img src={x().url} alt={x().alt} loading="lazy" decoding="async" referrerpolicy="no-referrer" onError={() => { if (isOwn(x().url)) setGone(true) }} />
+          </button>}
           {big() && <Zoom url={x().url} alt={x().alt} onClose={() => setBig(false)} />}
         </>
       )}</Match>
       <Match when={b().kind === 'sound' && (b() as { url: string; name: string })}>{(x) => (
         <span class="txt react-sound">
-          🔊 {x().name}
-          <button type="button" class="icon-btn small" aria-label={on() ? `Parar ${x().name}` : `Ouvir ${x().name}`} data-tip={on() ? 'Parar' : 'Ouvir'}
+          🔊 {x().name}{gone() ? ' (expirado)' : ''}
+          <button type="button" class="icon-btn small" disabled={gone()} aria-label={on() ? `Parar ${x().name}` : `Ouvir ${x().name}`} data-tip={on() ? 'Parar' : 'Ouvir'}
             onClick={(e) => { e.stopPropagation(); toggle(x().url) }}><Icon name={on() ? 'stop' : 'play'} /></button>
         </span>
       )}</Match>

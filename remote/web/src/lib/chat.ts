@@ -101,7 +101,7 @@ export type Bubble =
 export function bubble(m: { text?: string; kind?: string; media?: string; url?: string; label?: string }): Bubble {
   const k = m.media ?? m.kind
   const url = m.url ?? ''
-  if ((k === 'img' || k === 'sound') && !/^https:\/\//.test(url)) return { kind: 'text', text: m.text ?? '' }
+  if ((k === 'img' || k === 'sound') && !/^(https:\/\/|\/blob\/)/.test(url)) return { kind: 'text', text: m.text ?? '' }
   if (k === 'img') return { kind: 'img', url, alt: m.label || 'reação' }
   if (k === 'sound') return { kind: 'sound', url, name: m.label || soundName(url) }
   if (k === 'emoji') return { kind: 'emoji', text: m.text ?? '' }

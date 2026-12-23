@@ -2,6 +2,7 @@ import { For, Show, createSignal, onCleanup } from 'solid-js'
 import { stillOf } from '../../lib/emoji'
 import type { Reaction, RoomState } from '../../lib/games'
 import { pushToast, reactMuted, setReactMuted, tvQueue, type Toast } from '../../lib/reactions'
+import { isOwn } from '../../lib/ownmedia'
 import type { RoomLink } from '../../lib/room'
 import { reducedMotion, soundPrefs } from '../../lib/sound'
 import { Icon } from '../Icon'
@@ -66,7 +67,7 @@ export function TvReactions(p: { link: RoomLink }) {
           <li class="tv-toast" data-testid="tv-toast">
             <Face player={{ name: r.name, picture: r.picture }} class="mini" />
             <span class="tv-toast-text"><b>{r.name}</b> {r.kind === 'sound' ? <>tocou 🔊 <i>{r.label}</i></> : 'reagiu'}</span>
-            <Show when={r.kind === 'img'}><img class="tv-toast-img" src={pic(r)} alt={r.label ?? ''} decoding="async" referrerpolicy="no-referrer" /></Show>
+            <Show when={r.kind === 'img'}><img class={isOwn(r.url) ? 'tv-toast-img own' : 'tv-toast-img'} src={pic(r)} alt={r.label ?? ''} decoding="async" referrerpolicy="no-referrer" /></Show>
           </li>
         )}</For>
       </ul>
