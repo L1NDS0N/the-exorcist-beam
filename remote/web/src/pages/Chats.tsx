@@ -5,6 +5,7 @@ import { ChatBubble } from '../components/ChatBubble'
 import { OnlineList } from '../components/Chat'
 import { Icon } from '../components/Icon'
 import { Chunk } from '../components/Lazy'
+import { Tabs } from '../components/Tabs'
 import { me } from '../lib/auth'
 import { conversations, convOf, reactions } from '../lib/chat'
 import { clock } from '../lib/format'
@@ -55,10 +56,7 @@ export function Chats() {
     <div class={`chats ${conv() !== null ? 'has-conv' : ''}`} data-testid="chats">
       <section class="card chat-list">
         <CardHead title="Chats" icon="chat" info="O global vai para todos que estão online. As conversas privadas só os dois participantes leem. O projetor guarda só as últimas mensagens na memória, e elas somem quando ele reinicia." />
-        <div class="seg" role="tablist" aria-label="Lista">
-          <button role="tab" aria-selected={(tab() === 'convs') ? "true" : "false"} onClick={() => setTab('convs')}>Conversas</button>
-          <button role="tab" aria-selected={(tab() === 'online') ? "true" : "false"} onClick={() => setTab('online')}>Online ({onlineUsers().length})</button>
-        </div>
+        <Tabs label="Lista" value={tab()} onPick={(t) => setTab(t)} items={[['convs', 'Conversas'], ['online', `Online (${onlineUsers().length})`]]} />
         <Show when={tab() === 'convs'} fallback={<Show when={liveOn()} fallback={<p class="hint">Conectando…</p>}><OnlineList onPick={open} /></Show>}>
           <ul class="conv-list" aria-label="Conversas">
             <For each={list()}>{(c) => (

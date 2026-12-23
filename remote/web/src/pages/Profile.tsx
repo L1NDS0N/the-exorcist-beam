@@ -6,7 +6,8 @@ import { Icon } from '../components/Icon'
 import { authApi, refreshMe } from '../lib/auth'
 import { dicebear, diceStyles, photoError, profileApi, randomSeeds } from '../lib/profile'
 import { LazyAnim } from '../components/LazyAnim'
-import { NOTO_CREDIT, NOTO_LICENSE, emojiCats, findEmojis, notoStill, notoUrl } from '../lib/emoji'
+import { MediaPicker } from '../components/MediaPicker'
+import { Tabs } from '../components/Tabs'
 import { MEMEGEN_CREDIT, MEMEGEN_LICENSE, fetchMemes, findMemes, memeUrl } from '../lib/memes'
 import { notify } from '../lib/store'
 import { useSWR } from '../lib/swr'
@@ -46,11 +47,7 @@ export function Profile() {
             <span><b>{curDisplay() || u()!.name}</b><span class="hint">@{u()!.name} · {u()!.role === 'admin' ? 'administrador' : 'usuário'}</span></span>
           </div>
         </Show>
-        <div class="seg seg3" role="tablist" aria-label="Seções do perfil">
-          <button role="tab" aria-selected={(tab() === 'dados') ? "true" : "false"} onClick={() => setTab('dados')}>Dados</button>
-          <button role="tab" aria-selected={(tab() === 'foto') ? "true" : "false"} onClick={() => setTab('foto')}>Foto</button>
-          <button role="tab" aria-selected={(tab() === 'seguranca') ? "true" : "false"} onClick={() => setTab('seguranca')}>Segurança</button>
-        </div>
+        <Tabs label="Seções do perfil" value={tab()} onPick={(t) => setTab(t)} items={[['dados', 'Dados'], ['foto', 'Foto'], ['seguranca', 'Segurança']]} />
         <div class="tab-body">
           <Switch>
             <Match when={tab() === 'dados'}>
@@ -94,17 +91,10 @@ function PhotoPicker(p: { value: string; error: string | null; onChange: (v: str
   const [src, setSrc] = createSignal<'url' | 'avatar' | 'emoji' | 'meme'>('url')
   const [style, setStyle] = createSignal<string>(diceStyles[0])
   const [seeds, setSeeds] = createSignal(randomSeeds(8))
-  const [cat, setCat] = createSignal(emojiCats[0])
-  const [q, setQ] = createSignal('')
   const [broken, setBroken] = createSignal(false)
   return (
     <div class="opts">
-      <div class="seg seg4" role="tablist" aria-label="Origem da foto">
-        <button role="tab" aria-selected={(src() === 'url') ? "true" : "false"} onClick={() => setSrc('url')}>Link</button>
-        <button role="tab" aria-selected={(src() === 'avatar') ? "true" : "false"} onClick={() => setSrc('avatar')}>Avatares</button>
-        <button role="tab" aria-selected={(src() === 'emoji') ? "true" : "false"} onClick={() => setSrc('emoji')}>Emojis animados</button>
-        <button role="tab" aria-selected={(src() === 'meme') ? "true" : "false"} onClick={() => setSrc('meme')}>Memes</button>
-      </div>
+      <Tabs sub label="Origem da foto" value={src()} onPick={(t) => setSrc(t)} items={[['url', 'Link'], ['avatar', 'Avatares'], ['emoji', 'Emojis, memes e GIFs'], ['meme', 'Meme com texto']]} />
       <Switch>
         <Match when={src() === 'url'}>
           <div class="form-cols">
@@ -143,24 +133,8 @@ function PhotoPicker(p: { value: string; error: string | null; onChange: (v: str
           </div>
         </Match>
         <Match when={src() === 'emoji'}>
-          <div class="form-cols">
-            <label class="field">Buscar
-              <input value={q()} onInput={(e) => setQ(e.currentTarget.value)} placeholder="fantasma, festa, gato…" aria-label="Buscar emoji" data-testid="emoji-search" />
-            </label>
-            <label class="field">Categoria
-              <select value={cat()} disabled={!!q().trim()} onChange={(e) => setCat(e.currentTarget.value)} aria-label="Categoria de emoji">
-                <For each={emojiCats}>{(c) => <option value={c}>{c}</option>}</For>
-              </select>
-            </label>
-          </div>
-          <div class="pick-grid emoji-grid" role="listbox" aria-label="Emojis animados" data-testid="emoji-grid">
-            <Paged items={findEmojis(q(), cat())} empty="Nenhum emoji com esse nome.">{(e) => (
-              <button role="option" class="pick" aria-selected={(p.value === notoUrl(e.cp)) ? "true" : "false"} data-tip={e.name.split(' ')[0]} aria-label={e.name} onClick={() => p.onChange(notoUrl(e.cp))}>
-                <LazyAnim still={notoStill(e.cp)} anim={notoUrl(e.cp)} active={p.value === notoUrl(e.cp)} size={96} />
-              </button>
-            )}</Paged>
-          </div>
-          <p class="hint credit" style={{ margin: 0 }}><a href={NOTO_LICENSE} target="_blank" rel="noreferrer">{NOTO_CREDIT}</a></p>
+          {/* o mesmo seletor das reações (#111), só com imagens, com favoritos e recentes */}
+          <MediaPicker onPick={(it) => p.onChange(it.url)} />
         </Match>
         <Match when={src() === 'meme'}>
           <MemePicker value={p.value} onChange={p.onChange} />

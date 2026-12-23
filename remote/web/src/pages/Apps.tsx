@@ -5,6 +5,7 @@ import { notify } from '../lib/store'
 import { useSWR } from '../lib/swr'
 import { Icon } from '../components/Icon'
 import { AsyncButton, Spinner } from '../components/AsyncButton'
+import { Tabs, useTab, type TabItem } from '../components/Tabs'
 import { Exorcism } from './Exorcism'
 import { Assistant } from './Assistant'
 
@@ -12,19 +13,11 @@ type Tab = 'installed' | 'store' | 'exorcism' | 'assistant'
 
 /** Apps: instalados (gerenciar), loja F-Droid, exorcismo e IA. */
 export function Apps() {
-  const [tab, setTab] = createSignal<Tab>((localStorage.getItem('hy300.appsTab') as Tab) || 'installed')
-  const go = (t: Tab) => { setTab(t); localStorage.setItem('hy300.appsTab', t) }
-  const b = (t: Tab, label: string, tip?: string) => (
-    <button aria-pressed={String(tab() === t) as 'true' | 'false'} onClick={() => go(t)} data-tip={tip}>{label}</button>
-  )
+  const items: TabItem<Tab>[] = [['installed', 'Instalados'], ['store', 'Loja F-Droid'], ['exorcism', 'Exorcismo'], ['assistant', 'IA']]
+  const [tab, go] = useTab('hy300.appsTab', () => items)
   return (
     <>
-      <div class="seg" style={{ 'grid-template-columns': 'repeat(4, 1fr)' }} role="group" aria-label="Seção de apps">
-        {b('installed', 'Instalados')}
-        {b('store', 'Loja F-Droid')}
-        {b('exorcism', 'Exorcismo', 'Desativar malware e bloatware conhecidos')}
-        {b('assistant', 'IA', 'Assistente que diagnostica o projetor')}
-      </div>
+      <Tabs label="Seção de apps" value={tab()} onPick={go} items={items} />
       <Switch>
         <Match when={tab() === 'installed'}><Installed /></Match>
         <Match when={tab() === 'store'}><Store /></Match>

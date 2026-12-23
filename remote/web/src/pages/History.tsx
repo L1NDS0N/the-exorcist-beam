@@ -5,14 +5,13 @@ import {
   buckets, customRange, dayLabel, fromJSON, heatAfterHour, pan, presetRange, ramDrops, slice, timeLabel, toCSV, toJSON, usage, zoom,
   type Preset, type Range, type Sample,
 } from '../lib/telemetry'
-import { duration } from '../lib/format'
 import { notify } from '../lib/store'
 import { AsyncButton } from '../components/AsyncButton'
 import { CardHead } from '../components/CardHead'
 import { Icon } from '../components/Icon'
 import { PageSkeleton } from '../components/Lazy'
 import { TimeChart } from '../components/TimeChart'
-import { ScreenTime, WhoUsed } from '../components/ScreenTime'
+import { BarCard, ScreenTime, WhoUsed } from '../components/ScreenTime'
 
 const POINTS = 120
 const C = { avg: '#338ced', max: '#e76624', ram: '#00a888', swap: '#d28e05', cpu: '#9887ef' }
@@ -145,19 +144,9 @@ function AppUsage(p: { list: Sample[]; names: Record<string, string> }) {
     const rest = u.slice(8).reduce((a, x) => a + x.sec, 0)
     return [...u.slice(0, 8).map((x) => ({ name: label(p.names, x.app), sec: x.sec })), ...(rest ? [{ name: 'Outros', sec: rest }] : [])]
   })
-  const top = () => Math.max(1, ...rows().map((r) => r.sec))
   return (
-    <section class="card" data-testid="app-usage">
-      <CardHead title="Uso por app" info="Tempo com o app na frente e a luz acesa." />
-      <For each={rows()} fallback={<p class="muted" style={{ margin: 0 }}>Nenhum app aberto com a luz acesa neste período.</p>}>
-        {(r) => (
-          <div>
-            <div class="kv"><span>{r.name}</span><span>{duration(r.sec)}</span></div>
-            <div class="bar"><i style={{ width: `${(100 * r.sec) / top()}%`, background: C.avg }} /></div>
-          </div>
-        )}
-      </For>
-    </section>
+    <BarCard testid="app-usage" title="Uso por app" info="Tempo com o app na frente e a luz acesa." empty="Nenhum app aberto com a luz acesa neste período."
+      rows={rows().map((r) => ({ ...r, color: C.avg }))} />
   )
 }
 

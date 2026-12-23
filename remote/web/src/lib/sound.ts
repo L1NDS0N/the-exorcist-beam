@@ -123,7 +123,6 @@ const themes: Record<string, Theme> = {
   duplas: { scale: [0, 2, 4, 7, 9, 12], bpm: 124, wave: 'square', bass: [-12, -5, -7, -8] },
   pistas: { scale: [0, 2, 3, 7, 8, 12], bpm: 116, wave: 'triangle', bass: [-12, -9, -5, -7] },
 }
-export const musicThemes = Object.keys(themes)
 
 let loop: number | undefined
 let playing = ''
