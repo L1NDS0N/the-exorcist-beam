@@ -27,6 +27,7 @@ type AdminStatus struct {
 	UptimeSec float64 `json:"uptimeSec"`
 	Port      string  `json:"port"`
 	HTTPS     bool    `json:"https"`
+	Pin       string  `json:"pin,omitempty"` // SHA-256 do certificado: o app do celular mostra o mesmo codigo
 	Root      string  `json:"root"`
 	Users     int     `json:"users"`
 	Online    int     `json:"online"`
@@ -91,7 +92,7 @@ func (s *Server) port() string {
 func (s *Server) adminStatus(w http.ResponseWriter, _ *http.Request) {
 	cfg := s.serverCfg()
 	st := AdminStatus{WantPort: cfg.Port, ReadOnly: cfg.ReadOnly, ApproveLogins: cfg.ApproveLogins,
-		Version: s.Version, Port: s.port(), HTTPS: s.TLS, Root: s.Auth.Root(),
+		Version: s.Version, Port: s.port(), HTTPS: s.TLS, Pin: s.CertPin, Root: s.Auth.Root(),
 		Users: len(s.Auth.Users()), Sessions: len(s.Auth.Sessions())}
 	st.DuckDNSOff, st.Guest, st.Notify, st.Update = cfg.DuckDNSOff, cfg.Guest, cfg.Notify, s.updateAvail()
 	if s.Config != nil && s.Config.Get().DuckDNS.HasToken {
@@ -127,6 +128,10 @@ func (s *Server) adminBlock(w http.ResponseWriter, r *http.Request) {
 		Blocked bool `json:"blocked"`
 	}
 	if !readJSON(w, r, &b) {
+		return
+	}
+	if b.Blocked && r.PathValue("name") == userFrom(r).Name {
+		http.Error(w, "você não pode bloquear a sua própria conta", http.StatusBadRequest)
 		return
 	}
 	if err := s.Auth.SetBlocked(r.PathValue("name"), b.Blocked); err != nil {

@@ -174,6 +174,14 @@ func (s *Store) SetBlocked(name string, v bool) error {
 	return s.saveLocked()
 }
 
+// IsBlocked: a conta existe e esta bloqueada.
+func (s *Store) IsBlocked(name string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	a := s.acc[name]
+	return a != nil && a.Blocked
+}
+
 // SetRootPassword troca a senha do root e encerra as sessoes dele.
 func (s *Store) SetRootPassword(pass string) (string, error) {
 	name := s.Root()

@@ -93,6 +93,15 @@ func clientIP(r *http.Request) string {
 	return h
 }
 
+// pinQuery leva no QR a impressao do certificado: quem leu da tela ja sabe qual e o projetor certo.
+// 128 bits bastam e deixam o QR legivel de longe; o navegador ignora.
+func (s *Server) pinQuery() string {
+	if !s.TLS || len(s.CertPin) < 32 {
+		return ""
+	}
+	return "?pin=" + s.CertPin[:32]
+}
+
 func userFrom(r *http.Request) auth.UserInfo {
 	u, _ := r.Context().Value(ctxKey{}).(auth.UserInfo)
 	return u
@@ -364,7 +373,7 @@ func (s *Server) pairStart(w http.ResponseWriter, r *http.Request) {
 		scheme = "https://"
 	}
 	host := s.qrHost(r.Host, tlsx.LocalIPs())
-	link := scheme + host + "/#pair=" + p.Secret
+	link := scheme + host + "/" + s.pinQuery() + "#pair=" + p.Secret
 	rows, err := qrRows(link)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)

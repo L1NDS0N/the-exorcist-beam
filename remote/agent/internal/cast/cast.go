@@ -102,12 +102,11 @@ func (c *Caster) Upload(name string, r io.Reader) (Item, error) {
 	if err != nil {
 		return Item{}, err
 	}
-	room := c.room()
-	n, err := io.Copy(f, io.LimitReader(r, min(c.MaxBytes, room)+1))
+	n, err := disk.Copy(f, r, c.MaxBytes, func(_, next int64) bool { return next <= c.room() })
 	f.Close()
-	if err == nil && n > c.MaxBytes {
+	if errors.Is(err, disk.ErrTooBig) {
 		err = fmt.Errorf("arquivo maior que %d MB", c.MaxBytes>>20)
-	} else if err == nil && n > room {
+	} else if errors.Is(err, disk.ErrFull) {
 		err = errors.New("sem espaço no projetor para este arquivo; tire itens da fila ou apps que não usa")
 	}
 	if err != nil {

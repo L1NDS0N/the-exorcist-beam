@@ -168,7 +168,7 @@ func (s *Server) signupStart(w http.ResponseWriter, r *http.Request) {
 		scheme = "https://"
 	}
 	var png []byte
-	if c, err := qr.Encode(scheme+s.qrHost(r.Host, tlsx.LocalIPs())+"/#signup="+p.secret, qr.M); err == nil {
+	if c, err := qr.Encode(scheme+s.qrHost(r.Host, tlsx.LocalIPs())+"/"+s.pinQuery()+"#signup="+p.secret, qr.M); err == nil {
 		c.Scale = 8
 		png = c.PNG()
 	}

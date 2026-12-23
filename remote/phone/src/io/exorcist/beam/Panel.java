@@ -25,8 +25,8 @@ import javax.net.ssl.X509TrustManager;
 
 /**
  * Conversa com o agente do projetor. O painel usa HTTPS com certificado proprio na rede local, entao:
- * certificado valido (ex.: DuckDNS) passa direto; senao vale o primeiro visto para aquele endereco
- * (TOFU, como o SSH) e qualquer troca posterior e recusada.
+ * certificado valido (ex.: DuckDNS) passa direto; senao so vale o que a pessoa confirmou no painel
+ * (PanelActivity: QR do projetor ou codigo conferido) e qualquer troca posterior e recusada.
  */
 final class Panel {
     static final class Session { String host; int port; String key; String user; boolean enc; }
@@ -109,8 +109,8 @@ final class Panel {
                     try { sys.checkServerTrusted(ch, a); return; } catch (CertificateException ignored) { }
                     String fp = sha256(ch[0]);
                     String old = pref.getString(where, null);
-                    if (old == null) pref.edit().putString(where, fp).apply();
-                    else if (!old.equals(fp)) throw new CertificateException("o certificado do projetor mudou; apague os dados do app se foi você que reinstalou o agente");
+                    if (old == null) throw new CertificateException("abra o painel no app e confirme o código do projetor primeiro");
+                    if (!old.equals(fp)) throw new CertificateException("o certificado do projetor mudou; apague os dados do app se foi você que reinstalou o agente");
                     viaPin[0] = true;
                 }
             };

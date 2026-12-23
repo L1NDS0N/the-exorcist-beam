@@ -3,6 +3,8 @@
 package disk
 
 import (
+	"errors"
+	"io"
 	"math"
 	"os"
 	"path/filepath"
@@ -50,4 +52,38 @@ func Room(dir string) int64 {
 		return math.MaxInt64 - 1
 	}
 	return max(0, n-Reserve)
+}
+
+var (
+	ErrFull   = errors.New("sem espaço")
+	ErrTooBig = errors.New("grande demais")
+)
+
+// Copy grava src em dst conferindo o espaco a cada pedaco, e nao so no comeco: assim dois envios
+// ao mesmo tempo enxergam o que o outro ja gravou. fits recebe o total ja gravado e o proximo pedaco.
+func Copy(dst io.Writer, src io.Reader, limit int64, fits func(done, next int64) bool) (int64, error) {
+	buf := make([]byte, 1<<20)
+	var n int64
+	for {
+		k, err := io.ReadFull(src, buf)
+		if k > 0 {
+			if n+int64(k) > limit {
+				return n, ErrTooBig
+			}
+			if !fits(n, int64(k)) {
+				return n, ErrFull
+			}
+			w, e := dst.Write(buf[:k])
+			n += int64(w)
+			if e != nil {
+				return n, e
+			}
+		}
+		if err == io.EOF || err == io.ErrUnexpectedEOF {
+			return n, nil
+		}
+		if err != nil {
+			return n, err
+		}
+	}
 }

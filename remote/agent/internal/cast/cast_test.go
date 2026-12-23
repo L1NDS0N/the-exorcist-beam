@@ -2,7 +2,9 @@ package cast
 
 import (
 	"context"
+	"io"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -78,7 +80,9 @@ func TestFilaUploadLinkEComandos(t *testing.T) {
 }
 
 func TestUploadRespeitaEspacoLivre(t *testing.T) {
-	c := &Caster{Dir: t.TempDir(), MaxBytes: 1 << 20, Room: func(string) int64 { return 10 }}
+	c := &Caster{Dir: t.TempDir(), MaxBytes: 1 << 20}
+	free := int64(10)
+	c.Room = func(string) int64 { return free }
 	if _, err := c.Upload("curto.mp3", strings.NewReader("0123456789")); err != nil {
 		t.Fatal(err)
 	}
@@ -88,5 +92,34 @@ func TestUploadRespeitaEspacoLivre(t *testing.T) {
 	}
 	if es, _ := os.ReadDir(c.Dir); len(es) != 1 {
 		t.Fatalf("sobrou o arquivo recusado: %v", es)
+	}
+}
+
+// Dois envios juntos: cada um caberia sozinho, os dois nao.
+func TestEnviosJuntosNaoEnchemODisco(t *testing.T) {
+	const mb = 1 << 20
+	c := &Caster{Dir: t.TempDir(), MaxBytes: 100 * mb}
+	c.Room = func(dir string) int64 { // disco de mentira com 6 MB livres
+		left := int64(6 * mb)
+		es, _ := os.ReadDir(dir)
+		for _, e := range es {
+			if i, err := os.Stat(filepath.Join(dir, e.Name())); err == nil {
+				left -= i.Size()
+			}
+		}
+		return left
+	}
+	ar, aw := io.Pipe()
+	done := make(chan error, 1)
+	go func() { _, err := c.Upload("a.mp4", ar); done <- err }()
+	if _, err := aw.Write(make([]byte, 4*mb)); err != nil { // o primeiro ja ocupou quase tudo e segue aberto
+		t.Fatal(err)
+	}
+	if _, err := c.Upload("b.mp4", strings.NewReader(strings.Repeat("x", 4*mb))); err == nil || !strings.Contains(err.Error(), "sem espaço") {
+		t.Fatalf("o segundo envio devia parar: %v", err)
+	}
+	aw.Close()
+	if err := <-done; err != nil {
+		t.Fatalf("o primeiro devia terminar: %v", err)
 	}
 }
