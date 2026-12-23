@@ -350,6 +350,15 @@ var setups = map[string]Setup{
 			optChoice("seconds", "Tempo por vez", 15, ch(8, "8 s (rápido)"), ch(15, "15 s"), ch(25, "25 s"), ch(40, "40 s (calmo)")),
 			{Key: "start", Label: "Primeira palavra (vazio = sorteada)", Type: "line", Default: "", Max: 24, Advanced: true},
 		}},
+	"descarta": {Modes: sharedOwn,
+		Rules: []string{"Jogue uma carta do mesmo naipe (Sol, Onda, Folha, Raio) ou do mesmo símbolo da mesa.", "Pula: o próximo perde a vez. Inverte: o sentido muda. +2: o próximo compra 2 e perde a vez.", "Coringa vale sempre e troca o naipe; o Coringa +4 ainda faz o próximo comprar 4.", "Sem jogada, compre; se a comprada servir, pode jogar, senão passe.", "Ficou com 1 carta? Toque em “Última!”. Quem for pego em 5 s sem avisar compra 2.", "Quem descartar tudo leva os pontos das mãos dos outros: números valem o número, ações 20, coringas 50.", "Celular revezando: a mão só aparece depois de tocar em “sou eu”."},
+		Examples: []string{"Mesa: 7 de Onda. Vale qualquer Onda, qualquer 7 ou um Coringa."},
+		Options: []Opt{
+			optChoice("target", "Partida", 0, ch(0, "Uma rodada"), ch(200, "Até 200 pontos"), ch(500, "Até 500 pontos")),
+			optChoice("hand", "Cartas na mão", 7, optNums(" cartas", 5, 7, 10)...).adv(),
+			optToggle("stack", "Empilhar: +2 sobre +2 (e +4 sobre +4) passa a conta adiante", false).adv(),
+			optToggle("untilOk", "Comprar até sair uma carta que sirva", false).adv(),
+		}},
 	"costas": {Modes: allModes,
 		Rules: []string{"Quem adivinha fica de costas para o telão.", "A sala vê a palavra e só pode fazer sons e gestos: nada de falar a palavra!", "Quem está de frente marca o acerto. Dá para jogar com um celular só."},
 		Options: []Opt{

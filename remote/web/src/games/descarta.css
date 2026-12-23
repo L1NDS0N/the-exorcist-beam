@@ -1,0 +1,23 @@
+.ds-card { display: inline-block; width: 4.2rem; aspect-ratio: 5 / 7; border: 0; padding: 0; background: none; border-radius: .6rem; transition: transform .15s; }
+.ds-card svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 2px 3px #0006); }
+.ds-card.big { width: 9rem; }
+.ds-card.huge { width: 16vh; }
+.ds-card:disabled { opacity: .45; }
+.ds-card.ok { transform: translateY(-.4rem); }
+.ds-card.fly { animation: ds-fly .35s ease-out; }
+@keyframes ds-fly { from { transform: translateY(-40%) rotate(-12deg) scale(1.2); opacity: 0 } }
+.ds-hand { display: flex; flex-wrap: wrap; gap: .35rem; justify-content: center; list-style: none; padding: .6rem 0 0; margin: 0; }
+.ds-mesa { display: flex; align-items: center; justify-content: center; gap: 1rem; }
+.ds-suits { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.ds-suits button { display: flex; align-items: center; gap: .4rem; justify-content: center; }
+.ds-suits svg, .ds-pip svg { width: 1.6em; height: 1.6em; }
+.ds-pip { display: inline-flex; align-items: center; gap: .3rem; font-weight: 700; }
+.ds-seats { display: flex; flex-wrap: wrap; gap: .6rem; justify-content: center; list-style: none; padding: 0; }
+.ds-seats li { padding: .3rem .7rem; border-radius: 1rem; background: #0004; }
+.ds-seats li.turn { outline: 3px solid #ffd23f; }
+.ds-seats li.one { background: #d9363699; }
+.ds-dir { font-size: 2.5rem; display: inline-block; animation: ds-spin 3s linear infinite; }
+.ds-dir.rev { animation-direction: reverse; }
+@keyframes ds-spin { to { transform: rotate(360deg) } }
+.ds-ultima { font-size: 1.3rem; font-weight: 800; background: #d93636; color: #fff; }
+.ds-pending { font-size: 2rem; font-weight: 800; color: #ff5f5f; }

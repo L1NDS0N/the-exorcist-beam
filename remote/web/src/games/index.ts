@@ -63,4 +63,5 @@ export const gameUIs: Record<string, GameUI> = {
   quebracabeca: game(() => import('./QuebraCabeca').then((m) => m.quebracabeca)),
   mentira: game(() => import('./Mentira').then((m) => m.mentira)),
   quemfamilia: game(() => import('./QuemFamilia').then((m) => m.quemfamilia)),
+  descarta: game(() => import('./Descarta').then((m) => m.descarta)),
 }
