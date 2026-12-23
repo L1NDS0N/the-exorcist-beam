@@ -33,7 +33,7 @@ export type Core = { id: number; online: boolean; pct: number; mhz: number; maxM
 export type Proc = { pid: number; name: string; rssMB: number; pssMB?: number; protected?: string }
 
 /** Logs do aparelho: quanto cada grupo ocupa no /data. */
-export type DevLogs = { groups: { id: string; label: string; bytes: number }[]; total: number; dataFree: number; dataTotal: number }
+export type DevLogs = { groups: { id: string; label: string; bytes: number }[]; total: number; /** Dados do painel: só informa. */ app?: { id: string; label: string; bytes: number }[]; dataFree: number; dataTotal: number }
 
 export async function req<T>(method: string, url: string, body?: unknown): Promise<T> {
   const r = await fetch(url, {

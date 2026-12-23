@@ -89,3 +89,15 @@ func TestCap(t *testing.T) {
 		t.Fatal("arquivo inexistente")
 	}
 }
+
+func TestAppDataSeparaOGrande(t *testing.T) {
+	d := t.TempDir()
+	for n, size := range map[string]int{"users.json": 10, "apps/icons/a.png": 20, "media/x.mp4": 40} {
+		p := filepath.Join(d, n)
+		_ = os.MkdirAll(filepath.Dir(p), 0o700)
+		_ = os.WriteFile(p, make([]byte, size), 0o600)
+	}
+	if a := AppData(d); a[0].Bytes != 10 || a[1].Bytes != 20 || a[2].Bytes != 40 {
+		t.Fatalf("%+v", a)
+	}
+}

@@ -116,6 +116,9 @@ public class AppsReceiver extends BroadcastReceiver {
             first = false;
         }
         json.append("]}");
+        String[] old = icons.list(); // icone de app desinstalado nao fica ocupando espaco
+        if (old != null) for (String n : old)
+            if (n.endsWith(".png") && !apps.containsKey(n.substring(0, n.length() - 4)) && !rest.containsKey(n.substring(0, n.length() - 4))) new File(icons, n).delete();
         File tmp = new File(dir, "apps.tmp");
         FileOutputStream o = new FileOutputStream(tmp);
         o.write(json.toString().getBytes("UTF-8"));

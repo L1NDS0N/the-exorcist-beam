@@ -267,3 +267,18 @@ func TestCatalogoInvalidateDuranteRegeneracao(t *testing.T) {
 		t.Fatalf("deveria regenerar de novo apos o Invalidate: %d", f.bcasts)
 	}
 }
+
+func TestUsoEsquecidoSaiDoArquivo(t *testing.T) {
+	f := filepath.Join(t.TempDir(), "u.json")
+	u := NewUsage(f)
+	t0 := time.Unix(1_800_000_000, 0)
+	u.Record("org.velho", 1, t0, 0)
+	u.Record("org.novo", 1, t0.Add(80*24*time.Hour), 0)
+	if len(NewUsage(f).m) != 2 {
+		t.Fatal("cedo demais para esquecer")
+	}
+	u.Record("org.novo", 1, t0.Add(120*24*time.Hour), 0)
+	if m := NewUsage(f).m; len(m) != 1 || m["org.novo"].Score == 0 {
+		t.Fatalf("%v", m)
+	}
+}
