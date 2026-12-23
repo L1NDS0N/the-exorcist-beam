@@ -5,6 +5,7 @@ import { notify } from '../lib/store'
 import type { GameUI } from '.'
 import { Spot, useAnswered } from '../components/games/Telao'
 import { AsyncButton } from '../components/AsyncButton'
+import { RetryImg, prefetchImg } from '../components/games/RetryImg'
 import { stopImages } from '../lib/wordcheck'
 
 type Group = { key: string; text: string; players: string[]; no: number; judge: number; rejected: boolean; mine?: boolean; voted?: boolean }
@@ -14,6 +15,7 @@ type View = {
   round: number
   rounds: number
   image: Img
+  next?: string
   letters: string[]
   stopper?: string
   filled?: Record<string, number>
@@ -64,7 +66,8 @@ function Options(p: { start: (o: unknown) => void }) {
 function Photo(p: { img: Img; small?: boolean }) {
   return (
     <figure class={`si-photo ${p.small ? 'small' : ''}`}>
-      <img src={p.img.url} alt={p.img.title} referrerpolicy="no-referrer" />
+      {/* uma instância por foto: cada rodada recomeça as tentativas */}
+      <For each={[p.img.url]}>{(u) => <RetryImg src={u} alt={p.img.title} />}</For>
       <figcaption>{p.img.title}<Show when={p.img.author}> · foto: {p.img.author} ({p.img.license}, Wikimedia Commons)</Show></figcaption>
     </figure>
   )
@@ -143,6 +146,7 @@ function Phone(p: P) {
 
 function Tv(p: P) {
   const v = () => view(p)
+  createEffect(() => v().next, (u) => prefetchImg(u))
   useAnswered(() => v().phase === 'vote' ? v().ready : p.room.players.filter((x) => (v().filled?.[x.id] ?? 0) >= v().letters.length).map((x) => x.id))
   return (
     <Switch>
