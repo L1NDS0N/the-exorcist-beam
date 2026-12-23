@@ -10,7 +10,7 @@ import { AsyncButton } from '../components/AsyncButton'
 import { CardHead } from '../components/CardHead'
 import { Icon } from '../components/Icon'
 import { Logo } from '../components/Logo'
-import { RoomQR, Scoreboard, Timer } from '../components/games/Parts'
+import { RoomInvite, Scoreboard, Timer } from '../components/games/Parts'
 import { AIPanel, RoomSocial, useAIPlayer } from '../components/games/Social'
 import { GameSheet, HolderPicker, HostJudge, ManualPlayers, SeatSwitcher } from '../components/games/Setup'
 import { blocker } from '../lib/setup'
@@ -81,6 +81,7 @@ function Table(p: { code: string; shell?: boolean }) {
     if (mine.name !== want) link.send({ type: 'nick', data: want })
   })
   const s = () => link.state()
+  const [rules, setRules] = createSignal(false)
   const look = () => lookOf(s()?.game?.id)
   useAIPlayer(link)
   return (
@@ -93,10 +94,15 @@ function Table(p: { code: string; shell?: boolean }) {
         </h1>
         <div class="g-roomactions">
           <Timer deadline={s()?.deadline} skew={link.skew()} />
+          <Show when={s()?.phase === 'playing' && s()!.game}><button class="g-leave with-icon" data-testid="rules" onClick={() => setRules(true)}><Icon name="book" /> Regras</button></Show>
           <Show when={!link.closed() && s() && s()!.you === s()!.host && me()}><ProjectButton code={p.code} /></Show>
           <Show when={!link.closed()}><button class="g-leave" onClick={leave}>Sair</button></Show>
+          <span class="info" tabindex={0} role="note" aria-label={INVITE_INFO} data-tip={INVITE_INFO}>i</span>
         </div>
+        <Show when={s()?.phase === 'playing' && roleTip(s()!)}><p class="hint g-roomtip" data-testid="role-tip">💡 {roleTip(s()!)}</p></Show>
+        <Show when={!link.closed()}><RoomInvite code={p.code} tv={!!me()} /></Show>
       </header>
+      <Show when={rules() && s()?.game}><GameSheet game={s()!.game!} room={s()!} readOnly onClose={() => setRules(false)} start={() => {}} /></Show>
       <Show when={!link.online() && !link.closed()}><div class="offline" role="status">Conectando…</div></Show>
       <div class={p.shell ? 'g-roombody' : 'main g-roombody'}>
         <Show when={!link.closed()} fallback={
@@ -122,6 +128,18 @@ function Table(p: { code: string; shell?: boolean }) {
     </div>
   )
 }
+
+/** Dica curta do papel do jogador, quando o jogo expõe um (view.role). */
+const ROLE_TIPS: Record<string, string> = {
+  ladrao: 'Você é ladrão: fuja dos policiais andando 1 casa por vez; sua posição aparece no noticiário de tempos em tempos.',
+  policia: 'Você é polícia: ande até 2 casas e cerque os ladrões; use as pistas do noticiário.',
+}
+function roleTip(st: { view?: unknown }): string {
+  const role = (st.view as { role?: unknown } | undefined)?.role
+  return typeof role === 'string' ? ROLE_TIPS[role] ?? '' : ''
+}
+
+const INVITE_INFO = 'Chame mais gente: aponte a câmera para o QR ou mande o link. Convidado entra só com um apelido, sem conta.'
 
 /** Abre o telão desta sala no projetor (só o anfitrião logado). */
 function ProjectButton(p: { code: string }) {
@@ -192,11 +210,6 @@ function Lobby(p: { link: RoomLink }) {
       <GamePicker link={p.link} />
       <Show when={s().control}><AIPanel link={p.link} /></Show>
 
-      <section class="card g-card g-invite">
-        <CardHead title="Chamar mais gente" icon="qrcode" info="Aponte a câmera para o QR ou mande o link. Convidado entra só com um apelido, sem conta." />
-        <RoomQR code={s().code} />
-        <Show when={me()}><a class="g-link" href={`/tv?sala=${s().code}`} target="_blank">Abrir o telão neste navegador</a></Show>
-      </section>
       <Show when={s().control}><button class="danger g-end" onClick={() => confirm('Encerrar a sala para todos?') && p.link.send({ type: 'end' })}>Encerrar a sala</button></Show>
     </>
   )

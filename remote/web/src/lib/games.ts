@@ -55,7 +55,8 @@ export type GameDef = {
 }
 /** Jogador sem celular por quem este celular joga (celular revezando). */
 export type Seat = { id: string; view?: unknown }
-export type Rank = { name: string; guest?: boolean; points: number; wins: number; matches: number }
+export type GameStat = { points: number; wins: number; matches: number }
+export type Rank = { name: string; guest?: boolean; points: number; wins: number; matches: number; games?: Record<string, GameStat> }
 export type RoomState = {
   code: string
   phase: 'lobby' | 'playing' | 'over'

@@ -1,6 +1,6 @@
 import { For, Show, createSignal, onSettled } from 'solid-js'
 import { CardHead } from '../components/CardHead'
-import { cleanCode, gamesApi, type Rank, type RoomInfo } from '../lib/games'
+import { cleanCode, gamesApi, type GameDef, type Rank, type RoomInfo } from '../lib/games'
 import { notify } from '../lib/store'
 import { Icon } from '../components/Icon'
 import { ShareButtons } from '../components/ShareButtons'
@@ -10,7 +10,7 @@ const enter = (code: string) => { location.href = `/sala/${code}` }
 
 /** Aba Jogos: abrir ou entrar em uma sala, e o ranking da família. */
 export function Games() {
-  const [data, setData] = createSignal<{ rooms: RoomInfo[]; ranking: Rank[] } | null>(null)
+  const [data, setData] = createSignal<{ rooms: RoomInfo[]; ranking: Rank[]; games?: GameDef[] } | null>(null)
   const [busy, setBusy] = createSignal(false)
   onSettled(() => { gamesApi.list().then(setData).catch(() => notify('Não deu para abrir os jogos')) })
   const create = async () => {
@@ -44,8 +44,8 @@ export function Games() {
         </section>
       </Show>
       <section class="card">
-        <h2><Icon name="trophy" /> Ranking da família</h2>
-        <Ranking list={data()?.ranking ?? []} />
+        <h2><Icon name="trophy" /> Ranking geral</h2>
+        <Ranking list={data()?.ranking ?? []} games={data()?.games ?? []} />
       </section>
     </>
   )
