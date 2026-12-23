@@ -7,7 +7,7 @@ test('Jogo da velha: fácil com vitória e difícil com tabuleiro de destino', a
   await ensureLogin(page)
   const { tv, guests: [bia, caio], end } = await openTable(page, browser, contextOptions, ['Bia', 'Caio'])
   await page.getByTestId('game-item').filter({ has: page.getByText('Jogo da velha', { exact: true }) }).click()
-  await page.getByRole('button', { name: 'Fácil', exact: true }).click()
+  await page.getByLabel('Dificuldade').selectOption({ label: 'Fácil (3x3)' })
   await page.getByRole('button', { name: 'Começar' }).click()
 
   await expect(page.getByTestId('vl-status')).toHaveText('Sua vez')
@@ -25,7 +25,7 @@ test('Jogo da velha: fácil com vitória e difícil com tabuleiro de destino', a
   // difícil: a casa jogada decide o tabuleiro do outro
   await page.getByRole('button', { name: 'Jogar outra' }).click()
   await page.getByTestId('game-item').filter({ has: page.getByText('Jogo da velha', { exact: true }) }).click()
-  await page.getByRole('button', { name: 'Difícil', exact: true }).click()
+  await page.getByLabel('Dificuldade').selectOption({ label: 'Difícil (9 tabuleiros)' })
   await page.getByRole('button', { name: 'Começar' }).click()
   await page.getByTestId('cell-4-2').click()
   await expect(bia.getByTestId('vl-status')).toHaveText('Sua vez, no tabuleiro 3')
