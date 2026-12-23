@@ -23,10 +23,20 @@ type Rank struct {
 	Wins    int       `json:"wins"`
 	Matches int       `json:"matches"`
 	Last    time.Time `json:"last"`
+	// Games: o mesmo placar por jogo (id do jogo). Partidas de antes disso ficam so no total.
+	Games map[string]*GameStat `json:"games,omitempty"`
+}
+
+// GameStat e o placar de uma pessoa em um jogo.
+type GameStat struct {
+	Points  int `json:"points"`
+	Wins    int `json:"wins"`
+	Matches int `json:"matches"`
 }
 
 // Result e o que uma pessoa fez em uma partida.
 type Result struct {
+	Game   string
 	Name   string
 	Guest  bool
 	Points int
@@ -76,6 +86,21 @@ func (s *Scores) Add(now time.Time, res []Result) {
 		if x.Won {
 			r.Wins++
 		}
+		if x.Game != "" {
+			if r.Games == nil {
+				r.Games = map[string]*GameStat{}
+			}
+			g := r.Games[x.Game]
+			if g == nil {
+				g = &GameStat{}
+				r.Games[x.Game] = g
+			}
+			g.Points += x.Points
+			g.Matches++
+			if x.Won {
+				g.Wins++
+			}
+		}
 	}
 	for len(s.list) > maxRanked {
 		old := -1
@@ -102,7 +127,13 @@ func (s *Scores) Top(n int) []Rank {
 	defer s.mu.Unlock()
 	out := make([]Rank, 0, len(s.list))
 	for _, r := range s.list {
-		out = append(out, *r)
+		c := *r
+		c.Games = make(map[string]*GameStat, len(r.Games))
+		for k, g := range r.Games {
+			v := *g
+			c.Games[k] = &v
+		}
+		out = append(out, c)
 	}
 	slices.SortFunc(out, func(a, b Rank) int {
 		return cmp.Or(cmp.Compare(b.Wins, a.Wins), cmp.Compare(b.Points, a.Points), strings.Compare(a.Name, b.Name))

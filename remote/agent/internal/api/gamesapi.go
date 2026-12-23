@@ -34,7 +34,7 @@ func (s *Server) gamesRoutes(m *http.ServeMux) {
 	}
 	s.roomLim.fails = map[string][]time.Time{}
 	m.HandleFunc("GET /api/games", func(w http.ResponseWriter, _ *http.Request) {
-		writeJSON(w, map[string]any{"games": s.Games.Defs(), "rooms": s.Games.List(), "ranking": s.Games.Scores.Top(20)})
+		writeJSON(w, map[string]any{"games": s.Games.Defs(), "rooms": s.Games.List(), "ranking": s.Games.Scores.Top(50)})
 	})
 	m.HandleFunc("POST /api/games/rooms", func(w http.ResponseWriter, r *http.Request) {
 		room, err := s.Games.Create(userFrom(r).Name)
