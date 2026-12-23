@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -70,6 +71,12 @@ func (l *limiter) ok(ip string, now time.Time) {
 	if i := slices.IndexFunc(l.fails[ip], now.Equal); i >= 0 {
 		l.fails[ip] = slices.Delete(l.fails[ip], i, i+1)
 	}
+}
+
+func (l *limiter) reset(key string) {
+	l.mu.Lock()
+	delete(l.fails, key)
+	l.mu.Unlock()
 }
 
 func (l *limiter) fail(ip string, now time.Time) {
@@ -225,13 +232,28 @@ func (s *Server) passLogin(w http.ResponseWriter, r *http.Request, b pairBody) {
 		http.Error(w, "muitas tentativas; aguarde alguns minutos", http.StatusTooManyRequests)
 		return
 	}
-	if !s.lim.attempt(acct, now) {
-		s.lim.ok(ip, now)
-		log.Printf("auth: conta=%q travada por tentativas ip=%s", b.Name, ip)
-		http.Error(w, "muitas tentativas; aguarde alguns minutos", http.StatusTooManyRequests)
-		return
-	}
 	hasPair := b.Secret != "" || b.Code != ""
+	// O limite por conta segura quem tenta a senha de varios IPs, mas nao pode trancar o dono: aparelho
+	// ja lembrado passa, e os outros passam com o codigo que esta na tela (sem conferir a senha antes).
+	counted := s.lim.attempt(acct, now)
+	passed := func() { // senha certa: devolve so o que esta tentativa reservou
+		s.lim.ok(ip, now)
+		if counted {
+			s.lim.ok(acct, now)
+		}
+	}
+	if !counted && !s.Auth.DeviceHas(s.deviceToken(r), b.Name) {
+		log.Printf("auth: conta=%q com muitas tentativas ip=%s", b.Name, ip)
+		if !hasPair {
+			s.lim.ok(ip, now)
+			needPair(w)
+			return
+		}
+		if !s.Auth.PeekPair(b.Secret, b.Code) {
+			http.Error(w, auth.ErrLogin.Error(), http.StatusUnauthorized)
+			return
+		}
+	}
 	if s.Auth.NeedsSetup() { // primeiro uso: so quem ve a tela cria o administrador
 		tok, err := s.Auth.ClaimPairing(b.Secret, b.Code, b.Name, b.Password, r.UserAgent())
 		if err != nil {
@@ -242,8 +264,7 @@ func (s *Server) passLogin(w http.ResponseWriter, r *http.Request, b pairBody) {
 			http.Error(w, err.Error(), code)
 			return
 		}
-		s.lim.ok(ip, now)
-		s.lim.ok(acct, now)
+		passed()
 		s.loggedIn(w, r, tok, "primeiro acesso")
 		return
 	}
@@ -262,8 +283,7 @@ func (s *Server) passLogin(w http.ResponseWriter, r *http.Request, b pairBody) {
 			http.Error(w, auth.ErrLogin.Error(), http.StatusUnauthorized)
 			return
 		}
-		s.lim.ok(ip, now)
-		s.lim.ok(acct, now)
+		passed()
 		s.hidePairing()
 		tok, err := s.Auth.SessionBy(b.Name, r.UserAgent(), "qr")
 		if err != nil {
@@ -273,12 +293,9 @@ func (s *Server) passLogin(w http.ResponseWriter, r *http.Request, b pairBody) {
 		s.loggedIn(w, r, tok, "senha + QR")
 		return
 	}
-	s.lim.ok(ip, now)
-	s.lim.ok(acct, now)
+	passed()
 	if !s.Auth.DeviceHas(s.deviceToken(r), b.Name) { // aparelho novo para esta conta: falta o QR
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusPreconditionRequired)
-		writeJSONBody(w, map[string]string{"need": "pair"})
+		needPair(w)
 		return
 	}
 	if s.needsApproval() {
@@ -293,10 +310,18 @@ func (s *Server) passLogin(w http.ResponseWriter, r *http.Request, b pairBody) {
 	s.loggedIn(w, r, tok, "senha (aparelho lembrado)")
 }
 
+// needPair pede ao painel o QR ou codigo do projetor.
+func needPair(w http.ResponseWriter) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusPreconditionRequired)
+	writeJSONBody(w, map[string]string{"need": "pair"})
+}
+
 // loggedIn grava a sessao, lembra a conta neste aparelho e registra no log de auditoria.
 func (s *Server) loggedIn(w http.ResponseWriter, r *http.Request, tok, how string) {
 	u, _ := s.Auth.Check(tok)
 	log.Printf("auth: login conta=%q papel=%s via=%s ip=%s aparelho=%q", u.Name, u.Role, how, clientIP(r), r.UserAgent())
+	s.lim.reset("qr:" + clientIP(r))
 	s.setCookie(w, tok, int(auth.SessionTTL.Seconds()))
 	s.remember(w, r, u.Name)
 	w.WriteHeader(http.StatusNoContent)
@@ -308,9 +333,15 @@ func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// pairStart mostra QR e codigo na tela do projetor (acende a luz se preciso).
+// pairStart mostra QR e codigo na tela do projetor (acende a luz se preciso). Quem pede ainda nao tem
+// sessao: o codigo valido e mantido (nao da para troca-lo enquanto alguem digita) e cada IP tem um limite.
 func (s *Server) pairStart(w http.ResponseWriter, r *http.Request) {
 	now := s.Now()
+	if s.PairEvery > 0 && !s.lim.attempt("qr:"+clientIP(r), now) {
+		http.Error(w, "muitos pedidos de código; aguarde alguns minutos", http.StatusTooManyRequests)
+		return
+	}
+	p, active := s.Auth.CurrentPairing(30 * time.Second)
 	s.lim.mu.Lock()
 	tooSoon := now.Sub(s.lim.lastPair) < s.PairEvery
 	if !tooSoon {
@@ -318,10 +349,16 @@ func (s *Server) pairStart(w http.ResponseWriter, r *http.Request) {
 	}
 	s.lim.mu.Unlock()
 	if tooSoon {
+		if active { // acabou de aparecer na tela
+			writeJSON(w, map[string]any{"expiresAt": p.Expires})
+			return
+		}
 		http.Error(w, "aguarde alguns segundos", http.StatusTooManyRequests)
 		return
 	}
-	p := s.Auth.StartPairing()
+	if !active {
+		p = s.Auth.StartPairing()
+	}
 	scheme := "http://"
 	if s.TLS {
 		scheme = "https://"
@@ -337,7 +374,7 @@ func (s *Server) pairStart(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	_ = s.Input.Key(ctx, "wakeup")
 	err = s.showPairQR(ctx, "--es", "qr", rows, "--es", "code", p.Code,
-		"--es", "host", host, "--ei", "ttl", "120")
+		"--es", "host", host, "--ei", "ttl", strconv.Itoa(int(p.Expires.Sub(now).Seconds())))
 	if err != nil {
 		http.Error(w, "não deu para mostrar o QR no projetor (o app The Exorcist Beam está instalado?)", http.StatusBadGateway)
 		return

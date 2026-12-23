@@ -7,6 +7,25 @@ import (
 	"testing"
 )
 
+func TestFilaCheiaNaoApagaOqueToca(t *testing.T) {
+	c := &Caster{Dir: t.TempDir(), MaxBytes: 1 << 20, Run: func(context.Context, string, ...string) ([]byte, error) { return nil, nil }}
+	var ids []string
+	for range 50 {
+		it, _ := c.AddLink("https://exemplo.com/a.mp4", "")
+		ids = append(ids, it.ID)
+	}
+	c.Play(context.Background(), ids[0], 0)
+	c.AddLink("https://exemplo.com/b.mp4", "")
+	if q, cur := c.Queue(); len(q) != 50 || q[cur].ID != ids[0] || q[1].ID != ids[2] {
+		t.Fatal("deveria tirar o segundo e manter o que toca")
+	}
+	c.Play(context.Background(), ids[9], 0)
+	c.AddLink("https://exemplo.com/c.mp4", "")
+	if q, cur := c.Queue(); len(q) != 50 || q[cur].ID != ids[9] {
+		t.Fatal("o indice do que toca saiu do lugar")
+	}
+}
+
 func TestFilaUploadLinkEComandos(t *testing.T) {
 	var calls []string
 	c := &Caster{Dir: t.TempDir(), LocalURL: "http://127.0.0.1:8301", State: "/x/player.json", MaxBytes: 1 << 20,

@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"log"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -83,10 +84,11 @@ func (s *Server) phoneClaim(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	key := randHex(16)
+	ip, _, _ = strings.Cut(ip, "%") // o receptor so ouve o celular que trouxe o ticket
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	_, _ = s.Runner.Run(ctx, "appops", "set", "io.hy300.painel", "SYSTEM_ALERT_WINDOW", "allow")
-	out, err := s.Runner.Run(ctx, "am", "start-foreground-service", "-n", PhoneMirrorService, "--es", "key", key, "--es", "who", t.user)
+	out, err := s.Runner.Run(ctx, "am", "start-foreground-service", "-n", PhoneMirrorService, "--es", "key", key, "--es", "who", t.user, "--es", "from", ip)
 	if err == nil && strings.Contains(string(out), "Error") {
 		err = errString(strings.TrimSpace(string(out)))
 	}
@@ -96,8 +98,25 @@ func (s *Server) phoneClaim(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	log.Printf("espelho do celular: %s comecou", t.user)
-	writeJSON(w, map[string]any{"port": PhonePort, "key": key, "user": t.user})
+	writeJSON(w, map[string]any{"port": PhonePort, "key": key, "user": t.user, "enc": s.sealedMirror(ctx)})
 }
+
+// sealedMirror: o APK instalado entende o espelho cifrado? (o agente pode ser atualizado antes dele)
+func (s *Server) sealedMirror(ctx context.Context) bool {
+	out, err := s.Runner.Run(ctx, "pm", "list", "packages", "--show-versioncode", "io.hy300.painel")
+	if err != nil {
+		return false
+	}
+	_, v, _ := strings.Cut(string(out), "package:io.hy300.painel versionCode:")
+	f := strings.Fields(v)
+	if len(f) == 0 {
+		return false
+	}
+	n, _ := strconv.Atoi(f[0])
+	return n >= sealedAPK
+}
+
+const sealedAPK = 21 // primeiro versionCode com BEAM2
 
 type errString string
 

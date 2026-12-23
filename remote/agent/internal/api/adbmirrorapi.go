@@ -86,7 +86,7 @@ func (s *Server) AdbMirrorHooks(am *adbwifi.Manager) {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		_, _ = s.Runner.Run(ctx, "appops", "set", "io.hy300.painel", "SYSTEM_ALERT_WINDOW", "allow")
-		out, err := s.Runner.Run(ctx, "am", "start-foreground-service", "-n", PhoneMirrorService, "--es", "key", key, "--es", "who", "celular (ADB)")
+		out, err := s.Runner.Run(ctx, "am", "start-foreground-service", "-n", PhoneMirrorService, "--es", "key", key, "--es", "who", "celular (ADB)", "--es", "from", "127.0.0.1")
 		if err == nil && strings.Contains(string(out), "Error") {
 			err = errString(strings.TrimSpace(string(out)))
 		}
