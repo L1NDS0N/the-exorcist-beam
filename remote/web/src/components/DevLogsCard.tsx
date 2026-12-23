@@ -49,7 +49,7 @@ export function DevLogsCard() {
             </p>
             <Show when={d().app?.length}>
               <div data-testid="app-data">
-                <h3>Dados do painel</h3>
+                <p><strong>Dados do painel</strong></p>
                 <For each={d().app!}>{(g) => <div class="kv"><span>{g.label}</span><span class="hint">{bytes(g.bytes)}</span></div>}</For>
               </div>
             </Show>

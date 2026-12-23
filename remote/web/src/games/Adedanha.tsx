@@ -1,3 +1,4 @@
+import { DictHint } from '../components/games/DictHint'
 import { For, Match, Show, Switch, createEffect, createSignal, onCleanup } from 'solid-js'
 import { names, type RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
@@ -83,7 +84,7 @@ function Vote(p: P) {
       <For each={v().groups} keyed={(g) => g.key}>{(g) => (
         <button data-tip="Tocar para votar que esta resposta não vale" class={`g-answer ${g().voted ? 'no' : ''}`} disabled={g().mine} aria-pressed={String(!!g().voted) as 'true' | 'false'} data-testid="answer"
           onClick={() => p.link.act('reject', { key: g().key, on: !g().voted })}>
-          <span><b>{g().text}</b><br /><span class="hint">{who(p, g().players)}{g().mine ? ' (sua resposta)' : ''}</span></span>
+          <span><b>{g().text}</b><br /><span class="hint">{who(p, g().players)}{g().mine ? ' (sua resposta)' : ''}</span> <DictHint word={g().text} show="found" /></span>
           <span>{g().no ? `👎 ${g().no}` : ''}</span>
         </button>
       )}</For>

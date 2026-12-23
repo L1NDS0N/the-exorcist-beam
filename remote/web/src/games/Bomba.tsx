@@ -3,6 +3,7 @@ import type { RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import { sfx } from '../lib/sound'
 import type { GameUI } from '.'
+import { DictHint } from '../components/games/DictHint'
 import { Spot } from '../components/games/Telao'
 
 type Word = { who: string; word: string; ok: boolean }
@@ -61,6 +62,7 @@ function Phone(p: P) {
       <Lives {...p} />
       <Show when={p.room.control && last()?.ok}>
         <button class="g-skip" onClick={() => p.link.act('veto')}>Não vale “{last()!.word}”</button>
+        <DictHint word={last()!.word} show="missing" />
       </Show>
     </>
   )
