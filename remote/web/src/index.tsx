@@ -5,7 +5,7 @@ import { Show, lazy } from 'solid-js'
 import App from './App.tsx'
 import { registerSW } from './lib/pwa'
 import { startTooltips } from './lib/tooltip'
-import { roomInPath } from './lib/games'
+import { roomInPath } from './lib/roompath'
 import { Chunk, PageSkeleton } from './components/Lazy'
 
 // Cada uma só aparece num caminho/estado: baixa sob demanda.

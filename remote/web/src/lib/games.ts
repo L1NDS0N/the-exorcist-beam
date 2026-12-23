@@ -1,3 +1,4 @@
+export { cleanCode, roomInPath } from './roompath'
 import { req } from './api'
 
 /** Estado da sala, enviado inteiro pelo projetor a cada mudança. */
@@ -98,14 +99,6 @@ export const gamesApi = {
   sounds: (code: string, q: string) => req<{ sounds: { title: string; url: string }[] }>('GET', `${room(code)}/sounds?q=${encodeURIComponent(q)}`),
 
 }
-
-/** "/sala/kxpt" -> "KXPT"; outras páginas -> null. */
-export function roomInPath(path: string): string | null {
-  const m = path.match(/^\/sala(?:\/([^/]*))?\/?$/)
-  return m ? cleanCode(m[1] ?? '') : null
-}
-
-export const cleanCode = (v: string) => v.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4)
 
 /** Posição de cada jogador (0 = primeiro). Empate mantém a ordem de chegada. */
 export function places(players: Pick<Player, 'id' | 'score'>[]): Record<string, number> {

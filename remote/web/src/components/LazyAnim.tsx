@@ -1,5 +1,5 @@
 import { createSignal, onCleanup, onSettled } from 'solid-js'
-import { reducedMotion } from '../lib/emoji'
+import { reducedMotion } from '../lib/noto'
 
 /**
  * Imagem animada sob demanda (#60): baixa só quando visível e mostra a prévia parada;
