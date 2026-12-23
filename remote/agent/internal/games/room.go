@@ -298,7 +298,7 @@ func (r *Room) Finish() {
 		} else {
 			r.streak[p.ID] = 0
 		}
-		res = append(res, Result{Name: p.Name, Guest: p.Guest, Points: p.Score, Won: won})
+		res = append(res, Result{Game: r.def.ID, Name: p.Name, Guest: p.Guest, Points: p.Score, Won: won})
 	}
 	r.m.Scores.Add(r.m.now(), res)
 }

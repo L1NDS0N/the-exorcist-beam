@@ -143,6 +143,8 @@ export function GameSheet(p: {
   start: (o?: unknown) => Promise<unknown> | unknown
   /** Formulário próprio do jogo (jogos sem opções declaradas). */
   custom?: (start: (o: unknown) => void) => unknown
+  /** Só leitura (regras durante a partida). */
+  readOnly?: boolean
 }) {
   const g = () => p.game
   const why = () => blocker(g(), p.room.players)
@@ -160,13 +162,13 @@ export function GameSheet(p: {
           <h3>Exemplo</h3>
           <ul class="g-rules"><For each={g().examples}>{(r) => <li>{r}</li>}</For></ul>
         </Show>
-        <Show when={p.room.control} fallback={<p class="muted" style={{ margin: 0 }}>Só o anfitrião começa a partida.</p>}>
+        <Show when={!p.readOnly}><Show when={p.room.control} fallback={<p class="muted" style={{ margin: 0 }}>Só o anfitrião começa a partida.</p>}>
           <Show when={g().options?.length || !p.custom} fallback={
             <Show when={!why()} fallback={<StartBlocked why={why()} />}>{p.custom!((o) => p.start(o)) as never}</Show>
           }>
             <OptionsForm game={g()} start={(o) => p.start(o)} disabled={why()} />
           </Show>
-        </Show>
+        </Show></Show>
       </div>
     </Sheet>
   )

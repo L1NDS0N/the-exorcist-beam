@@ -1,6 +1,7 @@
 import { ShareButtons } from '../ShareButtons'
 import { For, Show, createEffect, createSignal, onCleanup } from 'solid-js'
-import { gamesApi, places, secondsLeft, type Player, type Rank } from '../../lib/games'
+import { gamesApi, lookOf, places, secondsLeft, type GameDef, type Player, type Rank } from '../../lib/games'
+import { onlineUsers } from '../../lib/live'
 import { Avatar } from '../Avatar'
 
 /** Contagem regressiva da rodada. */
@@ -16,22 +17,42 @@ export function Timer(p: { deadline?: number; skew: number }) {
   )
 }
 
-/** QR da sala, desenhado em SVG a partir das linhas do projetor. */
-export function RoomQR(p: { code: string; /** Só o desenho (faixa do telão). */ bare?: boolean }) {
+const qrPath = (rows: string[]) => rows.map((r, y) => [...r].map((c, x) => (c === '1' ? `M${x} ${y}h1v1h-1z` : '')).join('')).join('')
+function useRoomQR(code: () => string) {
   const [qr, setQr] = createSignal<{ link: string; rows: string[] } | null>(null)
-  createEffect(() => p.code, (code) => { gamesApi.qr(code).then(setQr).catch(() => {}) })
-  const path = (rows: string[]) => rows.map((r, y) => [...r].map((c, x) => (c === '1' ? `M${x} ${y}h1v1h-1z` : '')).join('')).join('')
+  createEffect(code, (c) => { gamesApi.qr(c).then(setQr).catch(() => {}) })
+  return qr
+}
+const QRDraw = (p: { rows: string[] }) => (
+  <svg class="g-qrsvg" viewBox={`-2 -2 ${p.rows.length + 4} ${p.rows.length + 4}`} role="img" aria-label="QR para entrar na sala" shape-rendering="crispEdges">
+    <path d={qrPath(p.rows)} fill="#000" />
+  </svg>
+)
+
+/** QR da sala, só o desenho (faixa do telão). */
+export function RoomQR(p: { code: string; bare?: boolean }) {
+  const qr = useRoomQR(() => p.code)
+  return <Show when={qr()}>{(q) => <figure class="g-qr"><QRDraw rows={q().rows} /></figure>}</Show>
+}
+
+/** Convite no cabeçalho da sala: ações (copiar/compartilhar/telão) + QR com o link. No celular o QR é miniatura e amplia ao tocar. */
+export function RoomInvite(p: { code: string; tv?: boolean }) {
+  const qr = useRoomQR(() => p.code)
+  const [big, setBig] = createSignal(false)
   return (
     <Show when={qr()}>{(q) => (
-      <figure class="g-qr">
-        <svg viewBox={`-2 -2 ${q().rows.length + 4} ${q().rows.length + 4}`} role="img" aria-label="QR para entrar na sala" shape-rendering="crispEdges">
-          <path d={path(q().rows)} fill="#000" />
-        </svg>
-        <Show when={!p.bare}>
-          <figcaption>{q().link}</figcaption>
+      <>
+        <div class="g-invactions">
           <ShareButtons url={q().link} qr={q().rows} title={`Sala ${p.code}`} text={`Entre na sala ${p.code} para jogar comigo:`} />
-        </Show>
-      </figure>
+          <Show when={p.tv}><a class="g-link" href={`/tv?sala=${p.code}`} target="_blank">Abrir o telão neste navegador</a></Show>
+        </div>
+        <figure class={`g-qr g-invqr${big() ? ' big' : ''}`} data-testid="room-qr">
+          <button class="g-qrbtn" aria-expanded={big() ? "true" : "false"} data-tip={big() ? 'Reduzir o QR' : 'Ampliar o QR'} aria-label={big() ? 'Reduzir o QR' : 'Ampliar o QR'} onClick={() => { setBig(!big()) }}>
+            <QRDraw rows={q().rows} />
+          </button>
+          <figcaption>{q().link}</figcaption>
+        </figure>
+      </>
     )}</Show>
   )
 }
@@ -52,15 +73,46 @@ export function Scoreboard(p: { players: Player[]; you?: string; mark?: string; 
   )
 }
 
-/** Ranking da família (soma de todas as partidas). */
-export function Ranking(p: { list: Rank[] }) {
+/** Ranking geral (soma de todas as partidas), com filtro por jogo e detalhe por pessoa. */
+export function Ranking(p: { list: Rank[]; games?: GameDef[] }) {
+  const [game, setGame] = createSignal('')
+  const [open, setOpen] = createSignal('')
+  const pics = () => Object.fromEntries(onlineUsers().map((u) => [u.name, u.picture]))
+  const nameOf = (id: string) => p.games?.find((g) => g.id === id)?.name ?? id
+  const played = () => [...new Set(p.list.flatMap((r) => Object.keys(r.games ?? {})))].sort((a, b) => nameOf(a).localeCompare(nameOf(b)))
+  const rows = () => {
+    const g = game()
+    if (!g) return p.list
+    return p.list.filter((r) => r.games?.[g]).map((r) => ({ ...r, ...r.games![g] }))
+      .sort((a, b) => b.wins - a.wins || b.points - a.points || a.name.localeCompare(b.name))
+  }
   return (
     <Show when={p.list.length} fallback={<p class="hint" style={{ margin: 0 }}>O ranking aparece depois da primeira partida.</p>}>
+      <Show when={played().length}>
+        <div class="g-rankchips" role="tablist" aria-label="Filtrar por jogo">
+          <button role="tab" class="chip" aria-selected={game() === '' ? 'true' : 'false'} onClick={() => setGame('')}>Todos os jogos</button>
+          <For each={played()}>{(id) => (
+            <button role="tab" class="chip" aria-selected={game() === id ? 'true' : 'false'} onClick={() => setGame(id)}>{lookOf(id).emoji} {nameOf(id)}</button>
+          )}</For>
+        </div>
+      </Show>
       <table class="g-rank" data-testid="ranking">
         <thead><tr><th scope="col">Jogador</th><th scope="col">Vitórias</th><th scope="col">Pontos</th></tr></thead>
         <tbody>
-          <For each={p.list}>{(r, i) => (
-            <tr><th scope="row">{['🥇', '🥈', '🥉'][i()] ?? `${i() + 1}º`} {r.name}<Show when={r.guest}><small> convidado</small></Show></th><td>{r.wins}</td><td>{r.points}</td></tr>
+          <For each={rows()}>{(r, i) => (
+            <>
+              <tr class={!game() && r.games ? 'g-rankrow' : ''} onClick={() => !game() && r.games && setOpen(open() === r.name ? '' : r.name)}>
+                <th scope="row"><span class="g-rankwho">{['🥇', '🥈', '🥉'][i()] ?? `${i() + 1}º`} <Avatar name={r.name} picture={pics()[r.name]} /> {r.name}<Show when={r.guest}><small> convidado</small></Show></span></th>
+                <td>{r.wins}</td><td>{r.points}</td>
+              </tr>
+              <Show when={!game() && open() === r.name && r.games}>
+                <tr class="g-rankdetail"><td colspan={3}>
+                  <For each={Object.entries(r.games!).sort((a, b) => b[1].points - a[1].points)}>{([id, g]) => (
+                    <span class="g-rankgame">{lookOf(id).emoji} {nameOf(id)}: <b>{g.points}</b> pts · {g.wins} 🏆</span>
+                  )}</For>
+                </td></tr>
+              </Show>
+            </>
           )}</For>
         </tbody>
       </table>

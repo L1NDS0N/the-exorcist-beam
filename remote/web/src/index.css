@@ -299,7 +299,7 @@ button.danger { background: #4a2228; color: #ffc9cf; }
 .opt:disabled { opacity: .5; cursor: default; }
 .g-link { color: var(--lilac-bg); font-size: 14px; padding: 8px 0; }
 .g-qr { margin: 10px 0 0; text-align: center; }
-.g-qr svg { width: 100%; max-width: 260px; background: #fff; border-radius: 12px; }
+.g-qr > svg, .g-qrsvg { width: 100%; max-width: 260px; background: #fff; border-radius: 12px; }
 .g-qr figcaption { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; margin-top: 6px; }
 .g-timer { min-width: 2.2em; text-align: center; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; padding: 4px 10px; border-radius: 999px; background: var(--surface-3); }
 .g-timer.hurry { background: var(--pink-bg); color: var(--pink-fg); }
@@ -771,8 +771,24 @@ input[type="search"]::-webkit-search-cancel-button { filter: invert(.7); }
 /* ---- Sala integrada ao painel (dentro da aba Jogos) ---- */
 .g-room { display: flex; flex-direction: column; gap: 12px; }
 .g-room.g-phone { gap: 0; }
-.g-roombar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-.g-roombar h1 { margin: 0; font-size: 18px; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.g-roombar { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title qr" "acts qr" "inv qr"; align-items: center; gap: 8px 14px; }
+.g-roombar .g-roomactions { grid-area: acts; flex-wrap: wrap; }
+.g-roombar .g-roomactions .info { margin-left: auto; }
+.g-invactions { grid-area: inv; display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
+.g-invactions .share-btns { margin: 0; justify-content: flex-start; }
+.g-invqr { grid-area: qr; margin: 0; width: 140px; align-self: start; }
+.g-qrbtn { padding: 0; background: none; border: 0; display: block; width: 100%; min-height: 0; cursor: zoom-in; }
+.g-invqr .g-qrsvg { max-width: none; border-radius: 10px; display: block; }
+.g-invqr figcaption { font-size: 11px; }
+@media (max-width: 600px) {
+  .g-roombar { grid-template-areas: "title qr" "acts qr" "inv inv"; }
+  .g-invqr { width: 64px; }
+  .g-invqr figcaption { display: none; }
+  .g-invqr.big { grid-area: auto; grid-column: 1 / -1; width: min(240px, 100%); justify-self: center; }
+  .g-invqr.big figcaption { display: block; }
+  .g-invqr.big .g-qrbtn { cursor: zoom-out; }
+}
+.g-roombar h1 { grid-area: title; margin: 0; font-size: 20px; display: flex; align-items: center; gap: 8px; min-width: 0; }
 .g-roombar h1 small { font-weight: 400; color: var(--muted); font-size: 14px; }
 .g-roomemoji { font-size: 24px; line-height: 1; }
 .g-roomactions { display: flex; align-items: center; gap: 8px; }
@@ -793,7 +809,6 @@ input[type="search"]::-webkit-search-cancel-button { filter: invert(.7); }
 .g-game .opt { width: 100%; background: none; min-height: 72px; }
 .g-game .g-options { padding: 0 12px 12px; }
 .g-emoji { font-size: 30px; line-height: 1; flex: none; }
-.g-invite .g-qr svg { max-width: 220px; }
 .g-end { padding: 10px; }
 .g-over { text-align: center; }
 .g-cup { font-size: 56px; line-height: 1; display: block; }
@@ -1323,3 +1338,11 @@ button.oc-card:disabled { opacity: .45; }
 .g-chatlog .txt { white-space: normal; }
 .react-zoom { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,.8); display: grid; place-items: center; cursor: zoom-out; }
 .react-zoom img { max-width: 92vw; max-height: 88vh; border-radius: 12px; }
+.g-rankchips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 6px; }
+.g-rankchips .chip { flex: none; min-height: 36px; padding: 0 12px; border-radius: 999px; background: var(--surface-2); font-size: 13px; white-space: nowrap; }
+.g-rankchips .chip[aria-selected="true"] { background: var(--lilac-bg); color: var(--lilac-fg); }
+.g-rankwho { display: inline-flex; align-items: center; gap: 6px; }
+.g-rankwho .avatar { width: 24px; height: 24px; font-size: 12px; }
+.g-rankrow { cursor: pointer; }
+.g-rankdetail td { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--muted); }
+.g-roomtip { grid-column: 1 / -1; margin: 0; font-size: 13px; }
