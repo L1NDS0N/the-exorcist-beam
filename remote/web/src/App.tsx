@@ -10,7 +10,6 @@ import { Icon } from './components/Icon'
 import { Logo } from './components/Logo'
 import { Tiles } from './components/Tiles'
 import { IrPowerButton, KeyHints, RemoteBlock, type Handlers } from './components/Remote'
-import { ControlSheet, HelpSheet, ScheduleSheet, TextSheet } from './components/Sheets'
 import { ChatButton, UserMenu } from './components/Chat'
 import { startLive } from './lib/live'
 import { listen } from './lib/voice'
@@ -32,9 +31,14 @@ const Chats = lazy(() => import('./pages/Chats'), { export: 'Chats' })
 const Profile = lazy(() => import('./pages/Profile'), { export: 'Profile' })
 const Users = lazy(() => import('./pages/Users'), { export: 'Users' })
 const Room = lazy(() => import('./pages/Room'), { export: 'Room' })
+// Gavetas (controle, teclado, programar, ajuda): só baixam quando abrem.
+const ControlSheet = lazy(() => import('./components/Sheets'), { export: 'ControlSheet' })
+const TextSheet = lazy(() => import('./components/Sheets'), { export: 'TextSheet' })
+const ScheduleSheet = lazy(() => import('./components/Sheets'), { export: 'ScheduleSheet' })
+const HelpSheet = lazy(() => import('./components/Sheets'), { export: 'HelpSheet' })
 /** Depois que o controle abriu, baixa as páginas principais em segundo plano (ficam no cache do SW para uso offline). */
 const preloadPages = () => {
-  const go = () => [Screen, Monitor, Apps, Games, Config].forEach((c) => c.preload().catch(() => {}))
+  const go = () => [ControlSheet, Screen, Monitor, Apps, Games, Config].forEach((c) => c.preload().catch(() => {}))
   if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 4000 })
   else setTimeout(go, 1500)
 }
@@ -176,12 +180,14 @@ export default function App(p: { room?: string } = {}) {
         <button data-tip="Abrir controle" class="fab" aria-label="Abrir controle" onClick={() => setSheet('control')}><Icon name="gamepad" /></button>
       </Show>
 
-      <Show when={sheet() === 'control' || sheet() === 'pad'}>
-        <ControlSheet onClose={() => setSheet(null)} on={on} pad={sheet() === 'pad'} />
-      </Show>
-      <Show when={sheet() === 'text'}><TextSheet onClose={() => setSheet(null)} /></Show>
-      <Show when={sheet() === 'schedule'}><ScheduleSheet onClose={() => setSheet(null)} /></Show>
-      <Show when={sheet() === 'help'}><HelpSheet onClose={() => setSheet(null)} /></Show>
+      <Chunk fallback={<Show when={sheet()}><div class="sheet skeleton" aria-busy="true" /></Show>}>
+        <Show when={sheet() === 'control' || sheet() === 'pad'}>
+          <ControlSheet onClose={() => setSheet(null)} on={on} pad={sheet() === 'pad'} />
+        </Show>
+        <Show when={sheet() === 'text'}><TextSheet onClose={() => setSheet(null)} /></Show>
+        <Show when={sheet() === 'schedule'}><ScheduleSheet onClose={() => setSheet(null)} /></Show>
+        <Show when={sheet() === 'help'}><HelpSheet onClose={() => setSheet(null)} /></Show>
+      </Chunk>
       <Show when={toast()}><div class="toast" role="status">{toast()}</div></Show>
     </>
   )

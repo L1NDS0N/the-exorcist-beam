@@ -1,6 +1,6 @@
 import { Show, createSignal } from 'solid-js'
 import { hue } from '../lib/chat'
-import { stillOf } from '../lib/emoji'
+import { stillOf } from '../lib/noto'
 import { LazyAnim } from './LazyAnim'
 
 /**
