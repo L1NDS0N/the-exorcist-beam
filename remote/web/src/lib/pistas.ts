@@ -1,4 +1,4 @@
-import { withRotation, type AIConfig } from './aikeys'
+import { aiFetch, withRotation, type AIConfig } from './aikeys'
 import { loadConfig } from './assistant'
 
 /**
@@ -154,14 +154,7 @@ export async function aiTrios(words: string[], n: number, opts: { level?: Level;
       ? `Palavras secretas: ${JSON.stringify(todo)}.`
       : `Escolha ${n - ok.length} palavras secretas variadas (objetos, comidas, animais, lugares, profissões, ações, expressões), dificuldade ${opts.level || 'misturada'}, diferentes de: ${JSON.stringify(ok.map((x) => x.w))}.`
     const call = async (c: AIConfig) => {
-      let r: Response
-      try {
-        r = await f(c.baseUrl.replace(/\/+$/, '') + '/chat/completions', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', ...(c.key ? { Authorization: `Bearer ${c.key}` } : {}) },
-          body: JSON.stringify({ model: c.model, temperature: 0.9, messages: [{ role: 'system', content: aiSystem }, { role: 'user', content: ask }] }),
-        })
-      } catch { throw new Error('sem resposta da IA') }
+      const { r } = await aiFetch(c, '/chat/completions', { method: 'POST', body: JSON.stringify({ model: c.model, temperature: 0.9, messages: [{ role: 'system', content: aiSystem }, { role: 'user', content: ask }] }) }, f)
       if (!r.ok) throw new Error(`IA respondeu ${r.status}`)
       return (await r.json()) as { choices?: { message?: { content?: string } }[] }
     }

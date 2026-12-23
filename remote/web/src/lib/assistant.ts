@@ -1,7 +1,7 @@
 // Assistente de IA: o loop roda no navegador, com a chave do proprio usuario (localStorage).
 // O agente no projetor nunca recebe a chave; ele so valida e executa ferramentas da lista fechada.
 
-import { AIHttpError, loadStore, usable, withRotation, type AIConfig, type AIStore } from './aikeys'
+import { AIHttpError, aiFetch, loadStore, rememberRelay, usable, withRotation, type AIConfig, type AIStore } from './aikeys'
 export type { AIConfig, AIStore, Provider } from './aikeys'
 
 /** Chaves prontas neste navegador (ligadas e com modelo escolhido), ou null se nenhuma. */
@@ -79,14 +79,8 @@ export async function runTurn(opts: {
   for (let step = 0; step < (opts.maxSteps ?? 8); step++) {
     const body = { messages: [{ role: 'system', content: opts.system ?? systemPrompt }, ...msgs], tools: toolSpec }
     const call = async (c: AIConfig) => {
-      let r: Response
-      try {
-        r = await f(c.baseUrl.replace(/\/+$/, '') + '/chat/completions', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', ...(c.key ? { Authorization: `Bearer ${c.key}` } : {}) },
-          body: JSON.stringify({ model: c.model, ...body }),
-        })
-      } catch { throw new AIHttpError(0, 'Sem resposta do provedor de IA (rede ou bloqueio de CORS)') }
+      const { r, viaRelay } = await aiFetch(c, '/chat/completions', { method: 'POST', body: JSON.stringify({ model: c.model, ...body }) }, f)
+      if (viaRelay && !c.viaRelay && c.id) rememberRelay(c.id, opts.store)
       if (!r.ok) throw new AIHttpError(r.status, `Provedor de IA respondeu ${r.status}: ${(await r.text()).slice(0, 300)}`)
       return r.json()
     }
