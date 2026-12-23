@@ -256,7 +256,7 @@ func (s *Server) signupConfirm(w http.ResponseWriter, r *http.Request) {
 	method := "autocadastro"
 	if device {
 		method = "aparelho"
-	} else if err := s.Auth.AddUser(name, pass, auth.User, false); err != nil { // sempre usuario comum
+	} else if err := s.Auth.AddUser(name, pass, auth.User, true); err != nil { // sempre usuario comum, ja entra pelo QR
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
