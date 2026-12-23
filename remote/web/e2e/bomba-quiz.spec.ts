@@ -3,8 +3,9 @@ import { ensureLogin } from './login'
 import { openTable } from './sala'
 
 test('Batata Quente: sílaba no telão, bomba passa, repetida não vale e o anfitrião anula', async ({ page, browser, contextOptions }) => {
-  test.setTimeout(60_000)
+  test.setTimeout(90_000) // o pavio de 20 s queima até o fim
   await ensureLogin(page)
+  await page.route('https://api.dicionario-aberto.net/**', (r) => r.fulfill({ json: [], headers: { 'access-control-allow-origin': '*' } }))
   const { tv, guests: [bia], end } = await openTable(page, browser, contextOptions, ['Bia'])
   await page.getByTestId('game-item').filter({ has: page.getByText('Batata Quente Silábica', { exact: true }) }).click()
   await page.getByLabel('Pavio').selectOption('20')
@@ -21,6 +22,9 @@ test('Batata Quente: sílaba no telão, bomba passa, repetida não vale e o anfi
   await expect(bia.getByText('A bomba está com você!')).toBeVisible()
   await expect(tv.getByText(`teste: ${word}`)).toBeVisible()
 
+  // o dicionário só ajuda o anfitrião a decidir
+  await expect(page.getByTestId('dict-hint')).toContainText('não achei')
+  await expect(bia.getByTestId('dict-hint')).toHaveCount(0)
   await page.getByRole('button', { name: `Não vale “${word}”` }).click()
   await expect(page.getByTestId('lives')).toContainText('❤️🖤')
   await end()
