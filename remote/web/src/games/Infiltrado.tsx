@@ -72,7 +72,7 @@ function Phone(p: P) {
     <>
       <Show when={v().phase !== 'reveal'}><Secret {...p} /></Show>
       <Show when={v().phase === 'clue'}>
-        <Show when={mine()} fallback={<p class="muted" style={{ margin: 0 }}>Vez de {nameOf(p, v().turn)} dar a dica…</p>}>
+        <Show when={mine()} fallback={<p class="muted">Vez de {nameOf(p, v().turn)} dar a dica…</p>}>
           <form class="g-say" onSubmit={send('clue')}>
             <input ref={(el) => { box = el }} aria-label="Sua dica" placeholder="Dica de uma palavra" maxlength={30} autocomplete="off" enterkeyhint="send" />
             <button class="primary" type="submit">Dar dica</button>
@@ -92,8 +92,8 @@ function Phone(p: P) {
         <Clues {...p} />
       </Show>
       <Show when={v().phase === 'guess'}>
-        <Show when={v().spyYou} fallback={<p class="muted" style={{ margin: 0 }}>{nameOf(p, v().spy)} foi pego! Agora tenta adivinhar a palavra…</p>}>
-          <p style={{ margin: 0 }}>Te pegaram! Última chance: qual é a palavra?</p>
+        <Show when={v().spyYou} fallback={<p class="muted">{nameOf(p, v().spy)} foi pego! Agora tenta adivinhar a palavra…</p>}>
+          <p>Te pegaram! Última chance: qual é a palavra?</p>
           <form class="g-say" onSubmit={send('guess')}>
             <input ref={(el) => { box = el }} aria-label="Seu chute" placeholder="A palavra secreta" maxlength={30} autocomplete="off" enterkeyhint="send" />
             <button class="primary" type="submit">Chutar</button>

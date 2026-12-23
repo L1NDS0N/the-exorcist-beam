@@ -236,7 +236,7 @@ test('fileira de apps abre o app e atalhos secundarios sao configuraveis', async
   const app = page.getByTestId('app').locator('visible=true').first()
   await expect(app).toContainText('Flow') // sem historico: ordem padrao (Flow primeiro)
   await app.click()
-  await expect.poll(async () => (await (await page.request.get('/api/debug/calls')).json()).some((c: string) => c.startsWith('monkey -p io.github.aedev.flow'))).toBe(true)
+  await expect.poll(async () => (await (await page.request.get('/api/debug/calls')).json()).some((c: string) => /^(am start|monkey) .*io\.github\.aedev\.flow/.test(c))).toBe(true)
 
   await page.getByRole('button', { name: 'HDMI' }).locator('visible=true').first().click()
   await expect.poll(async () => (await (await page.request.get('/api/debug/calls')).json()).some((c: string) => c.includes('RockchipCamera2'))).toBe(true)

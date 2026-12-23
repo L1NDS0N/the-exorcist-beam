@@ -23,7 +23,7 @@ export function TelemetryConfig(p: { cfg: Settings; admin: boolean; save: (v: Se
         <label class="switch">Não perder o que falta baixar quando o projetor desliga
           <input type="checkbox" data-testid="telemetry-disk" checked={t().disk} disabled={!p.admin} onChange={(e) => set({ disk: e.currentTarget.checked })} />
         </label>
-        <p class="hint" style={{ margin: 0 }}>Salva no disco do projetor a cada 5 minutos. Desligado, fica só na memória.</p>
+        <p class="hint">Salva no disco do projetor a cada 5 minutos. Desligado, fica só na memória.</p>
       </Show>
     </section>
   )

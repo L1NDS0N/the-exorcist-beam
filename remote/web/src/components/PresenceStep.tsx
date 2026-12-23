@@ -3,6 +3,7 @@ import { authApi, type PairRef } from '../lib/auth'
 import { pairRefFrom } from '../lib/qrscan'
 import { QrScanButton } from './QrScanButton'
 import { Icon } from './Icon'
+import { Spinner } from './AsyncButton'
 
 /**
  * 2º fator: prova de que a pessoa está na sala. Mostra o QR + código no projetor e espera a pessoa
@@ -30,8 +31,8 @@ export function PresenceStep(p: { onRef: (r: PairRef) => Promise<void>; busy?: b
         if (r) send(r)
         else p.onError('Esse QR não é o de login do projetor.')
       }} />
-      <button onClick={show} disabled={busy()} style={{ padding: '10px' }}>
-        <Show when={busy()} fallback={<Icon name="cast" />}><span class="spinner" aria-hidden="true" /></Show> Mostrar de novo no projetor
+      <button onClick={show} disabled={busy()}>
+        <Show when={busy()} fallback={<Icon name="cast" />}><Spinner /></Show> Mostrar de novo no projetor
       </button>
     </div>
   )

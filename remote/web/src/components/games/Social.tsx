@@ -75,7 +75,7 @@ export function AIPanel(p: { link: RoomLink }) {
   return (
     <section class="card g-card" data-testid="ai-panel">
       <CardHead title="Jogar com a IA" icon="robot" info="A IA entra como jogadora, joga e comenta no chat. Usa a IA configurada no Assistente deste navegador; a chave não sai daqui, e as chamadas saem deste celular." />
-      <Show when={cfg} fallback={<p class="hint" style={{ margin: 0 }}>Configure uma IA no painel, em <b>Apps › IA</b>, para ligar este modo.</p>}>
+      <Show when={cfg} fallback={<p class="hint">Configure uma IA no painel, em <b>Apps › IA</b>, para ligar este modo.</p>}>
         <label class="g-ai-toggle"><input type="checkbox" checked={on()} data-testid="ai-toggle" onChange={(e) => set(e.currentTarget.checked)} /> IA na sala ({describe(cfg!)})</label>
         <AIPicker />
         <Show when={on()}>
@@ -84,7 +84,7 @@ export function AIPanel(p: { link: RoomLink }) {
               <For each={talkLevels}>{(t) => <option value={t.id}>{t.label}</option>}</For>
             </select>
           </label>
-          <p class="hint" style={{ margin: 0 }} data-testid="ai-calls">Chamadas à IA nesta sala: {aiCalls()}{simple() ? ' · modo simples (sem cota)' : ''}</p>
+          <p class="hint" data-testid="ai-calls">Chamadas à IA nesta sala: {aiCalls()}{simple() ? ' · modo simples (sem cota)' : ''}</p>
           <div class="g-ai-moods" role="group" aria-label="Personalidade da IA">
             <For each={moods}>{(m) => (
               <button class="opt" aria-pressed={String(s().aiMood === m.id) as 'true' | 'false'} onClick={() => set(true, m.id)}><b>{m.label}</b> <span class="hint">{m.about}</span></button>

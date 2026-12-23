@@ -57,7 +57,7 @@ function Options(p: { start: (o: unknown) => void }) {
         {pick('Rodadas', 'rounds', [1, 2, 3, 5, 8], (n) => `${n}`)}
         {pick('Tempo', 'seconds', [60, 90, 120, 180], (n) => `${n} s`)}
       </div>
-      <p class="hint" style={{ margin: 0 }}>O telão mostra uma foto e algumas letras. Escreva, para cada letra, algo que aparece na foto. Resposta única vale 10, repetida 5. Na conferência a sala vota e o anfitrião dá a palavra final ("a minha devia valer!").</p>
+      <p class="hint">O telão mostra uma foto e algumas letras. Escreva, para cada letra, algo que aparece na foto. Resposta única vale 10, repetida 5. Na conferência a sala vota e o anfitrião dá a palavra final ("a minha devia valer!").</p>
       <AsyncButton class="primary" run={go}>Começar</AsyncButton>
     </div>
   )
@@ -109,7 +109,7 @@ function Vote(p: P) {
   return (
     <section class="card">
       <h2>Com {v().letters[v().cat]}</h2>
-      <p class="hint" style={{ margin: 0 }}>Toque no que não aparece na foto. {p.room.control ? 'Você é o anfitrião: ✔ e ✖ decidem na hora.' : 'O anfitrião dá a palavra final.'}</p>
+      <p class="hint">Toque no que não aparece na foto. {p.room.control ? 'Você é o anfitrião: ✔ e ✖ decidem na hora.' : 'O anfitrião dá a palavra final.'}</p>
       <For each={v().groups} keyed={(g) => g.key}>{(g) => (
         <div class="si-row">
           <button class={`g-answer ${g().voted ? 'no' : ''} ${g().rejected ? 'out' : ''}`} disabled={g().mine} aria-pressed={String(!!g().voted) as 'true' | 'false'}

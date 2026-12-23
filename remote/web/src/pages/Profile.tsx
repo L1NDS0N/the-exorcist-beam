@@ -8,6 +8,7 @@ import { dicebear, diceStyles, photoError, profileApi, randomSeeds } from '../li
 import { LazyAnim } from '../components/LazyAnim'
 import { MediaPicker } from '../components/MediaPicker'
 import { Tabs } from '../components/Tabs'
+import { Skeleton } from '../components/Skeleton'
 import { MEMEGEN_CREDIT, MEMEGEN_LICENSE, fetchMemes, findMemes, memeUrl } from '../lib/memes'
 import { notify } from '../lib/store'
 import { useSWR } from '../lib/swr'
@@ -51,7 +52,7 @@ export function Profile() {
         <div class="tab-body">
           <Switch>
             <Match when={tab() === 'dados'}>
-              <Show when={u()} fallback={<div class="skeleton"><span class="sk sk-line" /><span class="sk sk-line short" /></div>}>
+              <Show when={u()} fallback={<Skeleton n={2} />}>
                 <div class="form-cols">
                   <label class="field">Nome de exibição
                     <input data-testid="display" maxlength={40} placeholder={u()!.name} value={curDisplay()} onInput={(e) => setDisplay(e.currentTarget.value)} />
@@ -66,7 +67,7 @@ export function Profile() {
               <PhotoPicker value={curPhoto()} error={err()} onChange={setPhoto} name={curDisplay() || u()?.name || '?'} />
             </Match>
             <Match when={tab() === 'seguranca'}>
-              <Show when={u()} fallback={<div class="skeleton"><span class="sk sk-line" /></div>}>
+              <Show when={u()} fallback={<Skeleton />}>
                 <div class="form-cols">
                   <GoogleLink linked={!!u()!.google} email={u()!.email} hasPassword={!!u()!.password} available={!!prof.data()?.google} onChange={() => prof.revalidate().then(refreshMe)} />
                   <PasswordForm hasPassword={!!u()!.password} />
@@ -168,18 +169,18 @@ function GoogleLink(p: { linked: boolean; email?: string; hasPassword: boolean; 
       <CardHead title="Conta Google" icon="google" info="Com a conta Google vinculada, você entra no painel com o Google, sem senha. Para desvincular, sua conta precisa ter uma senha." />
       <Switch>
         <Match when={p.linked}>
-          <p style={{ margin: 0 }}>Vinculada{p.email ? <> a <b>{p.email}</b></> : null}.</p>
+          <p>Vinculada{p.email ? <> a <b>{p.email}</b></> : null}.</p>
           <AsyncButton class="danger" disabled={!p.hasPassword} run={async () => {
             if (!confirm('Desvincular a conta Google?')) return
             try { await profileApi.googleUnlink(); notify('Conta Google desvinculada'); p.onChange() } catch (e) { notify((e as Error).message) }
           }}>Desvincular</AsyncButton>
           <Show when={!p.hasPassword}><span class="hint">Defina uma senha ao lado antes de desvincular.</span></Show>
         </Match>
-        <Match when={!p.available}><p class="hint" style={{ margin: 0 }}>O login com Google não está configurado neste projetor.</p></Match>
+        <Match when={!p.available}><p class="hint">O login com Google não está configurado neste projetor.</p></Match>
         <Match when={flow()}>
-          <p style={{ margin: 0 }}>1. Abra <a href={flow()!.url} target="_blank" rel="noreferrer"><b>{flow()!.url.replace('https://', '')}</b></a></p>
-          <p style={{ margin: 0 }}>2. Digite o código: <b class="gcode" data-testid="link-code">{flow()!.code}</b></p>
-          <Show when={flow()!.msg} fallback={<p class="hint" style={{ margin: 0 }}>Aguardando a confirmação no Google…</p>}><p class="error">{flow()!.msg}</p></Show>
+          <p>1. Abra <a href={flow()!.url} target="_blank" rel="noreferrer"><b>{flow()!.url.replace('https://', '')}</b></a></p>
+          <p>2. Digite o código: <b class="gcode" data-testid="link-code">{flow()!.code}</b></p>
+          <Show when={flow()!.msg} fallback={<p class="hint">Aguardando a confirmação no Google…</p>}><p class="error">{flow()!.msg}</p></Show>
           <button onClick={() => { clearTimeout(timer); setFlow(null) }}>Cancelar</button>
         </Match>
         <Match when={true}>
@@ -259,7 +260,7 @@ function MemePicker(p: { value: string; onChange: (v: string) => void }) {
           )}</Paged>
         </div>
       </Show>
-      <p class="hint credit" style={{ margin: 0 }}><a href={MEMEGEN_LICENSE} target="_blank" rel="noreferrer">{MEMEGEN_CREDIT}</a></p>
+      <p class="hint credit"><a href={MEMEGEN_LICENSE} target="_blank" rel="noreferrer">{MEMEGEN_CREDIT}</a></p>
     </>
   )
 }

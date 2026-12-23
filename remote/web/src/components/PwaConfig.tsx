@@ -27,9 +27,9 @@ export function PwaConfig() {
     <section class="card" data-testid="pwa-config">
       <h2>App e notificações</h2>
       <Show when={swReady()} fallback={
-        <p class="hint" style={{ margin: 0 }}>Para instalar como app e receber notificações, abra o painel pelo <b>endereço seguro</b> (configure na aba Rede). Pelo IP, o navegador não permite.</p>
+        <p class="hint">Para instalar como app e receber notificações, abra o painel pelo <b>endereço seguro</b> (configure na aba Rede). Pelo IP, o navegador não permite.</p>
       }>
-        <Show when={installEvt()} fallback={<p class="hint" style={{ margin: 0 }}>No iPhone: Compartilhar → Adicionar à Tela de Início. Se já instalou, está tudo certo.</p>}>
+        <Show when={installEvt()} fallback={<p class="hint">No iPhone: Compartilhar → Adicionar à Tela de Início. Se já instalou, está tudo certo.</p>}>
           <button class="primary" onClick={install}>📲 Instalar o The Exorcist Beam</button>
         </Show>
         <Show when={push() !== 'unsupported'} fallback={<p class="hint">Este navegador não suporta notificações push.</p>}>

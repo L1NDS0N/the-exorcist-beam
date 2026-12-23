@@ -18,7 +18,7 @@ export function ScreenTime(p: { list: Sample[]; range: Range }) {
   return (
     <section class="card" data-testid="screen-time">
       <CardHead title="Tempo de tela" info="Tempo de luz acesa por dia. Uma sessão é um trecho seguido de luz acesa. Toque numa barra para ver o valor." />
-      <p class="hint" style={{ margin: 0 }} role="status">
+      <p class="hint" role="status">
         {at() !== null ? say(at()!) : `Total ${duration(total())} em ${ses().length} ${ses().length === 1 ? 'sessão' : 'sessões'}`}
       </p>
       <svg viewBox={`0 0 ${W} ${H + 14}`} width="100%" role="img" aria-label={`Tempo de tela: total ${duration(total())}`} onPointerLeave={() => setAt(null)}>
@@ -57,7 +57,7 @@ export function BarCard(p: { testid: string; title: string; info: string; empty:
   return (
     <section class="card" data-testid={p.testid}>
       <CardHead title={p.title} info={p.info} />
-      <For each={p.rows} fallback={<p class="muted" style={{ margin: 0 }}>{p.empty}</p>}>
+      <For each={p.rows} fallback={<p class="muted">{p.empty}</p>}>
         {(r) => (
           <div>
             <div class="kv"><span>{r.name}</span><span>{duration(r.sec)}</span></div>

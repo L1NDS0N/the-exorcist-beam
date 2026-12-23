@@ -4,6 +4,7 @@ import { CardHead } from '../components/CardHead'
 import { ChatBubble } from '../components/ChatBubble'
 import { OnlineList } from '../components/Chat'
 import { Icon } from '../components/Icon'
+import { Skeleton } from '../components/Skeleton'
 import { Chunk } from '../components/Lazy'
 import { Tabs } from '../components/Tabs'
 import { me } from '../lib/auth'
@@ -69,12 +70,12 @@ export function Chats() {
                     <b>{label(c.id)}<Show when={c.id && isOnline(c.id)}><span class="dot-on" aria-label="online" /></Show></b>
                     <span class="hint">{c.last ? `${c.last.from === my() ? 'você' : shown(person(c.last.from))}: ${preview(c.last)}` : c.id ? 'Sem mensagens ainda' : 'Todos que estão online'}</span>
                   </span>
-                  <Show when={c.unread}><span class="badge" data-testid={`unread-${c.id || 'global'}`}>{c.unread}</span></Show>
+                  <Show when={c.unread}><span class="count" data-testid={`unread-${c.id || 'global'}`}>{c.unread}</span></Show>
                 </button>
               </li>
             )}</For>
           </ul>
-          <Show when={ppl.data()} fallback={<div class="skeleton"><span class="sk sk-line" /></div>}>
+          <Show when={ppl.data()} fallback={<Skeleton />}>
             <Show when={others().length}>
               <label class="field">
                 Nova conversa privada
@@ -112,9 +113,9 @@ export function Chats() {
         <Show when={picker()}>
           <Chunk fallback={<div class="sheet skeleton" aria-busy="true" />}><ChatReactPicker to={conv() || undefined} onClose={() => setPicker(false)} /></Chunk>
         </Show>
-        <form onSubmit={submit} style={{ display: 'flex', gap: '8px' }}>
-          <input ref={box} placeholder={conv() ? `Mensagem para ${label(conv()!)}` : 'Mensagem para todos'} aria-label="Mensagem" maxlength={500} autocomplete="off" enterkeyhint="send" style={{ flex: 1, 'min-width': 0 }} />
-          <button type="submit" class="primary with-icon" style={{ padding: '0 16px' }}><Icon name="send" /> Enviar</button>
+        <form onSubmit={submit} class="link-row">
+          <input ref={box} placeholder={conv() ? `Mensagem para ${label(conv()!)}` : 'Mensagem para todos'} aria-label="Mensagem" maxlength={500} autocomplete="off" enterkeyhint="send" />
+          <button type="submit" class="primary with-icon"><Icon name="send" /> Enviar</button>
         </form>
       </section>
     </div>

@@ -12,6 +12,7 @@ import { Icon } from '../components/Icon'
 import { PageSkeleton } from '../components/Lazy'
 import { TimeChart } from '../components/TimeChart'
 import { BarCard, ScreenTime, WhoUsed } from '../components/ScreenTime'
+import { Seg } from '../components/Seg'
 
 const POINTS = 120
 const C = { avg: '#338ced', max: '#e76624', ram: '#00a888', swap: '#d28e05', cpu: '#9887ef' }
@@ -88,16 +89,14 @@ export function History() {
         <Show when={cfg() && !cfg()!.telemetry.enabled}>
           <section class="card" data-testid="telemetry-off">
             <h2>A gravação está desligada</h2>
-            <p class="hint" style={{ margin: 0 }}>Ligada, o projetor anota temperatura, memória, luz e apps, e o histórico fica só neste navegador. O intervalo se ajusta em Config, aba Projetor.</p>
+            <p class="hint">Ligada, o projetor anota temperatura, memória, luz e apps, e o histórico fica só neste navegador. O intervalo se ajusta em Config, aba Projetor.</p>
             <AsyncButton class="primary" testid="telemetry-start" run={() => start().catch((e: Error) => notify(e.message))}>Ligar gravação</AsyncButton>
           </section>
         </Show>
-        <Show when={offline()}><p class="hint" role="status" style={{ margin: 0 }}>Sem falar com o projetor. Mostrando o que já está neste aparelho.</p></Show>
-        <Show when={total()! > 0} fallback={<Show when={cfg()?.telemetry.enabled}><section class="card"><p class="muted" style={{ margin: 0 }}>Gravando. Os primeiros dados aparecem aqui em até {cfg()!.telemetry.seconds} s.</p></section></Show>}>
-          <div class="seg tl-period" role="group" aria-label="Período">
-            <For each={presets}>{([id, label]) => <button aria-pressed={String(mode() === id) as 'true' | 'false'} onClick={() => show(presetRange(id, new Date()), id)}>{label}</button>}</For>
-            <button aria-pressed={String(mode() === 'dates') as 'true' | 'false'} onClick={() => setMode('dates')}>Datas</button>
-          </div>
+        <Show when={offline()}><p class="hint" role="status">Sem falar com o projetor. Mostrando o que já está neste aparelho.</p></Show>
+        <Show when={total()! > 0} fallback={<Show when={cfg()?.telemetry.enabled}><section class="card"><p class="muted">Gravando. Os primeiros dados aparecem aqui em até {cfg()!.telemetry.seconds} s.</p></section></Show>}>
+          <Seg label="Período" value={mode()} items={[...presets, ['dates', 'Datas']]}
+            onPick={(id) => (id === 'dates' ? setMode('dates') : show(presetRange(id, new Date()), id))} />
           <Show when={mode() === 'dates'}>
             <div class="g-two">
               <label class="field">De<input ref={from} type="date" onChange={dates} /></label>
@@ -111,7 +110,7 @@ export function History() {
             <button class="icon-btn" data-tip="Afastar" aria-label="Afastar" onClick={() => free(zoom(range(), 2, (range().from + range().to) / 2))}><Icon name="zoomOut" /></button>
             <button class="icon-btn" data-tip="Aproximar" aria-label="Aproximar" onClick={() => free(zoom(range(), 0.5, (range().from + range().to) / 2))}><Icon name="zoomIn" /></button>
           </div>
-          <Show when={!picked().length}><p class="muted" data-testid="empty-range" role="status" style={{ margin: 0 }}>Nada gravado neste período.</p></Show>
+          <Show when={!picked().length}><p class="muted" data-testid="empty-range" role="status">Nada gravado neste período.</p></Show>
           <div class="tl-grid">
             <TimeChart title="Temperatura" unit="°C" testid="chart-temp" range={range()} setRange={free} include={limit() ? [limit()!] : []}
               info="Sensor mais quente do projetor. Arraste o gráfico para mudar o período e use a pinça, ou Ctrl e a roda do mouse, para aproximar."
@@ -157,12 +156,12 @@ function Findings(p: { list: Sample[]; names: Record<string, string> }) {
   return (
     <section class="card" data-testid="findings">
       <CardHead title="O que os dados mostram" info="Médias do período escolhido. Mostram o que acontece junto, não a causa." />
-      <Show when={heat() || drops().length} fallback={<p class="muted" style={{ margin: 0 }}>Ainda não há dados suficientes: precisa de 1 h de vídeo seguida, ou de um app aberto pelo menos 3 vezes.</p>}>
+      <Show when={heat() || drops().length} fallback={<p class="muted">Ainda não há dados suficientes: precisa de 1 h de vídeo seguida, ou de um app aberto pelo menos 3 vezes.</p>}>
         <Show when={heat()}>
-          {(h) => <p style={{ margin: 0 }}>Depois de 1 h de vídeo, a temperatura {h().delta >= 0 ? 'sobe' : 'cai'} <b>{br(h().delta)} °C</b> em média <span class="muted">({h().n} {h().n === 1 ? 'sessão' : 'sessões'})</span></p>}
+          {(h) => <p>Depois de 1 h de vídeo, a temperatura {h().delta >= 0 ? 'sobe' : 'cai'} <b>{br(h().delta)} °C</b> em média <span class="muted">({h().n} {h().n === 1 ? 'sessão' : 'sessões'})</span></p>}
         </Show>
         <For each={drops()}>
-          {(d) => <p style={{ margin: 0 }}>Quando {label(p.names, d.app)} abre, a RAM livre cai <b>{Math.round(d.drop)} MB</b> em média <span class="muted">({d.n} aberturas)</span></p>}
+          {(d) => <p>Quando {label(p.names, d.app)} abre, a RAM livre cai <b>{Math.round(d.drop)} MB</b> em média <span class="muted">({d.n} aberturas)</span></p>}
         </For>
       </Show>
     </section>
@@ -198,7 +197,7 @@ function YourData(p: { total: number; changed: () => Promise<void> }) {
   return (
     <section class="card" data-testid="your-data">
       <CardHead title="Seus dados" info="O histórico fica só neste navegador. Para levar a outro aparelho, exporte em JSON aqui e importe lá. O CSV abre em planilhas." />
-      <p class="hint" style={{ margin: 0 }}>{medidas(p.total)} neste navegador.</p>
+      <p class="hint">{medidas(p.total)} neste navegador.</p>
       <div class="app-btns">
         <AsyncButton disabled={!p.total} run={() => download('csv')}><Icon name="download" /> CSV</AsyncButton>
         <AsyncButton disabled={!p.total} run={() => download('json')}><Icon name="download" /> JSON</AsyncButton>

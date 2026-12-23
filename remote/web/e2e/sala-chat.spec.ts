@@ -32,7 +32,7 @@ test('Sala: chat ao vivo, reações e sons no telão, silenciar e IA (#68)', asy
   await bia.route('https://www.myinstants.com/**', (r) => r.fulfill({ status: 404 }))
   await page.waitForTimeout(3100) // antiflood de reações: uma a cada 3 s
   await bia.getByTestId('react-open').click()
-  await bia.getByRole('button', { name: 'Sons' }).click()
+  await bia.getByRole('button', { name: 'Sons · MyInstants' }).click()
   await expect(bia.getByTestId('sound-list')).toContainText('BRUH')
   await bia.getByRole('button', { name: 'Ouvir a prévia' }).first().click()
   await bia.getByTestId('sound-send').first().click()

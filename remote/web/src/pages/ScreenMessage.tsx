@@ -35,14 +35,14 @@ export function ScreenMessage() {
       <section class="card">
         <CardHead title="Mensagem na tela" icon="chat" info="Aparece como um aviso por cima do que estiver passando no projetor, sem parar o vídeo, com o seu nome. Fecha com OK ou Voltar no controle, sozinha após a duração ou pelo botão Fechar. Uma mensagem nova substitui a anterior. O tipo vale para texto, emoji, meme e som: Janela (modal) é grande no centro; Aviso discreto (toast) aparece pequeno no canto e some sozinho em poucos segundos, sem tirar o controle do app." />
         <textarea rows={3} maxlength={MAX} value={text()} onInput={(e) => setText(e.currentTarget.value)} placeholder="Ex.: O jantar está pronto!" aria-label="Texto da mensagem" data-testid="msg-text" />
-        <p class="hint" style={{ margin: 0, 'text-align': 'right' }}>{text().length}/{MAX}</p>
+        <p class="hint" style={{ 'text-align': 'right' }}>{text().length}/{MAX}</p>
         <div class="form-cols">
-          <label>Duração
+          <label class="field">Duração
             <select value={ttl()} onChange={(e) => setTtl(e.currentTarget.value)}>
               <For each={ttls}>{([v, l]) => <option value={v}>{l}</option>}</For>
             </select>
           </label>
-          <label>Tipo
+          <label class="field">Tipo
             <select value={style()} onChange={(e) => setStyle(e.currentTarget.value as 'modal' | 'toast')} data-testid="msg-style">
               <option value="modal">Janela (modal)</option>
               <option value="toast">Aviso discreto (toast)</option>
@@ -62,7 +62,7 @@ export function ScreenMessage() {
             )}</Show>
           </div>
         </Show>
-        <div class="msg-row">
+        <div class="row">
           <AsyncButton class="primary" run={send} disabled={empty()} testid="msg-send"><Icon name="send" /> Mostrar no projetor</AsyncButton>
           <AsyncButton run={close} testid="msg-close">Fechar</AsyncButton>
         </div>

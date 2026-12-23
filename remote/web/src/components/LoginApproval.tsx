@@ -35,7 +35,7 @@ export function LoginApproval(p: { id: string; onEnd: (message?: string) => void
       <p class="muted" style={{ 'font-size': '13px' }}>
         {slow() ? 'Ninguém respondeu ainda. O pedido continua valendo: no projetor, abra o The Exorcist Beam, aba Usuários.' : 'Aguardando a resposta…'}
       </p>
-      <button onClick={() => end()} style={{ padding: '10px' }}>Cancelar</button>
+      <button onClick={() => end()}>Cancelar</button>
     </div>
   )
 }

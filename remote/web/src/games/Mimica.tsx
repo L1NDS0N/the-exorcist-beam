@@ -90,7 +90,7 @@ function Phone(p: P) {
             <button class="g-skip" disabled={!v().skips} onClick={() => p.link.act('skip')}>Pular ({v().skips})</button>
           </div>
         }>
-          <p class="muted" style={{ margin: 0 }}>Quem acertou?</p>
+          <p class="muted">Quem acertou?</p>
           <div class="mm-who">
             <For each={others()}>{(x) => <button onClick={() => hit(x.id)}>{x.name}</button>}</For>
             <button class="g-skip" onClick={() => setWho(false)}>Voltar</button>

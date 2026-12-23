@@ -6,6 +6,7 @@ import { Signup } from '../components/Signup'
 import { PresenceStep } from '../components/PresenceStep'
 import { Icon } from '../components/Icon'
 import { Logo } from '../components/Logo'
+import { Spinner } from '../components/AsyncButton'
 
 type Step = 'start' | 'pair' | 'setup' | 'google' | 'approval' | 'signup'
 
@@ -87,36 +88,36 @@ export function Login() {
           <Match when={step() === 'start'}>
             <Show when={ref().secret}><p class="muted">QR do projetor lido. Agora entre com a sua conta.</p></Show>
             <Show when={accounts().length > 0}>
-              <p class="muted" style={{ margin: 0 }}>Contas deste aparelho</p>
+              <p class="muted">Contas deste aparelho</p>
               <For each={entryOptions(accounts())}>
                 {(o) => o.kind === 'account'
                   ? <div style={{ display: 'flex', gap: '6px' }}>
                       <button class={picked()?.name === o.account.name ? 'opt primary' : 'opt'} style={{ flex: 1 }} disabled={busy()} onClick={() => setPicked(o.account)}>
                         {o.account.display || o.account.name}
                       </button>
-                      <button class="icon" data-tip="Esquecer neste aparelho" aria-label={`Esquecer ${o.account.name} neste aparelho`} disabled={busy()} onClick={() => forget(o.account)}><Icon name="close" /></button>
+                      <button class="icon-btn" data-tip="Esquecer neste aparelho" aria-label={`Esquecer ${o.account.name} neste aparelho`} disabled={busy()} onClick={() => forget(o.account)}><Icon name="close" /></button>
                     </div>
                   : <button class={picked() ? 'opt' : 'opt primary'} disabled={busy()} onClick={() => setPicked(null)}>Outra conta</button>}
               </For>
             </Show>
             <form class="opts" onSubmit={login}>
-              <Show when={!picked()} fallback={<p style={{ margin: 0 }}>Senha de <b>{picked()!.display || picked()!.name}</b></p>}>
+              <Show when={!picked()} fallback={<p>Senha de <b>{picked()!.display || picked()!.name}</b></p>}>
                 <input ref={lName} placeholder="Nome da conta" aria-label="Nome da conta" autocomplete="username" required />
               </Show>
               <input ref={lPass} type="password" placeholder="Senha" aria-label="Senha" autocomplete="current-password" required />
-              <button class="primary" type="submit" disabled={busy()}><Show when={busy()}><span class="spinner" aria-hidden="true" /></Show> Entrar</button>
+              <button class="primary" type="submit" disabled={busy()}><Show when={busy()}><Spinner /></Show> Entrar</button>
             </form>
             <Show when={googleOn()}>
               <button class="google-btn" onClick={() => setStep('google')}><Icon name="google" /> Entrar com Google</button>
             </Show>
             <Show when={signupOn()}>
-              <button onClick={() => setStep('signup')} style={{ padding: '10px' }} data-testid="signup-open">Criar minha conta</button>
+              <button onClick={() => setStep('signup')} data-testid="signup-open">Criar minha conta</button>
             </Show>
             <p class="muted" style={{ 'font-size': '12px' }}>Num aparelho novo, depois da senha o projetor mostra um código para confirmar que você está na sala.</p>
           </Match>
           <Match when={step() === 'pair'}>
             <PresenceStep busy={busy()} onError={setErr} onRef={presence} />
-            <button onClick={() => { setStep('start'); setErr('') }} style={{ padding: '10px' }}>Voltar</button>
+            <button onClick={() => { setStep('start'); setErr('') }}>Voltar</button>
           </Match>
           <Match when={step() === 'signup'}>
             <Signup onBack={() => setStep('start')} />
@@ -128,7 +129,7 @@ export function Login() {
             <LoginApproval id={asked()!} onEnd={(m) => { setErr(m ?? ''); setStep('start') }} />
           </Match>
         </Switch>
-        <Show when={err() && step() !== 'signup'}><p class="danger" role="alert" style={{ margin: 0 }}>{err()}</p></Show>
+        <Show when={err() && step() !== 'signup'}><p class="danger" role="alert">{err()}</p></Show>
       </div>
     </div>
   )

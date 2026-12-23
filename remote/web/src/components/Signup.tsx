@@ -91,8 +91,8 @@ export function Signup(p: { device?: boolean; onBack: () => void }) {
           <QrScanButton disabled={busy()} onText={onQr} onError={setErr} />
         </Match>
       </Switch>
-      <Show when={err()}><p class="danger" role="alert" style={{ margin: 0 }}>{err()}</p></Show>
-      <button onClick={back} style={{ padding: '10px' }}>Voltar</button>
+      <Show when={err()}><p class="danger" role="alert">{err()}</p></Show>
+      <button onClick={back}>Voltar</button>
     </>
   )
 }

@@ -3,6 +3,7 @@ import { gestureFor } from '../lib/keymap'
 import { accel, createMouseSender, wheelSteps } from '../lib/mouse'
 import { press } from '../lib/store'
 import { Icon } from './Icon'
+import { Seg } from './Seg'
 
 type Mode = 'arrows' | 'mouse'
 
@@ -12,10 +13,7 @@ export function Touchpad() {
   const setMode = (m: Mode) => { localStorage.setItem('hy300.padMode', m); setModeRaw(m) }
   return (
     <>
-      <div class="seg" role="group" aria-label="Modo do touchpad">
-        <button aria-pressed={String(mode() === 'arrows') as 'true' | 'false'} onClick={() => setMode('arrows')}>Setas</button>
-        <button aria-pressed={String(mode() === 'mouse') as 'true' | 'false'} onClick={() => setMode('mouse')}>Mouse</button>
-      </div>
+      <Seg label="Modo do touchpad" value={mode()} onPick={setMode} items={[['arrows', 'Setas'], ['mouse', 'Mouse']]} />
       <Show when={mode() === 'mouse'} fallback={<ArrowPad />}><MousePad /></Show>
     </>
   )

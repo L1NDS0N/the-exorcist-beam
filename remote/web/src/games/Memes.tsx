@@ -95,7 +95,7 @@ function Tv(p: P) {
               <li class={v().phase === 'reveal' && v().winners?.includes(c.author ?? '') ? 'win' : ''}>
                 <b class="mm-n">{i() + 1}</b>
                 <Meme template={v().template} c={c} width={360} />
-                <Show when={v().phase === 'reveal'}><span class="mm-who">{nameOf(p, c.author)} · {c.votes ?? 0} {c.votes === 1 ? 'voto' : 'votos'}</span></Show>
+                <Show when={v().phase === 'reveal'}><span class="mm-by">{nameOf(p, c.author)} · {c.votes ?? 0} {c.votes === 1 ? 'voto' : 'votos'}</span></Show>
               </li>
             )}</For>
           </ul>

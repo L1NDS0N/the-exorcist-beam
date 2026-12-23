@@ -1,9 +1,9 @@
 import { For, Show, createSignal, lazy, onCleanup, onSettled } from 'solid-js'
 import type { JSX } from '@solidjs/web'
-import { isTypingTarget, shortcutFor } from './lib/keymap'
+import { isKeyboardFocus, isTypingTarget, shortcutFor } from './lib/keymap'
 import { countdown } from './lib/format'
 import { api } from './lib/api'
-import { guest, me, refreshMe } from './lib/auth'
+import { guest, mayTalk, me, refreshMe } from './lib/auth'
 import { notify, online, press, scheduleRemaining, setState, startPolling, toast } from './lib/store'
 import { Ambient } from './components/Ambient'
 import { Icon } from './components/Icon'
@@ -77,14 +77,15 @@ export default function App(p: { room?: string } = {}) {
       if (e.key === 'Escape') setSheet(null)
       return
     }
-    if (isTypingTarget(document.activeElement)) return
+    const el = document.activeElement
+    if (isTypingTarget(el) || ((e.key === 'Enter' || e.key === ' ') && isKeyboardFocus(el))) return
     const s = shortcutFor(e)
     if (!s) return
     e.preventDefault()
     if (s.kind === 'key') press(s.key)
     else if (s.action === 'type') setSheet('text')
     else if (s.action === 'help') setSheet('help')
-    else if (s.action === 'talk') { if (!e.repeat && canTalk && !guest()) talkDown() }
+    else if (s.action === 'talk') { if (!e.repeat && canTalk && mayTalk() && !guest()) talkDown() }
     else listen()
   }
   const onKeyUp = (e: KeyboardEvent) => { if (e.key === 'f' || e.key === 'F') talkUp() }

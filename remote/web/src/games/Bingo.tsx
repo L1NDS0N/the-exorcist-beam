@@ -54,7 +54,7 @@ function Phone(p: P) {
     }>
       <div class="bg">
         <p class="bg-last" data-testid="bg-last">{v().last ? <>Saiu <b>{v().last}</b></> : 'Esperando a primeira bola…'} <small class="muted">({v().count}/{v().total})</small></p>
-        <Show when={v().event}><p class="hint" style={{ margin: 0 }}>{v().event}</p></Show>
+        <Show when={v().event}><p class="hint">{v().event}</p></Show>
         <Card cells={v().card ?? []} themed={v().themed} tap={v().mark === 'manual' ? (i) => p.link.act('mark', i) : undefined} />
         <button class="primary bg-shout" disabled={!!v().block} data-testid="bg-shout" onClick={() => p.link.act('bingo')}>
           {v().block ? `Castigo: ${v().block} bolas` : 'BINGO!'}

@@ -167,7 +167,7 @@ function Phone(p: P) {
         </Show>
       </Show>
       <Show when={v().phase === 'guess'}>
-        <p class="muted" style={{ margin: 0 }}>Rodada {v().round} de {v().rounds}{v().cat ? ` · ${v().cat}` : ''} · vez do <b>{teamNames[v().turn]}</b> ({nameOf(p, v().reps[v().turn])})</p>
+        <p class="muted">Rodada {v().round} de {v().rounds}{v().cat ? ` · ${v().cat}` : ''} · vez do <b>{teamNames[v().turn]}</b> ({nameOf(p, v().reps[v().turn])})</p>
         <Clues {...p} />
         <Show when={v().peek}><p class="card">🔎 Pista extra do seu time: <b>{v().peek}</b></p></Show>
         <Show when={rep()} fallback={<p class="hint">Nesta rodada quem chuta pelo seu time é {nameOf(p, v().reps[myTeam()])}. Ajude falando baixinho!</p>}>

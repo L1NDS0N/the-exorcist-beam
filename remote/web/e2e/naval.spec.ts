@@ -6,7 +6,7 @@ test('Batalha naval: duelo rápido, frota escondida, tiros alternados até afund
   test.setTimeout(120_000)
   await ensureLogin(page)
   const { tv, guests: [bia], end } = await openTable(page, browser, contextOptions, ['Bia'])
-  await page.getByTestId('game-item').filter({ hasText: 'Batalha naval' }).click()
+  await page.getByTestId('game-item').filter({ has: page.getByText('Batalha naval', { exact: true }) }).click()
   await page.getByLabel('Tamanho').selectOption('rapido')
   await page.getByRole('button', { name: 'Começar' }).click()
 
