@@ -48,6 +48,7 @@ func SimFake() *Fake {
 	return &Fake{Outputs: map[string][]byte{
 		"dumpsys window": []byte("  mCurrentFocus=Window{13d203f u0 io.github.aedev.flow/io.github.aedev.flow.MainActivity}\n"),
 		"dumpsys media_session": []byte("    package=io.github.aedev.flow\n      state=PlaybackState {state=3, position=1}\n      metadata: size=3, description=Pôr do sol na praia, Canal, null\n"),
+		"cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER io.github.aedev.flow": []byte("priority=0\nio.github.aedev.flow/.MainActivity\n"),
 		"dumpsys power": []byte("  mWakefulness=Awake\n"),
 		"pm list packages -3": []byte("package:org.fdroid.fdroid\npackage:io.github.aedev.flow\npackage:com.amazon.amazonvideo.livingroom\npackage:io.hy300.painel\n"),
 		"pm install":          []byte("Success\n"),
