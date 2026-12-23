@@ -73,7 +73,7 @@ export function MoreKeys(p: { on: Handlers }) {
       }
       case 'mic': return listen()
       default:
-        try { await api.action(id) } catch { notify('Não deu para abrir no projetor') }
+        try { await api.action(id) } catch (e) { notify(`Não deu para abrir no projetor: ${e instanceof Error ? e.message.trim() : e}`) }
     }
   }
   const list = () => allowed(shortcuts(), guest())
@@ -95,7 +95,7 @@ export function AppsRow(p: { max?: number; grid?: boolean }) {
   const max = () => p.max ?? 8
   const apps = useSWR('apps', api.apps, { persist: true })
   const open = async (a: AppInfo) => {
-    try { await api.openApp(a.package); notify(`Abrindo ${a.label}`) } catch { notify(`Não deu para abrir ${a.label}`) }
+    try { await api.openApp(a.package); notify(`Abrindo ${a.label}`) } catch (e) { notify(`Não deu para abrir ${a.label}: ${e instanceof Error ? e.message.trim() : e}`) }
   }
   return (
     <Show when={(apps.data() ?? []).length > 0} fallback={
