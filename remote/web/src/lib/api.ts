@@ -6,7 +6,7 @@ import type { Sample } from './telemetry'
 export type Zone = { name: string; celsius: number }
 export type Job = { at: string; actions: Action[] }
 export type Action = 'pause' | 'sleep' | 'poweroff'
-export type NowPlaying = { package: string; app: string; title: string; playing: boolean }
+export type NowPlaying = { package: string; app: string; title: string; playing: boolean; session?: boolean; paused?: boolean; artist?: string }
 export type State = {
   thermal: Zone[]
   mem: { totalMB: number; availableMB: number; swapTotalMB: number; swapUsedMB: number }

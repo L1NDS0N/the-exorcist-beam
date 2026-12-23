@@ -5,6 +5,7 @@ import { hasIr, nativeBridge } from '../lib/share'
 import { useSWR } from '../lib/swr'
 import { allowed, catalog, type ShortcutId } from '../lib/shortcuts'
 import { guest } from '../lib/auth'
+import { MediaCard } from './MediaCard'
 import { Icon } from './Icon'
 import { AsyncButton } from './AsyncButton'
 import { listen, listening } from '../lib/voice'
@@ -35,16 +36,18 @@ export function IrPowerButton() {
   )
 }
 
-/** Fluxo principal do controle, em destaque: voltar, home, play/pausa e volume. */
+/** Fluxo principal do controle, em destaque: voltar, home e volume. Midia so no card "Tocando agora". */
 export function MainKeys() {
   return (
-    <div class="keys main-keys">
+    <>
+    <div class="keys main-keys" style={{ 'grid-template-columns': 'repeat(4, minmax(0, 1fr))' }}>
       <button data-tip="Voltar" aria-label="Voltar" onClick={() => press('back')}><Icon name="back" /></button>
       <button data-tip="Home" aria-label="Home" onClick={() => press('home')}><Icon name="home" /></button>
-      <button data-tip="Pausar" class="lilac" aria-label="Pausar" onClick={() => press('playpause')}><Icon name="pause" /></button>
       <button data-tip="Diminuir volume" aria-label="Diminuir volume" onClick={() => press('voldown')}><Icon name="volDown" /></button>
       <button data-tip="Aumentar volume" aria-label="Aumentar volume" onClick={() => press('volup')}><Icon name="volUp" /></button>
     </div>
+    <MediaCard />
+    </>
   )
 }
 

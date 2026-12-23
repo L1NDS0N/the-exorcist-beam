@@ -1303,3 +1303,15 @@ button.oc-card:disabled { opacity: .45; }
 .qf-tally li small { grid-column: 2 / 5; }
 .qf-tally .tv-face { width: 40px; height: 40px; grid-row: span 2; }
 .qf-bar { height: 14px; border-radius: 7px; background: #ffd98a; min-width: 4px; }
+
+/* Card "Tocando agora" compacto (estilo do card de midia do Android) */
+.media-card { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 14px; }
+.media-card .mc-art { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; background: var(--surface-2); flex: none; }
+.media-card .mc-text { flex: 1; min-width: 0; }
+.media-card .mc-title { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.media-card .mc-sub { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.media-card .mc-btns { display: flex; gap: 4px; flex: none; }
+.media-card .mc-btns button { width: 36px; height: 36px; min-height: 0; padding: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: none; border: 0; }
+.media-card .mc-btns .mc-main { background: var(--lilac-bg); color: var(--lilac-fg); }
+.media-card.compact { padding: 6px; background: rgba(255, 255, 255, .06); }
+.media-card.compact .mc-art { width: 36px; height: 36px; }

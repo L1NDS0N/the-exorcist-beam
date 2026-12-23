@@ -1,3 +1,6 @@
+import maximize from '@tabler/icons/outline/maximize.svg?raw'
+import minimize from '@tabler/icons/outline/minimize.svg?raw'
+import dots from '@tabler/icons/outline/dots.svg?raw'
 import usersIc from '@tabler/icons/outline/users.svg?raw'
 import home from '@tabler/icons/outline/home.svg?raw'
 import cast from '@tabler/icons/outline/cast.svg?raw'
@@ -79,6 +82,6 @@ export const icons = {
   play, prev, next, back10, fwd10, screenShare, upload, link, copy: copyIc, share: shareIc, stop, ship, shuffle, target, loader, users: usersIc, cameraRotate, bulb,
   zoomIn, zoomOut, download, trash,
   user, logout, send, refresh, google, arrowLeft, plus, photo, lock,
-  qrcode, pencil, mood, robot,
+  qrcode, pencil, mood, robot, maximize, minimize, dots,
 }
 export type IconName = keyof typeof icons

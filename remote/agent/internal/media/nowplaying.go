@@ -12,6 +12,10 @@ type NowPlaying struct {
 	App     string `json:"app"`
 	Title   string `json:"title"`
 	Playing bool   `json:"playing"`
+	// Session: ha sessao de midia tocando ou pausada (o painel so mostra os controles de midia entao)
+	Session bool   `json:"session"`
+	Paused  bool   `json:"paused"`
+	Artist  string `json:"artist,omitempty"`
 }
 
 // Nomes amigaveis dos apps conhecidos do HY300.
@@ -35,8 +39,16 @@ var (
 	reFocus   = regexp.MustCompile(`mCurrentFocus=Window\{\S+ \S+ ([\w.]+)/`)
 	reSession = regexp.MustCompile(`package=([\w.]+)`)
 	reState   = regexp.MustCompile(`state=PlaybackState \{state=(\d+)`)
-	reDesc    = regexp.MustCompile(`description=([^,\n]*)`)
+	reDescFull = regexp.MustCompile(`description=([^,\n]*)(?:,([^,\n]*))?`)
 )
+
+func clean(s string) string {
+	s = strings.TrimSpace(s)
+	if s == "null" {
+		return ""
+	}
+	return s
+}
 
 // Parse combina `dumpsys window` (foco) e `dumpsys media_session`.
 // Prefere a sessao que esta tocando (state=3); se nenhuma, usa o app em foco.
@@ -45,27 +57,35 @@ func Parse(window, sessions string) NowPlaying {
 	if m := reFocus.FindStringSubmatch(window); m != nil {
 		np.Package = m[1]
 	}
-	// Cada sessao comeca numa linha com "package=".
+	// Cada sessao comeca numa linha com "package=". Primeiro procura uma tocando (3); se nao
+	// houver, uma pausada (2).
 	blocks := reSession.FindAllStringSubmatchIndex(sessions, -1)
-	for i, b := range blocks {
-		end := len(sessions)
-		if i+1 < len(blocks) {
-			end = blocks[i+1][0]
-		}
-		block := sessions[b[0]:end]
-		st := reState.FindStringSubmatch(block)
-		if st == nil || st[1] != "3" {
-			continue
-		}
-		np.Package = sessions[b[2]:b[3]]
-		np.Playing = true
-		if d := reDesc.FindStringSubmatch(block); d != nil {
-			t := strings.TrimSpace(d[1])
-			if t != "null" {
-				np.Title = t
+	for _, want := range []string{"3", "2"} {
+		for i, b := range blocks {
+			end := len(sessions)
+			if i+1 < len(blocks) {
+				end = blocks[i+1][0]
 			}
+			block := sessions[b[0]:end]
+			st := reState.FindStringSubmatch(block)
+			if st == nil || st[1] != want {
+				continue
+			}
+			np.Package = sessions[b[2]:b[3]]
+			np.Session = true
+			np.Playing = want == "3"
+			np.Paused = want == "2"
+			if d := reDescFull.FindStringSubmatch(block); d != nil {
+				if t := clean(d[1]); t != "" {
+					np.Title = t
+				}
+				np.Artist = clean(d[2])
+			}
+			break
 		}
-		break
+		if np.Session {
+			break
+		}
 	}
 	np.App = AppName(np.Package)
 	return np
