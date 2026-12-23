@@ -1,7 +1,8 @@
 import { For, Show, createEffect, createSignal, lazy, onCleanup } from 'solid-js'
 import { aiKey, aiStep, moods } from '../../lib/aiplayer'
 import { loadConfig } from '../../lib/assistant'
-import { describe } from '../../lib/aikeys'
+import { AIHttpError, describe } from '../../lib/aikeys'
+import { Breaker, LineMemory, TalkGate, fallbackMove, isQuota, loadTalk, retryAfterMs, saveTalk, talkLevels, type Talk } from '../../lib/aibudget'
 import { AIPicker } from '../AssistantSettings'
 import type { AIMood, RoomState } from '../../lib/games'
 import type { RoomLink } from '../../lib/room'
@@ -78,6 +79,12 @@ export function AIPanel(p: { link: RoomLink }) {
         <label class="g-ai-toggle"><input type="checkbox" checked={on()} data-testid="ai-toggle" onChange={(e) => set(e.currentTarget.checked)} /> IA na sala ({describe(cfg!)})</label>
         <AIPicker />
         <Show when={on()}>
+          <label class="g-ai-talk">Falação da IA{' '}
+            <select data-testid="ai-talk" value={talk()} onChange={(e) => { const t = e.currentTarget.value as Talk; saveTalk(t); setTalkSig(t) }}>
+              <For each={talkLevels}>{(t) => <option value={t.id}>{t.label}</option>}</For>
+            </select>
+          </label>
+          <p class="hint" style={{ margin: 0 }} data-testid="ai-calls">Chamadas à IA nesta sala: {aiCalls()}{simple() ? ' · modo simples (sem cota)' : ''}</p>
           <div class="g-ai-moods" role="group" aria-label="Personalidade da IA">
             <For each={moods}>{(m) => (
               <button class="opt" aria-pressed={String(s().aiMood === m.id) as 'true' | 'false'} onClick={() => set(true, m.id)}><b>{m.label}</b> <span class="hint">{m.about}</span></button>
@@ -89,12 +96,21 @@ export function AIPanel(p: { link: RoomLink }) {
   )
 }
 
+// chamadas à IA nesta sala (só o anfitrião vê) e falação escolhida neste navegador
+const [aiCalls, setAiCalls] = createSignal(0)
+const [simple, setSimple] = createSignal(false)
+const [talk, setTalkSig] = createSignal<Talk>(loadTalk())
+
 /**
  * Roda a IA no navegador do anfitrião: pensa quando o que ela vê muda, uma chamada por
- * vez e no máximo a cada 6 s (sem gastar a cota nem travar o celular).
+ * vez e no máximo a cada 6 s. A jogada e a fala vão numa única chamada; a fala respeita a
+ * "Falação da IA" e não se repete. Sem cota (429) ou com falhas seguidas, para de chamar
+ * (backoff, Retry-After e disjuntor por partida) e joga no modo simples, sem chat.
  */
 export function useAIPlayer(link: RoomLink) {
-  let busy = false, lastAt = 0, timer: ReturnType<typeof setTimeout> | undefined, done = ''
+  let busy = false, lastAt = 0, timer: ReturnType<typeof setTimeout> | undefined, done = '', seenView = '', match = ''
+  const gate = new TalkGate(), memory = new LineMemory(15), breaker = new Breaker(4)
+  let warned = false
   const off = link.onAIError(() => { /* jogada recusada: a IA tenta de novo na próxima mudança */ })
   const send = (inner: object) => link.send({ type: 'as_ai', data: inner })
   const key = () => {
@@ -104,6 +120,10 @@ export function useAIPlayer(link: RoomLink) {
     const lastFrom = st.chat?.at(-1)?.from
     return lastFrom === st.aiId ? aiKey({ ...st, chat: st.chat?.slice(0, -1) }) : aiKey(st)
   }
+  const goSimple = (st: RoomState, moved: boolean, warn = true) => {
+    if (warn && !warned) { warned = true; setSimple(true); notify('A IA ficou sem cota no provedor; ela vai jogar no modo simples') }
+    if (moved) { const m = fallbackMove(st.game?.id, st.aiView as Record<string, unknown>); if (m) send({ type: 'act', ...m }) }
+  }
   const run = async () => {
     timer = undefined
     const st = link.state() as RoomState | null
@@ -112,7 +132,34 @@ export function useAIPlayer(link: RoomLink) {
     const wait = lastAt + 6000 - Date.now()
     if (wait > 0) { timer = setTimeout(run, wait); return }
     busy = true; lastAt = Date.now(); done = k
-    try { await aiStep(st, send) } catch (e) { notify(`IA: ${(e as Error).message.slice(0, 120)}`) }
+    const view = JSON.stringify([st.phase, st.game?.id, st.aiView])
+    const changed = view !== seenView
+    seenView = view
+    // partida nova: zera o disjuntor
+    const m = st.phase === 'playing' ? `${st.game?.id}` : ''
+    if (m && m !== match) { breaker.reset(); warned = false; setSimple(false) }
+    if (m) match = m
+    if (changed) gate.progressed()
+    const now = Date.now(), over = st.phase === 'over'
+    const v = st.aiView as Record<string, unknown> | undefined
+    const ctx = { now, phase: JSON.stringify([st.phase, st.game?.id, v?.phase, v?.round]), idle: !changed, over }
+    const moved = changed && st.phase === 'playing'
+    if (!breaker.canCall(now)) goSimple(st, moved, breaker.open)
+    else {
+      let spoke = false
+      const canTalk = gate.allow({ ...ctx, talk: talk() })
+      try {
+        const called = await aiStep(st, (x) => { if (x.type === 'chat') spoke = true; send(x) }, undefined, undefined, { talk: canTalk, move: moved, memory })
+        if (called) { setAiCalls((n) => n + 1); breaker.ok() }
+        if (spoke) gate.spoke(ctx)
+      } catch (e) {
+        if (moved || canTalk) setAiCalls((n) => n + 1)
+        const status = e instanceof AIHttpError ? e.status : 0
+        breaker.fail(Date.now(), retryAfterMs(e instanceof AIHttpError ? e.retryAfter : undefined))
+        if (isQuota(status) || breaker.open) goSimple(st, moved)
+        else if (breaker.fails === 1) notify(`IA: ${(e as Error).message.slice(0, 120)}`)
+      }
+    }
     busy = false
     if (key() !== done && !timer) timer = setTimeout(run, 1000)
   }

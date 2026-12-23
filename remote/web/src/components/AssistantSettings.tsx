@@ -2,7 +2,7 @@ import { For, Show, createSignal } from 'solid-js'
 import { CardHead } from './CardHead'
 import { AsyncButton } from './AsyncButton'
 import { IconBtn } from './IconBtn'
-import { describe, listModels, loadStore, newId, pingModel, providers, saveStore, usable, type AIKey, type AIStore, type Provider, type Strategy } from '../lib/aikeys'
+import { describe, freeOn, isFree, listModels, modelsFor, loadStore, newId, pingModel, providers, saveStore, usable, type AIKey, type AIStore, type Provider, type Strategy } from '../lib/aikeys'
 import { notify } from '../lib/store'
 
 const strategies: { id: Strategy; label: string }[] = [
@@ -53,8 +53,9 @@ export function AssistantSettings() {
     const k = s().keys.find((x) => x.id === id)
     if (!k) return false
     try {
-      const models = await listModels(k, fetch, (via) => { if (via && !k.viaRelay) patch(id, (y) => { y.viaRelay = true }) })
-      patch(id, (y) => { y.models = models })
+      let free: string[] = []
+      const models = await listModels(k, fetch, (via) => { if (via && !k.viaRelay) patch(id, (y) => { y.viaRelay = true }) }, (f) => { free = f })
+      patch(id, (y) => { y.models = models; y.freeModels = free.length ? free : undefined })
       const picked = !!s().keys.find((x) => x.id === id)?.model
       setStatus((m) => ({ ...m, [id]: { ok: true, text: models.length ? `Chave funcionando: ${models.length} modelos disponíveis.${picked ? '' : ' Escolha o modelo abaixo.'}` : 'Chave aceita, mas o provedor não lista modelos: digite o modelo em Modelo personalizado e teste.' } }))
       return true
@@ -63,6 +64,12 @@ export function AssistantSettings() {
       setStatus((m) => ({ ...m, [id]: { ok: false, text: `Lista de modelos falhou: ${(e as Error).message}${picked ? '' : ' Se o provedor indicou um modelo, digite em Modelo personalizado e use Testar modelo.'}` } }))
       return false
     }
+  }
+
+  /** Troca o modelo; com "Só modelos gratuitos" ligado, recusa modelo pago. */
+  const pick = (k: AIKey, v: string) => {
+    if (v && freeOn(k) && !isFree(k, v)) { setStatus((m) => ({ ...m, [k.id]: { ok: false, text: `${v} não é gratuito: desligue "Só modelos gratuitos" para usar modelos pagos.` } })); return }
+    patch(k.id, (y) => { y.model = v })
   }
 
   /** Ping-pong com o modelo escolhido. */
@@ -149,17 +156,22 @@ export function AssistantSettings() {
               <Show when={status()[k.id]}>{(st) => <p class={st().ok ? 'ai-ok' : 'ai-err'} role="status" data-testid="ai-key-status">Chave: {st().text}</p>}</Show>
               <Show when={ping()[k.id]}>{(st) => <p class={st().ok ? 'ai-ok' : 'ai-err'} role="status" data-testid="ai-ping-status">{st().text}</p>}</Show>
               <label>Modelo
-                <select value={k.model} onChange={(e) => { const v = e.currentTarget.value; patch(k.id, (y) => { y.model = v }) }} aria-label="Modelo" data-testid="ai-model">
+                <select value={k.model} onChange={(e) => pick(k, e.currentTarget.value)} aria-label="Modelo" data-testid="ai-model">
                   <option value="" disabled>{k.models?.length ? 'Escolha um modelo' : 'Sincronize para ver os modelos'}</option>
-                  <Show when={k.model && !k.models?.includes(k.model)}><option value={k.model}>{k.model}</option></Show>
-                  <For each={k.models ?? []}>{(m) => <option value={m}>{m}</option>}</For>
+                  <Show when={k.model && !modelsFor(k).includes(k.model)}><option value={k.model}>{k.model}</option></Show>
+                  <For each={modelsFor(k)}>{(m) => <option value={m}>{m}{isFree(k, m) ? ' (grátis)' : ''}</option>}</For>
                 </select>
               </label>
+              <Show when={k.model && isFree(k, k.model)}><span class="badge" data-testid="ai-free-badge">grátis</span></Show>
+              <Show when={k.provider === 'openrouter'}>
+                <label class="ai-on"><input type="checkbox" checked={freeOn(k)} onChange={(e) => { const v = e.currentTarget.checked; patch(k.id, (y) => { y.freeOnly = v }) }} aria-label="Só modelos gratuitos" data-testid="ai-free-only" /> Só modelos gratuitos</label>
+                <Show when={freeOn(k) && k.model && !isFree(k, k.model)}><p class="ai-err">O modelo {k.model} é pago e não será usado enquanto "Só modelos gratuitos" estiver ligado.</p></Show>
+              </Show>
               <details class="ai-adv">
                 <summary>Opções avançadas</summary>
                 <div class="ai-form">
                   <label>URL base <input value={k.baseUrl ?? ''} placeholder={providers[k.provider]?.baseUrl} onChange={(e) => { const v = e.currentTarget.value.trim(); patch(k.id, (y) => { y.baseUrl = v || undefined }) }} aria-label="URL base" /></label>
-                  <label>Modelo personalizado <input value={k.model} onChange={(e) => { const v = e.currentTarget.value.trim(); patch(k.id, (y) => { y.model = v }) }} aria-label="Modelo personalizado" /></label>
+                  <label>Modelo personalizado <input value={k.model} onChange={(e) => pick(k, e.currentTarget.value.trim())} aria-label="Modelo personalizado" /></label>
                   <label class="ai-on"><input type="checkbox" checked={!k.noRelay} onChange={(e) => { const v = e.currentTarget.checked; patch(k.id, (y) => { y.noRelay = !v || undefined; if (!v) y.viaRelay = undefined }) }} aria-label="Usar o projetor como repasse" data-testid="ai-relay-toggle" /> Usar o projetor como repasse (só se o provedor bloquear o navegador; a chave não fica no projetor)</label>
                 </div>
               </details>
