@@ -44,15 +44,24 @@ export function ScreenTime(p: { list: Sample[]; range: Range }) {
 /** Quem estava mexendo no painel enquanto a luz estava acesa. */
 export function WhoUsed(p: { list: Sample[] }) {
   const rows = createMemo(() => whoUsed(p.list))
-  const top = () => Math.max(1, ...rows().map((r) => r.sec))
   return (
-    <section class="card" data-testid="who-used">
-      <CardHead title="Quem usou" info="Tempo de luz acesa com alguém mexendo no painel nos 10 minutos anteriores. Sem login recente é o uso só pelo controle remoto." />
-      <For each={rows()} fallback={<p class="muted" style={{ margin: 0 }}>Nenhum uso com a luz acesa neste período.</p>}>
+    <BarCard testid="who-used" title="Quem usou" info="Tempo de luz acesa com alguém mexendo no painel nos 10 minutos anteriores. Sem login recente é o uso só pelo controle remoto."
+      empty="Nenhum uso com a luz acesa neste período."
+      rows={rows().map((r) => ({ name: r.user || 'Sem login recente', sec: r.sec, color: r.user ? '#9887ef' : 'var(--surface-3)' }))} />
+  )
+}
+
+/** Card de barras horizontais por tempo (quem usou, uso por app…). */
+export function BarCard(p: { testid: string; title: string; info: string; empty: string; rows: { name: string; sec: number; color: string }[] }) {
+  const top = () => Math.max(1, ...p.rows.map((r) => r.sec))
+  return (
+    <section class="card" data-testid={p.testid}>
+      <CardHead title={p.title} info={p.info} />
+      <For each={p.rows} fallback={<p class="muted" style={{ margin: 0 }}>{p.empty}</p>}>
         {(r) => (
           <div>
-            <div class="kv"><span>{r.user || 'Sem login recente'}</span><span>{duration(r.sec)}</span></div>
-            <div class="bar"><i style={{ width: `${(100 * r.sec) / top()}%`, background: r.user ? '#9887ef' : 'var(--surface-3)' }} /></div>
+            <div class="kv"><span>{r.name}</span><span>{duration(r.sec)}</span></div>
+            <div class="bar"><i style={{ width: `${(100 * r.sec) / top()}%`, background: r.color }} /></div>
           </div>
         )}
       </For>
