@@ -351,7 +351,8 @@ func (c *Catalog) All(ctx context.Context) []App {
 // Invalidate forca reler a lista na proxima consulta (apos instalar/desinstalar).
 func (c *Catalog) Invalidate() {
 	c.mu.Lock()
-	c.list = nil
+	c.invalid = true
+	c.gen++ // uma regeneracao ja em curso leu a lista antiga: nao vale como nova
 	c.mu.Unlock()
 }
 

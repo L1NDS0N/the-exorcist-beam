@@ -7,7 +7,7 @@ import { Icon } from '../components/Icon'
 import { Chunk } from '../components/Lazy'
 import { Tabs } from '../components/Tabs'
 import { me } from '../lib/auth'
-import { conversations, convOf, reactions } from '../lib/chat'
+import { conversations, convOf, preview, reactions } from '../lib/chat'
 import { clock } from '../lib/format'
 import { liveOn, messages, onlineUsers, send, setOpenConv, unreadBy } from '../lib/live'
 import { profileApi, shown, type Person } from '../lib/profile'
@@ -67,7 +67,7 @@ export function Chats() {
                   </Show>
                   <span class="conv-txt">
                     <b>{label(c.id)}<Show when={c.id && isOnline(c.id)}><span class="dot-on" aria-label="online" /></Show></b>
-                    <span class="hint">{c.last ? `${c.last.from === my() ? 'você' : shown(person(c.last.from))}: ${c.last.text}` : c.id ? 'Sem mensagens ainda' : 'Todos que estão online'}</span>
+                    <span class="hint">{c.last ? `${c.last.from === my() ? 'você' : shown(person(c.last.from))}: ${preview(c.last)}` : c.id ? 'Sem mensagens ainda' : 'Todos que estão online'}</span>
                   </span>
                   <Show when={c.unread}><span class="badge" data-testid={`unread-${c.id || 'global'}`}>{c.unread}</span></Show>
                 </button>

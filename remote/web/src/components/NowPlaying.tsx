@@ -23,8 +23,9 @@ const [shotAt, setShotAt] = createSignal(0)
 let shotWidth = 0
 let busy = false
 
+let retryAt = 0
 async function takeShot(width: number) {
-  if (busy || document.visibilityState !== 'visible') return
+  if (busy || Date.now() < retryAt || document.visibilityState !== 'visible') return
   busy = true
   try {
     // "tocando agora" so e consultado junto com o print
@@ -39,7 +40,7 @@ async function takeShot(width: number) {
     const pkg = state()?.nowPlaying.package ?? ''
     setPalette(r.black ? (brandColors[pkg] ?? null) : await paletteFrom(url))
   } catch {
-    /* projetor fora do ar: mantem o ultimo print */
+    retryAt = Date.now() + 10_000 // projetor fora do ar: mantem o ultimo print e nao insiste a cada segundo
   } finally {
     busy = false
   }

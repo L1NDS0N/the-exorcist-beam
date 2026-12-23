@@ -33,6 +33,12 @@ export function mergeHistory(list: Msg[], msgs: Stored[] = []): Msg[] {
   return [...old, ...list].sort((a, b) => a.at.localeCompare(b.at) || a.id - b.id).slice(-KEEP)
 }
 
+/** Uma linha para lista e aviso; reação com mídia não tem texto. */
+export function preview(m: { text?: string; kind?: string; media?: string; url?: string; label?: string }): string {
+  const b = bubble(m)
+  return b.kind === 'img' ? `🖼️ ${b.alt}` : b.kind === 'sound' ? `🔊 ${b.name}` : b.text
+}
+
 /** Conversa de uma mensagem para quem vê: "" = global; senão, o nome da outra pessoa. */
 export function convOf(m: Pick<Msg, 'from' | 'to'>, myName: string): string {
   if (!m.to) return ''

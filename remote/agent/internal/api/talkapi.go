@@ -189,6 +189,13 @@ func (s *Server) talkStream(w http.ResponseWriter, r *http.Request) {
 		x.speaker.SendJSON(map[string]any{"t": "floor", "ready": true})
 	}
 	x.mu.Unlock()
+	defer func() { // tambem quando a escrita falha: sem isto o painel seguia achando que o app estava la
+		x.mu.Lock()
+		if x.sink == ch {
+			x.sink = nil
+		}
+		x.mu.Unlock()
+	}()
 	w.Header().Set("Content-Type", "application/octet-stream")
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(http.StatusOK)
@@ -214,11 +221,6 @@ func (s *Server) talkStream(w http.ResponseWriter, r *http.Request) {
 				fl.Flush()
 			}
 		case <-r.Context().Done():
-			x.mu.Lock()
-			if x.sink == ch {
-				x.sink = nil
-			}
-			x.mu.Unlock()
 			return
 		}
 	}

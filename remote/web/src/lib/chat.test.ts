@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { activeFor, append, bubble, backoff, conversations, convOf, hue, mergeHistory, people, summary, totalUnread, type Msg, type Online } from './chat'
+import { activeFor, append, bubble, backoff, conversations, convOf, hue, mergeHistory, people, preview, summary, totalUnread, type Msg, type Online } from './chat'
 
 const at = '2026-12-21T22:00:00Z'
 const u = (name: string, device: Online['device'] = 'pc'): Online => ({ name, device, since: at })
@@ -11,6 +11,12 @@ describe('chat', () => {
     expect(l).toHaveLength(300)
     expect(l[0].text).toBe('30')
     expect(new Set(l.map((m) => m.id)).size).toBe(300)
+  })
+  it('resumo de reação com mídia usa o rótulo, nunca "undefined"', () => {
+    expect(preview({ kind: 'img', url: 'https://x/a.webp', label: 'gato' })).toBe('🖼️ gato')
+    expect(preview({ kind: 'sound', url: 'https://x/vine-boom.mp3' })).toBe('🔊 vine boom')
+    expect(preview({ kind: 'img', url: 'http://x/a.webp' })).toBe('')
+    expect(preview({ text: 'oi' })).toBe('oi')
   })
   it('junta celular e PC da mesma pessoa', () => {
     const l = [u('ana'), u('ana', 'celular'), u('bia')]

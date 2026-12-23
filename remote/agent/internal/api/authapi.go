@@ -14,7 +14,6 @@ import (
 
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/auth"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/tlsx"
-	"rsc.io/qr"
 )
 
 const (
@@ -329,28 +328,15 @@ func (s *Server) pairStart(w http.ResponseWriter, r *http.Request) {
 	}
 	host := s.qrHost(r.Host, tlsx.LocalIPs())
 	link := scheme + host + "/#pair=" + p.Secret
-	code, err := qr.Encode(link, qr.M)
+	rows, err := qrRows(link)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	var rows strings.Builder
-	for y := 0; y < code.Size; y++ {
-		if y > 0 {
-			rows.WriteByte(',')
-		}
-		for x := 0; x < code.Size; x++ {
-			if code.Black(x, y) {
-				rows.WriteByte('1')
-			} else {
-				rows.WriteByte('0')
-			}
-		}
-	}
 	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
 	defer cancel()
 	_ = s.Input.Key(ctx, "wakeup")
-	err = s.showPairQR(ctx, "--es", "qr", rows.String(), "--es", "code", p.Code,
+	err = s.showPairQR(ctx, "--es", "qr", rows, "--es", "code", p.Code,
 		"--es", "host", host, "--ei", "ttl", "120")
 	if err != nil {
 		http.Error(w, "não deu para mostrar o QR no projetor (o app The Exorcist Beam está instalado?)", http.StatusBadGateway)
@@ -473,8 +459,17 @@ func (s *Server) deleteUser(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	s.Hub.Forget(r.PathValue("name"))
+	s.forgetUser(r.PathValue("name"))
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// forgetUser: uma conta nova com o mesmo nome nao herda as conversas privadas, e os
+// aparelhos da conta apagada param de receber notificacoes.
+func (s *Server) forgetUser(name string) {
+	s.Hub.Forget(name)
+	if s.Push != nil {
+		s.Push.Subs.RemoveUser(name)
+	}
 }
 
 func (s *Server) changePassword(w http.ResponseWriter, r *http.Request) {

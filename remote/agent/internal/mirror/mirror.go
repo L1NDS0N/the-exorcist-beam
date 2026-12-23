@@ -6,6 +6,7 @@
 package mirror
 
 import (
+	"bytes"
 	"context"
 	"io"
 	"log"
@@ -99,11 +100,11 @@ func (h *Hub) run(ctx context.Context, gen int, q Quality) {
 }
 
 func (h *Hub) pump(ctx context.Context, gen int, r io.Reader) {
+	buf := make([]byte, 32*1024)
 	for ctx.Err() == nil {
-		buf := make([]byte, 32*1024)
 		n, err := r.Read(buf)
 		if n > 0 {
-			h.broadcast(gen, buf[:n])
+			h.broadcast(gen, bytes.Clone(buf[:n])) // so o que chegou: a fila do espectador guarda ate 256 pedacos
 		}
 		if err != nil {
 			return

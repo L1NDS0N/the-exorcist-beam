@@ -10,9 +10,7 @@ import (
 	"io"
 	"io/fs"
 	"net/http"
-	"path"
 	"strconv"
-	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -115,6 +113,10 @@ type Server struct {
 	cores      metrics.Cores
 	pss        metrics.PSS
 	mu         sync.Mutex
+	npMu       sync.Mutex // leitura de "tocando agora" em curso + campos abaixo
+	npAt       time.Time
+	np         media.NowPlaying
+	shotMu     sync.Mutex // print em curso + campos abaixo
 	lastShot   time.Time
 	lastW      int
 	lastFrame  preview.Frame
@@ -229,9 +231,7 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 	if q.Get("np") == "1" {
 		ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
 		defer cancel()
-		win, _ := s.Runner.Run(ctx, "dumpsys", "window", "displays")
-		sess, _ := s.Runner.Run(ctx, "dumpsys", "media_session")
-		st.NowPlaying = media.Parse(string(win), string(sess))
+		st.NowPlaying = s.nowPlaying(ctx)
 		if s.Usage != nil && st.NowPlaying.Package != "" {
 			s.Usage.Record(st.NowPlaying.Package, 0.2, s.Now(), observedMinGap)
 		}
@@ -287,11 +287,10 @@ func (s *Server) preview(w http.ResponseWriter, r *http.Request) {
 		width = 640
 	}
 	width = min(max(width, 160), 1024)
-	s.mu.Lock()
-	fresh := !s.lastShot.IsZero() && s.Now().Sub(s.lastShot) < s.MinPreviewEvery && s.lastW >= width
+	// um print por vez: quem chega durante a captura espera e aproveita o mesmo resultado
+	s.shotMu.Lock()
 	f := s.lastFrame
-	s.mu.Unlock()
-	if !fresh {
+	if s.lastShot.IsZero() || s.Now().Sub(s.lastShot) >= s.MinPreviewEvery || s.lastW < width {
 		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 		defer cancel()
 		raw, err := s.Capture(ctx)
@@ -299,13 +298,13 @@ func (s *Server) preview(w http.ResponseWriter, r *http.Request) {
 			f, err = preview.FromRaw(raw, width, 82)
 		}
 		if err != nil {
+			s.shotMu.Unlock()
 			http.Error(w, "falha no print: "+err.Error(), http.StatusBadGateway)
 			return
 		}
-		s.mu.Lock()
 		s.lastShot, s.lastFrame, s.lastW = s.Now(), f, width
-		s.mu.Unlock()
 	}
+	s.shotMu.Unlock()
 	w.Header().Set("Content-Type", "image/jpeg")
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Black", strconv.FormatBool(f.Black))
@@ -379,25 +378,23 @@ func (s *Server) setSchedule(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, j)
 }
 
-// static serve o painel; rotas desconhecidas caem no index.html (SPA).
-func (s *Server) static() http.Handler {
-	files := http.FileServerFS(s.Web)
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		p := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
-		if p == "" {
-			p = "index.html"
-		}
-		if _, err := fs.Stat(s.Web, p); err != nil {
-			r2 := r.Clone(r.Context())
-			r2.URL.Path = "/"
-			files.ServeHTTP(w, r2)
-			return
-		}
-		if strings.HasPrefix(p, "assets/") {
-			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
-		}
-		files.ServeHTTP(w, r)
-	})
+// npShare: paineis abertos ao mesmo tempo dividem a leitura (cada uma sao dois dumpsys).
+const npShare = 400 * time.Millisecond
+
+func (s *Server) nowPlaying(ctx context.Context) media.NowPlaying {
+	s.npMu.Lock()
+	defer s.npMu.Unlock()
+	start := time.Now()
+	if !s.npAt.IsZero() && start.Sub(s.npAt) < npShare {
+		return s.np
+	}
+	win, err := s.Runner.Run(ctx, "dumpsys", "window", "displays")
+	sess, err2 := s.Runner.Run(ctx, "dumpsys", "media_session")
+	np := media.Parse(string(win), string(sess))
+	if err == nil && err2 == nil { // leitura cortada nao vale para os outros
+		s.np, s.npAt = np, start
+	}
+	return np
 }
 
 func readJSON(w http.ResponseWriter, r *http.Request, v any) bool {

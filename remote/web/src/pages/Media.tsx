@@ -137,7 +137,7 @@ export function Media() {
   let holdUntil = 0 // o player demora a gravar o estado: logo apos um comando, a leitura ainda e a antiga
   const load = () => api.cast().then((v) => { if (Date.now() >= holdUntil) setSt(v) }).catch(() => {})
   let timer = 0
-  onSettled(() => { load(); timer = window.setInterval(load, 2000) })
+  onSettled(() => { load(); timer = window.setInterval(() => { if (document.visibilityState === 'visible') load() }, 2000) })
   onCleanup(() => clearInterval(timer))
   const ctl = async (cmd: string, v = '', patch: Partial<PlayerStatus> = {}) => {
     const cur = st()

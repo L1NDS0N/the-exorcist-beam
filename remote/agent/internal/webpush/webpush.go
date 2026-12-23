@@ -23,6 +23,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"net/url"
 	"os"
 	"strings"
@@ -229,16 +230,22 @@ func (s *Store) Add(sub Subscription) {
 }
 
 func (s *Store) Remove(endpoint string) {
+	s.removeIf(func(x Subscription) bool { return x.Endpoint == endpoint })
+}
+
+// RemoveUser apaga os aparelhos inscritos por uma conta.
+func (s *Store) RemoveUser(name string) {
+	s.removeIf(func(x Subscription) bool { return x.User == name })
+}
+
+func (s *Store) removeIf(gone func(Subscription) bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	out := s.subs[:0]
-	for _, x := range s.subs {
-		if x.Endpoint != endpoint {
-			out = append(out, x)
-		}
+	n := len(s.subs)
+	s.subs = slices.DeleteFunc(s.subs, gone)
+	if len(s.subs) != n {
+		s.save()
 	}
-	s.subs = out
-	s.save()
 }
 
 func (s *Store) All() []Subscription {

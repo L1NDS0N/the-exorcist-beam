@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"strings"
 
-	"rsc.io/qr"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/tlsx"
 )
 
@@ -39,25 +38,9 @@ func (s *Server) access(ips []net.IP) (Access, error) {
 			a.Link = "https://" + net.JoinHostPort(a.Host, port)
 		}
 	}
-	code, err := qr.Encode(a.Link, qr.M)
-	if err != nil {
-		return a, err
-	}
-	var rows strings.Builder
-	for y := 0; y < code.Size; y++ {
-		if y > 0 {
-			rows.WriteByte(',')
-		}
-		for x := 0; x < code.Size; x++ {
-			if code.Black(x, y) {
-				rows.WriteByte('1')
-			} else {
-				rows.WriteByte('0')
-			}
-		}
-	}
-	a.QR = rows.String()
-	return a, nil
+	var err error
+	a.QR, err = qrRows(a.Link)
+	return a, err
 }
 
 func (s *Server) accessHandler(w http.ResponseWriter, _ *http.Request) {

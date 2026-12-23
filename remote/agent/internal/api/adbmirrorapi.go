@@ -14,7 +14,6 @@ import (
 	"time"
 
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/adbwifi"
-	"rsc.io/qr"
 )
 
 func (s *Server) adbMirrorRoutes(m *http.ServeMux) {
@@ -70,29 +69,16 @@ func readJSONOptional(r *http.Request, v any) error {
 // AdbMirrorHooks liga o Manager ao projetor: QR no PairService (overlay) e receptor MirrorService.
 func (s *Server) AdbMirrorHooks(am *adbwifi.Manager) {
 	am.ShowQR = func(text, hint string) error {
-		code, err := qr.Encode(text, qr.M)
+		rows, err := qrRows(text)
 		if err != nil {
 			return err
-		}
-		var rows strings.Builder
-		for y := 0; y < code.Size; y++ {
-			if y > 0 {
-				rows.WriteByte(',')
-			}
-			for x := 0; x < code.Size; x++ {
-				if code.Black(x, y) {
-					rows.WriteByte('1')
-				} else {
-					rows.WriteByte('0')
-				}
-			}
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
 		defer cancel()
 		if s.Input != nil {
 			_ = s.Input.Key(ctx, "wakeup")
 		}
-		err = s.showPairQR(ctx, "--es", "qr", rows.String(), "--es", "caption", hint, "--ei", "ttl", "120")
+		err = s.showPairQR(ctx, "--es", "qr", rows, "--es", "caption", hint, "--ei", "ttl", "120")
 		return err
 	}
 	am.HideQR = s.hidePairing

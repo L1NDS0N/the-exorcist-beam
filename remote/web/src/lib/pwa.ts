@@ -8,6 +8,15 @@ export const [swReady, setSwReady] = createSignal(false)
 
 /** Registra o service worker (precisa de contexto seguro; com certificado autoassinado o navegador recusa). */
 export function registerSW() {
+  // painel atualizado com esta aba aberta: o pedaço antigo não existe mais no projetor; recarrega uma vez
+  addEventListener('vite:preloadError', (e) => {
+    try {
+      if (Date.now() - Number(sessionStorage.getItem('hy300.reload') ?? 0) < 60_000) return
+      sessionStorage.setItem('hy300.reload', String(Date.now()))
+    } catch { return }
+    e.preventDefault()
+    location.reload()
+  })
   addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); setInstallEvt(() => e as BIP) })
   addEventListener('appinstalled', () => setInstallEvt(null))
   if (!('serviceWorker' in navigator) || !isSecureContext) return

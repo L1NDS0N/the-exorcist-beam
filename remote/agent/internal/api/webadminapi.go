@@ -54,6 +54,6 @@ func (s *Server) webDeleteUser(w http.ResponseWriter, r *http.Request) {
 		authErr(w, err)
 		return
 	}
-	s.Hub.Forget(name) // uma conta nova com o mesmo nome nao herda as conversas privadas
+	s.forgetUser(name)
 	w.WriteHeader(http.StatusNoContent)
 }
