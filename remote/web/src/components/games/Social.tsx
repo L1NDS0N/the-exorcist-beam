@@ -10,6 +10,7 @@ import { CardHead } from '../CardHead'
 import { ChatBubble } from '../ChatBubble'
 import { Chunk } from '../Lazy'
 import { Icon } from '../Icon'
+import { Face } from './Telao'
 
 // a gaveta de reações (emojis, memes, sons) só baixa quando alguém abre
 const ReactPicker = lazy(() => import('./ReactPicker'), { export: 'ReactPicker' })
@@ -20,7 +21,16 @@ export function RoomSocial(p: { link: RoomLink }) {
   const [open, setOpen] = createSignal(false)
   const [picker, setPicker] = createSignal(false)
   const mine = () => s().players.find((x) => x.id === s().you)
-  const nameOf = (id: string) => s().players.find((x) => x.id === id)?.name ?? 'alguém'
+  const who = (id: string) => s().players.find((x) => x.id === id)
+  // cor do nome: a do jogador (#104) ou uma fixa sorteada pelo nome
+  const tint = (id: string) => {
+    const pl = who(id)
+    if (pl?.color) return pl.color
+    let h = 0
+    for (const c of pl?.name ?? id) h = (h * 31 + c.codePointAt(0)!) >>> 0
+    return `hsl(${h % 360} 75% 72%)`
+  }
+  const [draft, setDraft] = createSignal('')
   let box!: HTMLInputElement
   const send = (e: Event) => {
     e.preventDefault()
@@ -28,21 +38,25 @@ export function RoomSocial(p: { link: RoomLink }) {
     if (!text) return
     p.link.send({ type: 'chat', text })
     box.value = ''
+    setDraft('')
   }
   const last = () => (s().chat ?? []).slice(open() ? -30 : -2)
   return (
     <div class="g-social" data-testid="room-social">
       <Show when={(s().chat ?? []).length}>
         <ol class={`g-chatlog ${open() ? 'open' : ''}`} data-testid="room-chat" aria-live="polite" onClick={() => setOpen(!open())}>
-          <For each={last()}>{(c) => <li class={c.kind ? 'g-chat-react' : ''}><b>{nameOf(c.from)}</b> <ChatBubble m={c} /></li>}</For>
+          <For each={last()}>{(c) => <li class={c.kind ? 'g-chat-react' : ''}>
+            <Face player={who(c.from) ?? { name: 'alguém' }} class="g-chat-face" />
+            <div class="g-chat-body"><b style={{ color: tint(c.from) }}>{who(c.from)?.name ?? 'alguém'}</b> <ChatBubble m={c} /></div>
+          </li>}</For>
         </ol>
       </Show>
       <form class="g-chatbar" onSubmit={send}>
         <button type="button" class="g-react-btn" data-tip="Reagir no telão" aria-label="Reagir no telão" data-testid="react-open" disabled={mine()?.muted}
           onClick={() => setPicker(true)}><Icon name="mood" /></button>
-        <input ref={box} maxlength={200} placeholder={mine()?.muted ? 'O anfitrião silenciou você' : 'Mensagem para a sala'} aria-label="Mensagem para a sala"
-          disabled={mine()?.muted} enterkeyhint="send" autocomplete="off" data-testid="chat-input" />
-        <button type="submit" data-tip="Enviar" aria-label="Enviar" disabled={mine()?.muted}><Icon name="send" /></button>
+        <input ref={box} class="g-chat-input" maxlength={200} placeholder={mine()?.muted ? 'O anfitrião silenciou você' : 'Mensagem para a sala'} aria-label="Mensagem para a sala"
+          disabled={mine()?.muted} enterkeyhint="send" autocomplete="off" data-testid="chat-input" onInput={(e) => setDraft(e.currentTarget.value)} />
+        <button type="submit" class="g-send-btn" data-tip="Enviar" aria-label="Enviar" disabled={mine()?.muted || !draft().trim()}><Icon name="send" /></button>
       </form>
       <Show when={picker()}>
         <Chunk fallback={<div class="sheet skeleton" aria-busy="true" />}><ReactPicker link={p.link} onClose={() => setPicker(false)} /></Chunk>
