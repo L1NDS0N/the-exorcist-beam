@@ -1,7 +1,7 @@
 import { Show, createSignal, onCleanup, onSettled } from 'solid-js'
 import { api } from '../lib/api'
 import { brandColors, extractPalette } from '../lib/palette'
-import { now, press, previewEvery, refreshState, setPalette, setShotUrl, shotUrl, state } from '../lib/store'
+import { now, previewEvery, refreshState, setPalette, setShotUrl, shotUrl, state } from '../lib/store'
 import { duration } from '../lib/format'
 import { Icon } from './Icon'
 import { ShotInterval } from './ShotInterval'
@@ -115,9 +115,6 @@ export function NowPlaying() {
           <div class="ttl" data-testid="now-title">{title()}</div>
           <div class="muted" style={{ 'font-size': '12px' }}>{sub()}</div>
         </div>
-        <button data-tip="Pausar ou continuar" class="round" aria-label="Pausar ou continuar" onClick={() => press('playpause')}>
-          <Icon name="pause" />
-        </button>
       </div>
       <ShotMeta />
     </section>

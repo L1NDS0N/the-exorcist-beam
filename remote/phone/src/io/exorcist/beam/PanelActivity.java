@@ -79,7 +79,9 @@ public class PanelActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); web.saveState(o); }
     @Override protected void onPause() { CookieManager.getInstance().flush(); super.onPause(); }
     @Override protected void onDestroy() { if (web != null) web.destroy(); super.onDestroy(); }
-    @Override public void onBackPressed() { if (web != null && web.canGoBack()) web.goBack(); else super.onBackPressed(); }
+    @Override public void onBackPressed() {
+        if (fullscreen) { applyFullscreen(false); web.evaluateJavascript("window.dispatchEvent(new Event('beam-exit-fullscreen'))", null); return; }
+        if (web != null && web.canGoBack()) web.goBack(); else super.onBackPressed(); }
 
     @Override public boolean onCreateOptionsMenu(Menu m) {
         m.add(0, 1, 0, "Trocar de projetor");
@@ -172,7 +174,31 @@ public class PanelActivity extends Activity {
     }
 
     /** window.ExorcistBeam no painel: so atende quando a pagina aberta e do projetor. */
+    private boolean fullscreen;
+
+    /** Tela cheia do espelho: esconde barras (imersivo), esconde a action bar e gira para paisagem. */
+    @SuppressWarnings("deprecation")
+    private void applyFullscreen(boolean on) {
+        fullscreen = on;
+        android.view.View d = getWindow().getDecorView();
+        if (on) {
+            d.setSystemUiVisibility(android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | android.view.View.SYSTEM_UI_FLAG_FULLSCREEN
+                | android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
+            if (getActionBar() != null) getActionBar().hide();
+            setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        } else {
+            d.setSystemUiVisibility(0);
+            if (getActionBar() != null) getActionBar().show();
+            setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+        }
+    }
+
     private final class Bridge {
+        /** Tela cheia do espelho (o WebView nao tem a Fullscreen API). */
+        @JavascriptInterface public void setFullscreen(final boolean on) {
+            runOnUiThread(() -> { if (on && !ours(web.getUrl())) return; applyFullscreen(on); });
+        }
         @JavascriptInterface public void mirror(final String b, final String t) {
             runOnUiThread(() -> { if (ours(web.getUrl()) && ours(b)) startMirror(b, t); });
         }

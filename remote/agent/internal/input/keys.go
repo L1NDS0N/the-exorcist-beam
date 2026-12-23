@@ -21,8 +21,13 @@ var Keys = map[string]Key{
 	"back":      {158, 4},
 	"home":      {172, 3},
 	"menu":      {139, 82},
-	"playpause": {164, 85},
-	"pause":     {201, 127},
+	// teclas de midia vao por "input keyevent": o KEY_PLAYPAUSE do uinput sumia calado no HY300
+	// (o botao de pausa do painel nunca fazia nada); o keyevent chega na sessao de midia ativa
+	"playpause": {0, 85},
+	"pause":     {0, 127},
+	"play":      {0, 126},
+	"next":      {0, 87},
+	"previous":  {0, 88},
 	"volup":     {115, 24},
 	"voldown":   {114, 25},
 	"mute":      {113, 164},
