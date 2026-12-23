@@ -805,12 +805,6 @@ header.g-roombar { display: flex; flex-direction: row; align-items: flex-start; 
 .g-nick input { flex: 1; min-width: 0; }
 .g-nick b { font-size: 16px; }
 .g-nick-edit { background: none; padding: 8px; display: inline-flex; color: var(--muted); }
-.g-games { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin-top: 8px; }
-.g-game { border-radius: 12px; background: var(--surface-2); border-left: 4px solid var(--accent, var(--lilac-bg)); }
-.g-game.on { grid-column: 1 / -1; }
-.g-game .opt { width: 100%; background: none; min-height: 72px; }
-.g-game .g-options { padding: 0 12px 12px; }
-.g-emoji { font-size: 30px; line-height: 1; flex: none; }
 .g-end { padding: 10px; }
 .g-over { text-align: center; }
 .g-cup { font-size: 56px; line-height: 1; display: block; }
@@ -1350,3 +1344,36 @@ form.g-manual:not(#_) input { flex: 1; min-width: 0; }
 .g-rankwho .avatar { width: 24px; height: 24px; font-size: 12px; }
 .g-rankrow { cursor: pointer; }
 .g-rankdetail td { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--muted); }
+
+/* ---- Vitrine dos jogos da sala: categorias, arte e selos ---- */
+.g-filter { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.g-search { width: 100%; }
+.g-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.g-chip { flex: none; min-height: 32px; padding: 4px 12px; border-radius: 999px; background: var(--surface-2); color: var(--text); font-size: 13px; white-space: nowrap; }
+.g-chip.on { background: var(--lilac-bg); color: var(--lilac-fg); }
+.g-cat { margin-top: 14px; }
+.g-cat-title { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.g-cat-n { font-size: 11px; padding: 1px 7px; border-radius: 999px; background: var(--surface-3); color: var(--text); }
+.g-games { display: grid; grid-template-columns: 1fr; gap: 10px; }
+@media (min-width: 640px) { .g-games { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1000px) { .g-games { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); } }
+.g-game { position: relative; border-radius: 14px; background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 12%, var(--surface-2)), var(--surface-2) 60%); border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent); transition: transform .15s, border-color .15s, box-shadow .15s; }
+.g-game:hover, .g-game:focus-within { transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 6px 20px color-mix(in srgb, var(--accent) 25%, transparent); }
+.g-gamebtn { display: flex; align-items: flex-start; gap: 12px; width: 100%; min-height: 96px; padding: 12px; padding-right: 12px; background: none; color: inherit; text-align: left; border-radius: 14px; }
+.g-gamebtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.g-art { flex: none; width: 64px; height: 64px; border-radius: 14px; display: grid; place-items: center; background: radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--accent) 60%, transparent), transparent 70%), linear-gradient(135deg, var(--ray1, #4b2f9e), var(--ray2, #3a2480)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+.g-art img { width: 48px; height: 48px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,.35)); }
+.g-emoji { font-size: 34px; line-height: 1; }
+.g-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+.g-name { font-size: 16px; padding-right: 84px; }
+.g-game .g-about { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.g-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.g-badge { display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px 2px 5px; border-radius: 999px; font-size: 11px; background: rgba(255,255,255,.07); color: var(--text); white-space: nowrap; }
+.g-badge .ic svg { width: 13px; height: 13px; }
+.g-badge.lv1 { color: #8ce99a; } .g-badge.lv2 { color: #ffd43b; } .g-badge.lv3 { color: #ff8787; }
+.g-badge.ai { color: #b4a8ff; }
+.g-status { align-self: flex-start; margin-top: 4px; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; background: rgba(255,176,46,.16); color: #ffc078; }
+.g-modes { position: absolute; top: 8px; right: 8px; display: flex; gap: 2px; }
+.g-mode { min-height: 0 !important; padding: 4px !important; background: none; color: var(--muted); display: inline-flex; border-radius: 8px; }
+.g-mode .ic svg { width: 16px; height: 16px; }
+@media (prefers-reduced-motion: reduce) { .g-game { transition: none; } .g-game:hover { transform: none; } }

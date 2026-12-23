@@ -13,7 +13,7 @@ import { Logo } from '../components/Logo'
 import { InviteActions, InviteQR, Scoreboard, Timer } from '../components/games/Parts'
 import { AIPanel, RoomSocial, useAIPlayer } from '../components/games/Social'
 import { GameSheet, HolderPicker, HostJudge, ManualPlayers, SeatSwitcher } from '../components/games/Setup'
-import { blocker } from '../lib/setup'
+import { GameGrid } from '../components/games/GameGrid'
 
 /**
  * /sala/CODIGO: o celular do jogador. Logado, fica dentro do painel (aba Jogos, shell = true);
@@ -232,16 +232,7 @@ function GamePicker(p: { link: RoomLink }) {
   return (
     <section class="card g-card">
       <CardHead title="Jogos" icon="dice" info="Toque num jogo para ver regras, modos e exemplos. O anfitrião escolhe as opções e começa; quem está sem celular conta no mínimo de jogadores." />
-      <div class="g-games">
-        <For each={s().games} fallback={<p class="hint" style={{ margin: 0 }}>Nenhum jogo disponível ainda.</p>}>{(g) => (
-          <div class="g-game" style={{ '--accent': lookOf(g.id).color }}>
-            <button class="opt" data-testid="game-item" onClick={() => setOpen(g.id)}>
-              <span class="g-emoji" aria-hidden="true">{lookOf(g.id).emoji}</span>
-              <span><b>{g.name}</b><br /><span class="g-about">{blocker(g, s().players) || g.about}</span></span>
-            </button>
-          </div>
-        )}</For>
-      </div>
+      <GameGrid games={s().games ?? []} players={s().players} onOpen={setOpen} />
       <Show when={current()} keyed>{(g) => (
         <GameSheet game={g} room={s()} onClose={() => setOpen(null)} start={(o) => start(g, o)}
           custom={gameUIs[g.id]?.Options ? (go) => { const O = gameUIs[g.id].Options!; return <Chunk><O start={go} /></Chunk> } : undefined} />
