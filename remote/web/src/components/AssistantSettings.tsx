@@ -2,7 +2,7 @@ import { For, Show, createSignal } from 'solid-js'
 import { CardHead } from './CardHead'
 import { AsyncButton } from './AsyncButton'
 import { IconBtn } from './IconBtn'
-import { describe, listModels, loadStore, newId, providers, saveStore, usable, type AIKey, type AIStore, type Provider, type Strategy } from '../lib/aikeys'
+import { describe, listModels, loadStore, newId, pingModel, providers, saveStore, usable, type AIKey, type AIStore, type Provider, type Strategy } from '../lib/aikeys'
 import { notify } from '../lib/store'
 
 const strategies: { id: Strategy; label: string }[] = [
@@ -35,7 +35,9 @@ export function AIPicker(p: { onChange?: () => void; store?: () => AIStore }) {
 /** Config do assistente de IA: várias chaves, teste na hora, modelos da lista do provedor e revezamento. */
 export function AssistantSettings() {
   const [s, setS] = createSignal<AIStore>(loadStore())
+  // um status por chave: o teste da chave (lista de modelos) e o do modelo (ping-pong)
   const [status, setStatus] = createSignal<Record<string, Status>>({})
+  const [ping, setPing] = createSignal<Record<string, Status>>({})
   const commit = (fn: (x: AIStore) => void) => { const n = structuredClone(loadStore()); fn(n); saveStore(n); setS(n) }
   const patch = (id: string, fn: (k: AIKey) => void) => commit((x) => { const k = x.keys.find((y) => y.id === id); if (k) fn(k) })
 
@@ -44,31 +46,49 @@ export function AssistantSettings() {
   const [label, setLabel] = createSignal('')
   const [key, setKey] = createSignal('')
   const [baseUrl, setBaseUrl] = createSignal('')
+  const [newModel, setNewModel] = createSignal('')
   const [formStatus, setFormStatus] = createSignal<Status | null>(null)
 
   const sync = async (id: string) => {
     const k = s().keys.find((x) => x.id === id)
     if (!k) return false
     try {
-      const models = await listModels(k)
-      patch(id, (y) => { y.models = models; if (y.model && !models.includes(y.model) && !y.baseUrl) y.model = '' })
+      const models = await listModels(k, fetch, (via) => { if (via && !k.viaRelay) patch(id, (y) => { y.viaRelay = true }) })
+      patch(id, (y) => { y.models = models })
       const picked = !!s().keys.find((x) => x.id === id)?.model
-      setStatus((m) => ({ ...m, [id]: { ok: true, text: `Chave funcionando: ${models.length} modelos disponíveis.${picked ? '' : ' Escolha o modelo abaixo.'}` } }))
+      setStatus((m) => ({ ...m, [id]: { ok: true, text: models.length ? `Chave funcionando: ${models.length} modelos disponíveis.${picked ? '' : ' Escolha o modelo abaixo.'}` : 'Chave aceita, mas o provedor não lista modelos: digite o modelo em Modelo personalizado e teste.' } }))
       return true
     } catch (e) {
-      setStatus((m) => ({ ...m, [id]: { ok: false, text: (e as Error).message } }))
+      const picked = !!s().keys.find((x) => x.id === id)?.model
+      setStatus((m) => ({ ...m, [id]: { ok: false, text: `Lista de modelos falhou: ${(e as Error).message}${picked ? '' : ' Se o provedor indicou um modelo, digite em Modelo personalizado e use Testar modelo.'}` } }))
       return false
     }
+  }
+
+  /** Ping-pong com o modelo escolhido. */
+  const test = async (id: string) => {
+    const k = s().keys.find((x) => x.id === id)
+    if (!k) return null
+    const res = await pingModel(k)
+    if (res.viaRelay && !k.viaRelay) patch(id, (y) => { y.viaRelay = true })
+    setPing((m) => ({ ...m, [id]: { ok: res.ok, text: res.ok ? `✅ ${res.text}` : res.text } }))
+    return res
   }
 
   const add = async () => {
     if (!key().trim() && provider() !== 'custom') { setFormStatus({ ok: false, text: 'Cole a chave de API.' }); return }
     const id = newId()
-    const k: AIKey = { id, provider: provider(), label: label().trim() || providers[provider()].label, key: key().trim(), model: '', enabled: true, ...(baseUrl().trim() ? { baseUrl: baseUrl().trim() } : {}) }
+    const k: AIKey = { id, provider: provider(), label: label().trim() || providers[provider()].label, key: key().trim(), model: newModel().trim(), enabled: true, ...(baseUrl().trim() ? { baseUrl: baseUrl().trim() } : {}) }
     commit((x) => { x.keys.push(k) })
-    setKey(''); setLabel(''); setBaseUrl('')
-    const ok = await sync(id)
-    setFormStatus(ok ? { ok: true, text: 'Chave salva e testada. Agora escolha o modelo na lista.' } : { ok: false, text: 'Chave salva, mas o teste falhou (veja abaixo).' })
+    setKey(''); setLabel(''); setBaseUrl(''); setNewModel('')
+    setFormStatus(null)
+    const listed = await sync(id)
+    const p = k.model ? await test(id) : null
+    const via = s().keys.find((x) => x.id === id)?.viaRelay ? ' (via projetor)' : ''
+    if (p?.ok) setFormStatus({ ok: true, text: `Chave salva e funcionando${via}: ${p.text}` })
+    else if (p) setFormStatus({ ok: false, text: `Chave salva, mas o modelo não respondeu: ${p.text}` })
+    else if (listed) setFormStatus({ ok: true, text: `Chave salva e testada${via}. Agora escolha o modelo e use Testar modelo.` })
+    else setFormStatus({ ok: false, text: `Chave salva, mas o teste falhou: ${status()[id]?.text ?? 'erro desconhecido'}` })
   }
 
   const move = (i: number, d: number) => commit((x) => { const j = i + d; if (j < 0 || j >= x.keys.length) return; [x.keys[i], x.keys[j]] = [x.keys[j], x.keys[i]] })
@@ -76,7 +96,7 @@ export function AssistantSettings() {
 
   return (
     <section class="card ai-settings" data-testid="ai-settings">
-      <CardHead title='Assistente de IA' icon="robot" info='As chaves ficam só neste navegador e vão direto ao provedor; o projetor nunca as recebe. Cadastre quantas quiser: ao salvar, a chave é testada e a lista de modelos vem do provedor. Com várias chaves, escolha como revezar entre elas.' />
+      <CardHead title='Assistente de IA' icon="robot" info='As chaves ficam só neste navegador e vão direto ao provedor. Se o provedor bloquear chamadas do navegador (CORS), o pedido pode passar pelo projetor, que só repassa: não grava nem registra a chave. Cadastre quantas quiser: ao salvar, a chave é testada e a lista de modelos vem do provedor. Com várias chaves, escolha como revezar entre elas.' />
 
       <h3>Nova chave</h3>
       <div class="ai-form">
@@ -92,6 +112,7 @@ export function AssistantSettings() {
         </label>
         <label>Nome (opcional) <input value={label()} placeholder={providers[provider()].label} onInput={(e) => setLabel(e.currentTarget.value)} aria-label="Nome da chave" /></label>
         <label>Chave de API <input type="password" autocomplete="off" value={key()} onInput={(e) => setKey(e.currentTarget.value)} aria-label="Chave de API" data-testid="ai-key" /></label>
+        <label>Modelo (opcional) <input value={newModel()} placeholder="ex.: auto/coding:free" onInput={(e) => setNewModel(e.currentTarget.value)} aria-label="Modelo inicial" data-testid="ai-new-model" /></label>
       </div>
       <Show when={providers[provider()].note}><p class="hint">{providers[provider()].note}</p></Show>
       <details class="ai-adv">
@@ -114,9 +135,10 @@ export function AssistantSettings() {
           <For each={s().keys}>{(k, i) => (
             <li class="ai-key" data-testid="ai-key-row">
               <div class="ai-key-head">
-                <label class="ai-on"><input type="checkbox" checked={k.enabled} onChange={(e) => { const v = e.currentTarget.checked; patch(k.id, (y) => { y.enabled = v }) }} aria-label="Usar esta chave" /> <b>{k.label}</b> <span class="hint">{providers[k.provider]?.label} · …{k.key.slice(-4)}</span></label>
+                <label class="ai-on"><input type="checkbox" checked={k.enabled} onChange={(e) => { const v = e.currentTarget.checked; patch(k.id, (y) => { y.enabled = v }) }} aria-label="Usar esta chave" /> <b>{k.label}</b> <span class="hint">{providers[k.provider]?.label} · …{k.key.slice(-4)}</span> <Show when={k.viaRelay && !k.noRelay}><span class="badge" data-testid="ai-via-relay">via projetor</span></Show></label>
                 <span class="ai-key-btns">
                   <AsyncButton run={() => sync(k.id)} tip="Testa a chave e atualiza a lista de modelos">Sincronizar</AsyncButton>
+                  <AsyncButton run={async () => { await test(k.id) }} disabled={!k.model} tip='Manda "Responda só: pong" ao modelo e mede o tempo' testid="ai-ping">Testar modelo</AsyncButton>
                   <Show when={s().keys.length > 1}>
                     <IconBtn icon="up" tip="Subir na ordem" onClick={() => move(i(), -1)} />
                     <IconBtn icon="down" tip="Descer na ordem" onClick={() => move(i(), 1)} />
@@ -124,7 +146,8 @@ export function AssistantSettings() {
                   <IconBtn icon="trash" tip="Apagar esta chave" onClick={() => remove(k.id)} />
                 </span>
               </div>
-              <Show when={status()[k.id]}>{(st) => <p class={st().ok ? 'ai-ok' : 'ai-err'} role="status">{st().text}</p>}</Show>
+              <Show when={status()[k.id]}>{(st) => <p class={st().ok ? 'ai-ok' : 'ai-err'} role="status" data-testid="ai-key-status">Chave: {st().text}</p>}</Show>
+              <Show when={ping()[k.id]}>{(st) => <p class={st().ok ? 'ai-ok' : 'ai-err'} role="status" data-testid="ai-ping-status">{st().text}</p>}</Show>
               <label>Modelo
                 <select value={k.model} onChange={(e) => { const v = e.currentTarget.value; patch(k.id, (y) => { y.model = v }) }} aria-label="Modelo" data-testid="ai-model">
                   <option value="" disabled>{k.models?.length ? 'Escolha um modelo' : 'Sincronize para ver os modelos'}</option>
@@ -137,6 +160,7 @@ export function AssistantSettings() {
                 <div class="ai-form">
                   <label>URL base <input value={k.baseUrl ?? ''} placeholder={providers[k.provider]?.baseUrl} onChange={(e) => { const v = e.currentTarget.value.trim(); patch(k.id, (y) => { y.baseUrl = v || undefined }) }} aria-label="URL base" /></label>
                   <label>Modelo personalizado <input value={k.model} onChange={(e) => { const v = e.currentTarget.value.trim(); patch(k.id, (y) => { y.model = v }) }} aria-label="Modelo personalizado" /></label>
+                  <label class="ai-on"><input type="checkbox" checked={!k.noRelay} onChange={(e) => { const v = e.currentTarget.checked; patch(k.id, (y) => { y.noRelay = !v || undefined; if (!v) y.viaRelay = undefined }) }} aria-label="Usar o projetor como repasse" data-testid="ai-relay-toggle" /> Usar o projetor como repasse (só se o provedor bloquear o navegador; a chave não fica no projetor)</label>
                 </div>
               </details>
             </li>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { AIHttpError, LEGACY_KEY, STORE_KEY, candidates, listModels, loadStore, saveStore, withRotation, type AIKey, type AIStore } from './aikeys'
+import { AIHttpError, LEGACY_KEY, STORE_KEY, aiFetch, candidates, listModels, pingModel, rememberRelay, loadStore, saveStore, withRotation, type AIKey, type AIStore } from './aikeys'
 import { runTurn } from './assistant'
 
 function mem() {
@@ -98,5 +98,62 @@ describe('teste da chave', () => {
   it('explica chave recusada e bloqueio de CORS', async () => {
     await expect(listModels({ provider: 'groq', key: 'x' }, (async () => new Response('no', { status: 401 })) as unknown as typeof fetch)).rejects.toThrow('Chave recusada')
     await expect(listModels({ provider: 'nvidia', key: 'x' }, (async () => { throw new TypeError('Failed to fetch') }) as unknown as typeof fetch)).rejects.toThrow('CORS')
+  })
+})
+
+describe('repasse pelo projetor e ping-pong', () => {
+  const cors = () => { throw new TypeError('Failed to fetch') }
+  const okJson = (o: unknown, h: Record<string, string> = {}) => new Response(JSON.stringify(o), { status: 200, headers: { 'Content-Type': 'application/json', ...h } })
+
+  it('cai no repasse quando a chamada direta dá erro de rede/CORS', async () => {
+    const calls: { url: string; body?: string }[] = []
+    const fetchFn = (async (url: string, init?: RequestInit) => {
+      calls.push({ url, body: init?.body as string })
+      if (url !== '/api/ai/relay') cors()
+      return okJson({ data: [{ id: 'auto/coding:free' }] }, { 'X-AI-Relay': '1' })
+    }) as unknown as typeof fetch
+    const { r, viaRelay } = await aiFetch({ baseUrl: 'https://www.freeai.com/api/v1/', key: 'sk' }, '/models', {}, fetchFn)
+    expect(viaRelay).toBe(true)
+    expect(r.ok).toBe(true)
+    expect(calls.map((c) => c.url)).toEqual(['https://www.freeai.com/api/v1/models', '/api/ai/relay'])
+    expect(JSON.parse(calls[1].body!)).toEqual({ base: 'https://www.freeai.com/api/v1', path: '/models', method: 'GET', key: 'sk', body: '' })
+  })
+
+  it('vai direto ao repasse quando já lembrado e não repassa com o repasse desligado ou http', async () => {
+    const urls: string[] = []
+    const fetchFn = (async (url: string) => { urls.push(url); if (url !== '/api/ai/relay') cors(); return okJson({}, { 'X-AI-Relay': '1' }) }) as unknown as typeof fetch
+    await aiFetch({ baseUrl: 'https://x.ai/v1', key: 'k', viaRelay: true }, '/models', {}, fetchFn)
+    expect(urls).toEqual(['/api/ai/relay'])
+    await expect(aiFetch({ baseUrl: 'https://x.ai/v1', key: 'k', noRelay: true }, '/models', {}, fetchFn)).rejects.toThrow('Usar o projetor como repasse')
+    await expect(aiFetch({ baseUrl: 'http://localhost:11434/v1', key: '' }, '/models', {}, fetchFn)).rejects.toThrow('CORS')
+  })
+
+  it('ping-pong mostra pong e latência, ou o erro real do provedor', async () => {
+    let t = 0
+    const now = () => (t += 120)
+    const ok = (async () => okJson({ choices: [{ message: { content: 'pong' } }] })) as unknown as typeof fetch
+    const p = await pingModel({ provider: 'custom', baseUrl: 'https://www.freeai.com/api/v1', key: 'k', model: 'auto/coding:free' }, ok, now)
+    expect(p).toMatchObject({ ok: true, ms: 120 })
+    expect(p.text).toContain('"pong"')
+    const bad = (async () => new Response(JSON.stringify({ error: { message: 'model not found' } }), { status: 404 })) as unknown as typeof fetch
+    const e = await pingModel({ provider: 'groq', key: 'k', model: 'x' }, bad, now)
+    expect(e.ok).toBe(false)
+    expect(e.text).toContain('HTTP 404')
+    expect(e.text).toContain('model not found')
+    expect((await pingModel({ provider: 'groq', key: 'k', model: '' }, ok)).ok).toBe(false)
+  })
+
+  it('ping funciona pelo repasse mesmo sem lista de modelos', async () => {
+    const fetchFn = (async (url: string) => { if (url !== '/api/ai/relay') cors(); return okJson({ choices: [{ message: { content: 'pong' } }] }, { 'X-AI-Relay': '1' }) }) as unknown as typeof fetch
+    const p = await pingModel({ provider: 'custom', baseUrl: 'https://www.freeai.com/api/v1', key: 'k', model: 'auto/coding:free' }, fetchFn)
+    expect(p).toMatchObject({ ok: true, viaRelay: true })
+  })
+
+  it('lembra o repasse por chave', () => {
+    const mem = new Map<string, string>()
+    const st = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => { mem.set(k, v) }, removeItem: (k: string) => { mem.delete(k) } }
+    saveStore({ keys: [{ id: 'a', provider: 'custom', label: 'F', key: 'k', model: 'm', enabled: true }], strategy: 'ordem', selected: 'auto', rr: 0 }, st)
+    rememberRelay('a', st)
+    expect(loadStore(st).keys[0].viaRelay).toBe(true)
   })
 })

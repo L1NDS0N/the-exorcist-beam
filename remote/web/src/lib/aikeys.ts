@@ -30,12 +30,16 @@ export type AIKey = {
   failedAt?: number
   /** Modelos da última sincronização (para o seletor). */
   models?: string[]
+  /** Desliga o repasse pelo projetor para esta chave. */
+  noRelay?: boolean
+  /** Lembrado: o provedor bloqueia o navegador (CORS), então vai pelo projetor. */
+  viaRelay?: boolean
 }
 
 export type AIStore = { keys: AIKey[]; strategy: Strategy; selected: 'auto' | string; rr: number }
 
 /** Um destino concreto de chamada (uma chave + modelo). */
-export type AIConfig = { provider: Provider; baseUrl: string; model: string; key: string }
+export type AIConfig = { provider: Provider; baseUrl: string; model: string; key: string; id?: string; noRelay?: boolean; viaRelay?: boolean }
 
 export const STORE_KEY = 'hy300.ai.keys'
 export const LEGACY_KEY = 'hy300.ai'
@@ -45,7 +49,7 @@ type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 export const newId = () => Math.random().toString(36).slice(2, 10)
 export const emptyStore = (): AIStore => ({ keys: [], strategy: 'ordem', selected: 'auto', rr: 0 })
 export const baseOf = (k: Pick<AIKey, 'provider' | 'baseUrl'>) => (k.baseUrl?.trim() || providers[k.provider]?.baseUrl || '').replace(/\/+$/, '')
-export const toConfig = (k: AIKey): AIConfig => ({ provider: k.provider, baseUrl: baseOf(k), model: k.model, key: k.key })
+export const toConfig = (k: AIKey): AIConfig => ({ provider: k.provider, baseUrl: baseOf(k), model: k.model, key: k.key, id: k.id, noRelay: k.noRelay, viaRelay: k.viaRelay })
 
 /** Lê as chaves; migra a config antiga de chave única (hy300.ai) uma vez. */
 export function loadStore(store: Store = globalThis.localStorage): AIStore {
@@ -136,16 +140,82 @@ export async function withRotation<T>(call: (cfg: AIConfig, k: AIKey) => Promise
   throw last
 }
 
-/** Testa a chave e lista os modelos (GET /models, compatível com OpenAI). */
-export async function listModels(k: Pick<AIKey, 'provider' | 'baseUrl' | 'key'>, fetchFn: typeof fetch = fetch): Promise<string[]> {
-  let r: Response
-  try {
-    r = await fetchFn(baseOf(k) + '/models', { headers: k.key ? { Authorization: `Bearer ${k.key}` } : {} })
-  } catch {
-    throw new Error('Não deu para falar com o provedor direto do navegador (bloqueio de CORS ou sem rede). Tente outro provedor ou use uma URL base com proxy em Opções avançadas.')
+export const RELAY_URL = '/api/ai/relay'
+export const CORS_MSG = 'Não deu para falar com o provedor direto do navegador (bloqueio de CORS ou sem rede).'
+
+type Dest = { baseUrl: string; key: string; noRelay?: boolean; viaRelay?: boolean }
+
+/**
+ * Chama o provedor. Direto do navegador; se falhar por rede/CORS (e o repasse não
+ * estiver desligado), tenta pelo projetor, que só encaminha (não grava a chave).
+ * Com viaRelay, vai direto pelo projetor. Só https passa pelo repasse.
+ */
+export async function aiFetch(d: Dest, path: string, init: { method?: 'GET' | 'POST'; body?: string } = {}, fetchFn: typeof fetch = fetch): Promise<{ r: Response; viaRelay: boolean }> {
+  const base = d.baseUrl.replace(/\/+$/, '')
+  const canRelay = !d.noRelay && base.startsWith('https://')
+  const relay = async () => {
+    let r: Response
+    try {
+      r = await fetchFn(RELAY_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ base, path, method: init.method ?? 'GET', key: d.key, body: init.body ?? '' }) })
+    } catch { throw new AIHttpError(0, CORS_MSG + ' O repasse pelo projetor também não respondeu.') }
+    if (!r.headers.get('X-AI-Relay') && !r.ok) throw new AIHttpError(r.status, `Repasse pelo projetor recusou (${r.status}): ${(await r.text()).slice(0, 200)}`)
+    return { r, viaRelay: true }
   }
-  if (r.status === 401 || r.status === 403) throw new Error(`Chave recusada pelo provedor (${r.status}). Confira se copiou a chave inteira.`)
-  if (!r.ok) throw new Error(`O provedor respondeu ${r.status}: ${(await r.text()).slice(0, 200)}`)
+  if (canRelay && d.viaRelay) return relay()
+  try {
+    const r = await fetchFn(base + path, {
+      method: init.method ?? 'GET',
+      headers: { ...(init.body ? { 'Content-Type': 'application/json' } : {}), ...(d.key ? { Authorization: `Bearer ${d.key}` } : {}) },
+      ...(init.body ? { body: init.body } : {}),
+    })
+    return { r, viaRelay: false }
+  } catch {
+    if (!canRelay) throw new AIHttpError(0, CORS_MSG + (d.noRelay ? ' Ligue "Usar o projetor como repasse" em Opções avançadas.' : ' Tente outro provedor ou uma URL base https.'))
+    return relay()
+  }
+}
+
+/** Mensagem do provedor (JSON {error:{message}} ou texto). */
+export async function errText(r: Response): Promise<string> {
+  const t = (await r.text()).slice(0, 400)
+  try { const j = JSON.parse(t); const m = j?.error?.message ?? j?.error ?? j?.message; if (typeof m === 'string') return m.slice(0, 200) } catch { /* texto */ }
+  return t.slice(0, 200)
+}
+
+/** Lembra que esta chave vai pelo projetor (o provedor bloqueia o navegador). */
+export function rememberRelay(id: string, store: Store = globalThis.localStorage) {
+  const s = loadStore(store)
+  const k = s.keys.find((x) => x.id === id)
+  if (k && !k.viaRelay) { k.viaRelay = true; saveStore(s, store) }
+}
+
+export type Ping = { ok: boolean; text: string; ms?: number; viaRelay?: boolean }
+
+/** Ping-pong: um chat mínimo com o modelo escolhido; mostra "pong" e a latência ou o erro real. */
+export async function pingModel(k: Pick<AIKey, 'provider' | 'baseUrl' | 'key' | 'model' | 'noRelay' | 'viaRelay'>, fetchFn: typeof fetch = fetch, now: () => number = () => performance.now()): Promise<Ping> {
+  if (!k.model) return { ok: false, text: 'Escolha um modelo (ou digite um em Modelo personalizado) para testar.' }
+  const t0 = now()
+  try {
+    const { r, viaRelay } = await aiFetch({ baseUrl: baseOf(k), key: k.key, noRelay: k.noRelay, viaRelay: k.viaRelay }, '/chat/completions', {
+      method: 'POST', body: JSON.stringify({ model: k.model, messages: [{ role: 'user', content: 'Responda só: pong' }], max_tokens: 16, temperature: 0 }),
+    }, fetchFn)
+    const ms = Math.round(now() - t0)
+    if (!r.ok) return { ok: false, viaRelay, ms, text: `Modelo ${k.model} falhou: HTTP ${r.status} — ${await errText(r)}` }
+    const j = await r.json().catch(() => null) as { choices?: { message?: { content?: string } }[] } | null
+    const said = (j?.choices?.[0]?.message?.content ?? '').trim()
+    if (!j?.choices) return { ok: false, viaRelay, ms, text: `Modelo ${k.model} respondeu algo inesperado.` }
+    return { ok: true, viaRelay, ms, text: `Modelo ${k.model} respondeu "${said.slice(0, 40) || '(vazio)'}" em ${ms} ms${viaRelay ? ' (via projetor)' : ''}.` }
+  } catch (e) {
+    return { ok: false, text: (e as Error).message }
+  }
+}
+
+/** Testa a chave e lista os modelos (GET /models, compatível com OpenAI). */
+export async function listModels(k: Pick<AIKey, 'provider' | 'baseUrl' | 'key' | 'noRelay' | 'viaRelay'>, fetchFn: typeof fetch = fetch, onVia?: (via: boolean) => void): Promise<string[]> {
+  const { r, viaRelay } = await aiFetch({ baseUrl: baseOf(k), key: k.key, noRelay: k.noRelay, viaRelay: k.viaRelay }, '/models', {}, fetchFn)
+  onVia?.(viaRelay)
+  if (r.status === 401 || r.status === 403) throw new AIHttpError(r.status, `Chave recusada pelo provedor (${r.status}): ${await errText(r)}`)
+  if (!r.ok) throw new AIHttpError(r.status, `O provedor respondeu ${r.status}: ${await errText(r)}`)
   const j = await r.json() as { data?: { id?: string; name?: string }[]; models?: { id?: string; name?: string }[] }
   const ids = (j.data ?? j.models ?? []).map((m) => (m.id ?? m.name ?? '').replace(/^models\//, '')).filter(Boolean)
   return [...new Set(ids)].sort()
