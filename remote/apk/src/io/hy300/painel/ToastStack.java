@@ -76,7 +76,7 @@ class ToastStack {
         it.view.animate().alpha(1f).translationX(0).setDuration(250).start();
         handler.postDelayed(it.gone, ttl * 1000L);
         String sound = in.getStringExtra("sound");
-        if (sound != null && sound.startsWith("https://")) playSound(sound);
+        if (sound != null && (sound.startsWith("https://") || LocalMedia.is(sound))) playSound(sound);
         return true;
     }
 
@@ -174,7 +174,7 @@ class ToastStack {
 
     private Drawable decode(String path) {
         try {
-            byte[] b = Files.readAllBytes(new File(path).toPath());
+            byte[] b = LocalMedia.is(path) ? LocalMedia.bytes(path) : Files.readAllBytes(new File(path).toPath());
             if (Build.VERSION.SDK_INT >= 28) return ImageDecoder.decodeDrawable(ImageDecoder.createSource(ByteBuffer.wrap(b)));
             Bitmap bm = BitmapFactory.decodeByteArray(b, 0, b.length);
             return bm == null ? null : new android.graphics.drawable.BitmapDrawable(ctx.getResources(), bm);
@@ -196,7 +196,7 @@ class ToastStack {
             p.setOnErrorListener((x, w, e) -> { stopSound(); return true; });
             player = p;
             p.prepareAsync();
-            handler.postDelayed(hush, 8000);
+            handler.postDelayed(hush, LocalMedia.is(url) ? 15500 : 8000); // o do aparelho ja vem cortado em 15 s
         } catch (Exception e) { stopSound(); }
     }
 

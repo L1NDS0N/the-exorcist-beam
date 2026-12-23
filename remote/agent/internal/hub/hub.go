@@ -50,12 +50,12 @@ type Hub struct {
 	OnChat func(from, to, text string)
 	// MediaOK (opcional) aceita reacoes com midia (img/som) vindas do navegador; sem ele, so emojis rapidos.
 	MediaOK func(kind, url string) bool
-	now    func() time.Time
-	mu     sync.Mutex
-	peers  map[*Peer]Online
-	sent   map[string][]time.Time // envios do ultimo segundo, por usuario
-	convs  map[string]*ring
-	seq    int64
+	now     func() time.Time
+	mu      sync.Mutex
+	peers   map[*Peer]Online
+	sent    map[string][]time.Time // envios do ultimo segundo, por usuario
+	convs   map[string]*ring
+	seq     int64
 }
 
 func New(now func() time.Time) *Hub {
@@ -210,7 +210,7 @@ func (h *Hub) Handle(p *Peer, raw []byte) {
 // Quem chama ja validou a URL na lista de fontes (games.ReactionImageOK / sounds.Valid);
 // fica so a referencia, no mesmo historico curto (e limite) das mensagens.
 func (h *Hub) React(from, kind, url, label string) bool {
-	if (kind != "img" && kind != "sound") || !strings.HasPrefix(url, "https://") || len(url) > 2048 {
+	if (kind != "img" && kind != "sound") || !(strings.HasPrefix(url, "https://") || strings.HasPrefix(url, "/blob/")) || len(url) > 2048 {
 		return false
 	}
 	label = clean(label)

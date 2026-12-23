@@ -1,5 +1,7 @@
 import { stopPreview } from '../lib/reactions'
 import type { MediaItem } from '../lib/favorites'
+import { uploadOwn } from '../lib/ownmedia'
+import { notify } from '../lib/store'
 import { MediaPicker, type SoundHit } from './MediaPicker'
 import { Sheet } from './Sheet'
 
@@ -12,13 +14,23 @@ export function ReactionSheet(p: {
   title: string
   searchSounds: (q: string) => Promise<SoundHit[]>
   onPick: (it: MediaItem) => void
+  /** Sala de jogo: convidado sem conta envia a própria mídia por ela. */
+  room?: string
   onClose: () => void
 }) {
   const close = () => { stopPreview(); p.onClose() }
+  const pick = async (it: MediaItem) => {
+    if (it.file) {
+      try { it = { kind: it.kind, label: it.label, url: await uploadOwn(it.file, p.room) } }
+      catch (e) { notify((e as Error).message); return }
+    }
+    p.onPick(it)
+    close()
+  }
   return (
     <Sheet title={p.title} onClose={close}>
       <div data-testid="react-picker">
-        <MediaPicker searchSounds={p.searchSounds} onPick={(it) => { p.onPick(it); close() }} />
+        <MediaPicker own searchSounds={p.searchSounds} onPick={pick} />
       </div>
     </Sheet>
   )

@@ -8,32 +8,36 @@ import { useSWR } from '../lib/swr'
 import { LazyAnim } from './LazyAnim'
 import { Tabs } from './Tabs'
 import { Icon } from './Icon'
+import { OwnMedia } from './OwnMedia'
 
 export type SoundHit = { title: string; url: string }
-type Tab = 'fav' | 'recent' | 'emoji' | 'anim' | 'meme' | 'imgflip' | 'gif' | 'som'
-type Pick = (it: MediaItem) => void
+type Tab = 'own' | 'fav' | 'recent' | 'emoji' | 'anim' | 'meme' | 'imgflip' | 'gif' | 'som'
+type Pick = (it: MediaItem) => unknown
 
 /**
  * Seletor de mídia compartilhado (reações do jogo, mensagem na tela…): Favoritos e Recentes
  * (só no navegador) + as fontes Noto, memegen, Imgflip, Wikimedia e MyInstants.
  */
 export function MediaPicker(p: {
-  onPick: (it: MediaItem) => void
+  onPick: (it: MediaItem) => unknown
+  /** Oferece imagem e áudio do próprio aparelho; o item chega com `file`, ainda por enviar. */
+  own?: boolean
   /** Sem ela, só imagens (ex.: foto do perfil): some a aba de sons e os sons salvos. */
   searchSounds?: (q: string) => Promise<SoundHit[]>
   soundAction?: string
 }) {
   const [tab, setTab] = createSignal<Tab>(favorites().length ? 'fav' : 'emoji')
   onCleanup(stopPreview)
-  const pick: Pick = (it) => { stopPreview(); markUsed(it); p.onPick(it) }
+  const pick: Pick = (it) => { stopPreview(); if (!it.file) markUsed(it); return p.onPick(it) }
   const action = p.soundAction ?? 'Enviar'
   const only = (l: MediaItem[]) => (p.searchSounds ? l : l.filter((i) => i.kind === 'img'))
   return (
     <div class="g-react" data-testid="media-picker">
       <Tabs label="Tipo de mídia" value={tab()} onPick={(t) => { stopPreview(); setTab(() => t) }}
-        items={[['fav', '★ Favoritos'], ['recent', 'Recentes'], ['emoji', 'Emojis · Noto'], ['anim', 'Animados · memegen'], ['meme', 'Memes · memegen'], ['imgflip', 'Memes · Imgflip'], ['gif', 'GIFs · Wikimedia'], ...(p.searchSounds ? [['som', 'Sons · MyInstants'] as [Tab, string]] : [])]} />
+        items={[['fav', '★ Favoritos'], ['recent', 'Recentes'], ...(p.own ? [['own', 'Do meu aparelho'] as [Tab, string]] : []), ['emoji', 'Emojis · Noto'], ['anim', 'Animados · memegen'], ['meme', 'Memes · memegen'], ['imgflip', 'Memes · Imgflip'], ['gif', 'GIFs · Wikimedia'], ...(p.searchSounds ? [['som', 'Sons · MyInstants'] as [Tab, string]] : [])]} />
       <Show when={tab() === 'fav'}><Saved items={only(favorites())} pick={pick} action={action} empty="Toque na ⭐ de um emoji, meme, GIF ou som para guardar aqui." /></Show>
       <Show when={tab() === 'recent'}><Saved items={only(recentItems())} pick={pick} action={action} empty="Os últimos 24 itens que você usar aparecem aqui." /></Show>
+      <Show when={tab() === 'own'}><OwnMedia pick={pick} action={action} /></Show>
       <Show when={tab() === 'emoji'}><Emojis pick={pick} /></Show>
       <Show when={tab() === 'anim'}><Memes animated pick={pick} /></Show>
       <Show when={tab() === 'meme'}><Memes animated={false} pick={pick} /></Show>

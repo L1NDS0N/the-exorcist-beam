@@ -1,5 +1,7 @@
 import { For, Show, createSignal, onCleanup } from 'solid-js'
 import { api } from '../lib/api'
+import { uploadOwn } from '../lib/ownmedia'
+import type { MediaItem } from '../lib/favorites'
 import { notify } from '../lib/store'
 import { stopPreview } from '../lib/reactions'
 import { AsyncButton } from '../components/AsyncButton'
@@ -10,7 +12,7 @@ import { MediaPicker } from '../components/MediaPicker'
 
 const MAX = 500
 const ttls: [string, string][] = [['0', 'Até fechar'], ['5', '5 s'], ['10', '10 s'], ['30', '30 s']]
-type Pick = { url: string; label: string }
+type Pick = { url: string; label: string; file?: Blob }
 
 /** Mensagem na tela do projetor (#57): texto, imagem/meme e som num popup sobre o que estiver passando. */
 export function ScreenMessage() {
@@ -21,11 +23,22 @@ export function ScreenMessage() {
   const [img, setImg] = createSignal<Pick | null>(null)
   const [snd, setSnd] = createSignal<Pick | null>(null)
   onCleanup(stopPreview)
+  // a prévia do seletor some com ele; aqui o item tem o próprio endereço
+  const held: string[] = []
+  onCleanup(() => held.forEach((u) => URL.revokeObjectURL(u)))
+  const hold = (it: MediaItem): Pick => {
+    if (!it.file) return { url: it.url, label: it.label }
+    const url = URL.createObjectURL(it.file)
+    held.push(url)
+    return { url, label: it.label, file: it.file }
+  }
   const empty = () => !text().trim() && !img() && !snd()
   const send = async () => {
     try {
       stopPreview()
-      await api.screenMessage({ text: text().trim(), image: img()?.url, sound: snd()?.url, ttl: Number(ttl()), big: big(), style: style() })
+      // a do próprio aparelho só sobe agora: no projetor ela vale 1 minuto
+      const where = async (x: Pick | null) => (x?.file ? uploadOwn(x.file) : x?.url)
+      await api.screenMessage({ text: text().trim(), image: await where(img()), sound: await where(snd()), ttl: Number(ttl()), big: big(), style: style() })
       notify('Mensagem na tela do projetor')
     } catch (e) { notify((e as Error).message.trim() || 'Não deu para mostrar a mensagem') }
   }
@@ -68,9 +81,9 @@ export function ScreenMessage() {
         </div>
       </section>
       <section class="card">
-        <CardHead title="Imagem ou som" icon="camera" info="Opcional: um emoji, meme, GIF ou som (com favoritos e recentes guardados só neste navegador) vão junto com o texto (ou sozinhos). O som toca no projetor por até 8 s, em volume moderado." />
-        <MediaPicker soundAction="Escolher" searchSounds={(q) => api.soundSearch(q).then((r) => r.sounds)}
-          onPick={(it) => (it.kind === 'sound' ? setSnd : setImg)({ url: it.url, label: it.label })} />
+        <CardHead title="Imagem ou som" icon="camera" info="Opcional: um emoji, meme, GIF ou som (com favoritos e recentes guardados só neste navegador) vão junto com o texto (ou sozinhos). O som toca no projetor por até 8 s (15 s se for do seu aparelho), em volume moderado. O que vem do seu aparelho não fica gravado no projetor." />
+        <MediaPicker own soundAction="Escolher" searchSounds={(q) => api.soundSearch(q).then((r) => r.sounds)}
+          onPick={(it) => (it.kind === 'sound' ? setSnd : setImg)(hold(it))} />
       </section>
     </>
   )

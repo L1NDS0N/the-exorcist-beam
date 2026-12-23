@@ -63,6 +63,8 @@ type Manager struct {
 	Scores *Scores
 	// Seen: palavras ja sorteadas pela familia (nao repetir entre partidas).
 	Seen *Seen
+	// LocalMedia (opcional) aceita a midia mandada do aparelho de alguem (#113).
+	LocalMedia func(kind, u string) bool
 
 	defs  []Def
 	now   func() time.Time

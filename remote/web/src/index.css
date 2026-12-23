@@ -615,6 +615,8 @@ input[type="search"]::-webkit-search-cancel-button { filter: invert(.7); }
 .g-sounds.skeleton li { height: 32px; }
 .g-sound-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Mensagem na tela (#57) */
+.own-media, .own-preview { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.own-preview img { max-width: 100%; max-height: 220px; border-radius: 12px; object-fit: contain; }
 .msg-extras { display: flex; flex-wrap: wrap; gap: 8px; }
 .msg-extras .chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 4px 2px 8px; border-radius: 999px; background: var(--surface-2); }
 .msg-extras .chip img { border-radius: 6px; object-fit: contain; }

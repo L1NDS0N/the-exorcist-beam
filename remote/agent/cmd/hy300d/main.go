@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/blobs"
 	"io"
 	"log"
 	"net"
@@ -271,6 +272,7 @@ func main() {
 		log.Fatal(err)
 	}
 	srv.Addr = *addr
+	srv.LocalAddr = *localAddr
 	txt := map[string]string{"version": version, "https": "0"}
 	if srv.TLS {
 		cert, err := tlsx.LoadOrCreate(file("cert.pem"), tlsx.LocalIPs(), time.Now())
@@ -769,7 +771,13 @@ func popup(srv *api.Server, runner device.Runner) api.PopupFunc {
 		if p.Style == guard.StyleToast && (a.TTL == 0 || a.TTL > 10) {
 			a.TTL = 6 // toast sempre some sozinho
 		}
-		if p.Image != "" {
+		local := "http://" + srv.LocalAddr // o app busca da RAM do agente: nada vai para o disco
+		if strings.HasPrefix(p.Sound, blobs.Prefix) {
+			a.Sound = local + p.Sound
+		}
+		if strings.HasPrefix(p.Image, blobs.Prefix) {
+			a.Anim = local + p.Image
+		} else if p.Image != "" {
 			f := alertDir + "/popup.img" // um so: a mensagem nova substitui a anterior
 			if err := fetchSmall(ctx, srv.HTTP, p.Image, f, 4<<20); err != nil {
 				return fmt.Errorf("não deu para baixar a imagem: %w", err)

@@ -3,7 +3,7 @@ import { me } from './auth'
 
 /** Item de mídia que o seletor compartilhado manda: imagem (emoji, meme, GIF) ou som. */
 export type MediaKind = 'img' | 'sound'
-export type MediaItem = { kind: MediaKind; url: string; label: string; still?: string }
+export type MediaItem = { kind: MediaKind; url: string; label: string; still?: string; /** Do próprio aparelho: falta enviar (ownmedia.ts). */ file?: Blob }
 
 export const MAX_FAVS = 200
 export const MAX_RECENTS = 24

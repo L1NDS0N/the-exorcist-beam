@@ -101,6 +101,10 @@ func ReactionImageOK(u string) bool {
 	return false
 }
 
+func (r *Room) localMedia(kind, u string) bool {
+	return r.m.LocalMedia != nil && r.m.LocalMedia(kind, u)
+}
+
 // reactLocked manda a reacao (imagem ou som) a todas as telas; nao fica no estado.
 func (r *Room) reactLocked(p *Player, kind, u, label string) error {
 	if p.Muted {
@@ -108,11 +112,11 @@ func (r *Room) reactLocked(p *Player, kind, u, label string) error {
 	}
 	switch kind {
 	case "img":
-		if !ReactionImageOK(u) {
+		if !ReactionImageOK(u) && !r.localMedia(kind, u) {
 			return errors.New("reação inválida")
 		}
 	case "sound":
-		if !sounds.Valid(u) {
+		if !sounds.Valid(u) && !r.localMedia(kind, u) {
 			return errors.New("som inválido")
 		}
 	default:

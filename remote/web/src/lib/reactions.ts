@@ -1,5 +1,6 @@
 import { createSignal } from 'solid-js'
 import type { Reaction } from './games'
+import { isOwn } from './ownmedia'
 
 /**
  * Reações da sala (#68): toasts no telão e sons de meme do MyInstants.
@@ -61,7 +62,7 @@ export class SoundQueue {
     this.cur = a
     a.volume = this.volume()
     a.onended = a.onerror = () => this.next()
-    this.timer = setTimeout(() => this.next(), this.limitMs)
+    this.timer = setTimeout(() => this.next(), isOwn(url) ? 15500 : this.limitMs) // o do aparelho já vem cortado
     a.play().catch(() => this.next())
   }
 }

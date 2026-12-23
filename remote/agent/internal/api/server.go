@@ -19,6 +19,7 @@ import (
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/adbwifi"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/apps"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/auth"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/blobs"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/device"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/games"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/sounds"
@@ -51,10 +52,12 @@ type Server struct {
 	Config    *settings.Store
 	Apps      *apps.Catalog
 	Cert      *acmex.Manager
-	CertPin   string     // SHA-256 (hex) do certificado autoassinado: o WebView do telao so confia nele
-	Google    GoogleAuth // login com Google (fluxo de dispositivo); nil = desligado
-	Ask       Asker      // confirmacao na tela do projetor
-	Popup     PopupFunc  // mensagem na tela (#57); nil = desligado
+	blobs     blobs.Store // midia mandada do aparelho, so na RAM (#113)
+	LocalAddr string      // servidor so-local, de onde o APK busca
+	CertPin   string      // SHA-256 (hex) do certificado autoassinado: o WebView do telao so confia nele
+	Google    GoogleAuth  // login com Google (fluxo de dispositivo); nil = desligado
+	Ask       Asker       // confirmacao na tela do projetor
+	Popup     PopupFunc   // mensagem na tela (#57); nil = desligado
 	popup     popupState
 	HTTP      *http.Client // saida para a internet (foto do Google)
 	gflows    googleFlows
@@ -134,6 +137,7 @@ func (s *Server) Handler() http.Handler {
 	s.screenRoutes(m)
 	s.audioRoutes(m)
 	s.gamesRoutes(m)
+	s.blobRoutes(m)
 	m.HandleFunc("GET /api/health", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, map[string]any{"status": "ok", "version": s.Version})
 	})
