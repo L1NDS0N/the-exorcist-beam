@@ -6,7 +6,7 @@ test('Batata Quente: sílaba no telão, bomba passa, repetida não vale e o anfi
   test.setTimeout(60_000)
   await ensureLogin(page)
   const { tv, guests: [bia], end } = await openTable(page, browser, contextOptions, ['Bia'])
-  await page.getByTestId('game-item').filter({ hasText: 'Batata Quente' }).click()
+  await page.getByTestId('game-item').filter({ has: page.getByText('Batata Quente Silábica', { exact: true }) }).click()
   await page.getByLabel('Pavio').selectOption('20')
   await page.getByRole('button', { name: 'Começar' }).click()
 
@@ -30,7 +30,7 @@ test('Quiz Relâmpago: emoji no telão, resposta errada avisa e a certa só apar
   test.setTimeout(60_000)
   await ensureLogin(page)
   const { tv, guests: [bia] } = await openTable(page, browser, contextOptions, ['Bia'])
-  await page.getByTestId('game-item').filter({ hasText: 'Quiz Relâmpago' }).click()
+  await page.getByTestId('game-item').filter({ has: page.getByText('Quiz Relâmpago', { exact: true }) }).click()
   await page.getByLabel('Perguntas').selectOption('5')
   await page.getByText('Opções avançadas').click()
   await page.getByLabel('Tempo').selectOption('15')

@@ -70,7 +70,7 @@ function ClueForm(p: P) {
         <For each={[1, 2, 3, 4, 5, 6, 7, 8, 9]}>{(x) => <option value={String(x)}>{x}</option>}</For>
       </select>
       <button class="primary" type="submit" disabled={!!problem()}>Dar pista</button>
-      <Show when={word().trim() && problem()}><p class="hint" style={{ margin: 0 }}>{problem()}</p></Show>
+      <Show when={word().trim() && problem()}><p class="hint">{problem()}</p></Show>
     </form>
   )
 }
@@ -100,7 +100,7 @@ function Phone(p: P) {
       <Match when={true}>
         <p class={`gd-turn ${tone[v().turn]}`}>Vez do time {teamNames[v().turn]}{v().team >= 0 ? (myTurn() ? ' (o seu!)' : '') : ''}</p>
         <Show when={v().phase === 'guess'}><p class="gd-clue"><b>{v().clue.word}</b> {v().clue.n} <small>· ainda cabem {v().left}</small></p></Show>
-        <Show when={v().master}><p class="hint" style={{ margin: 0 }}>Você é mestre: só você e o outro mestre veem as cores. Não entregue nada!</p></Show>
+        <Show when={v().master}><p class="hint">Você é mestre: só você e o outro mestre veem as cores. Não entregue nada!</p></Show>
         <Show when={v().phase === 'clue' && iAmMaster()}><ClueForm {...p} /></Show>
         <Show when={v().phase === 'clue' && !iAmMaster()}><p class="muted">{nameOf(p, v().masters[v().turn])} está pensando na pista…</p></Show>
         <Board {...p} vote={voter() ? (i) => p.link.act('vote', i) : undefined} mine={mine()} />

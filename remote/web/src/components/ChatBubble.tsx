@@ -1,8 +1,22 @@
-import { Match, Switch, createSignal, onCleanup } from 'solid-js'
+import { Match, Switch, createSignal, onCleanup, onSettled } from 'solid-js'
 import { bubble } from '../lib/chat'
+import { openDialog } from '../lib/dialog'
 import { Icon } from './Icon'
 
 let playing: HTMLAudioElement | null = null
+
+/** Reação em tela cheia: toque ou Esc fecha. */
+function Zoom(p: { url: string; alt: string; onClose: () => void }) {
+  let box!: HTMLDivElement
+  let release = () => {}
+  onSettled(() => { release = openDialog(box, () => p.onClose()) })
+  onCleanup(() => release())
+  return (
+    <div class="react-zoom" ref={box} tabindex={-1} role="dialog" aria-modal="true" aria-label="Reação ampliada" onClick={(e) => { e.stopPropagation(); p.onClose() }}>
+      <img src={p.url} alt={p.alt} referrerpolicy="no-referrer" />
+    </div>
+  )
+}
 
 /** Conteúdo de uma linha do chat: texto, emoji grande, miniatura (clique amplia) ou chip de som com prévia. */
 export function ChatBubble(p: { m: Parameters<typeof bubble>[0] }) {
@@ -28,11 +42,7 @@ export function ChatBubble(p: { m: Parameters<typeof bubble>[0] }) {
           <button type="button" class="react-thumb" aria-label="Ampliar reação" data-tip="Ampliar" onClick={(e) => { e.stopPropagation(); setBig(true) }}>
             <img src={x().url} alt={x().alt} loading="lazy" decoding="async" referrerpolicy="no-referrer" />
           </button>
-          {big() && (
-            <div class="react-zoom" role="dialog" aria-label="Reação ampliada" onClick={(e) => { e.stopPropagation(); setBig(false) }}>
-              <img src={x().url} alt={x().alt} referrerpolicy="no-referrer" />
-            </div>
-          )}
+          {big() && <Zoom url={x().url} alt={x().alt} onClose={() => setBig(false)} />}
         </>
       )}</Match>
       <Match when={b().kind === 'sound' && (b() as { url: string; name: string })}>{(x) => (

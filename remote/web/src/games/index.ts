@@ -1,6 +1,7 @@
 import { lazy, type Component } from 'solid-js'
 import type { RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
+import './games.css'
 
 /** Telas de um jogo. As regras ficam no projetor (agent/internal/games). */
 export type GameUI = {

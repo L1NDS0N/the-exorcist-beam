@@ -74,7 +74,7 @@ export function Logs() {
         <button onClick={() => setFrozen(frozen() ? null : lines())} aria-pressed={String(!!frozen()) as 'true' | 'false'}>{frozen() ? 'Continuar' : 'Pausar'}</button>
         <AsyncButton disabled={!shown().length} run={download}>Baixar</AsyncButton>
       </div>
-      <p class="hint" role="status" style={{ margin: 0 }}>
+      <p class="hint" role="status">
         {frozen() ? 'Pausado' : on() ? 'Ao vivo' : 'Conectando aos logs do projetor…'} · {shown().length} linha(s){shown().length > maxShown ? `, as últimas ${maxShown} na tela` : ''}
       </p>
       <div class="log" ref={box} tabindex={0} role="region" aria-label="Linhas do log" data-testid="log-lines"

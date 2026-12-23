@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { gestureFor, isTypingTarget, shortcutFor } from './keymap'
+import { gestureFor, isKeyboardFocus, isTypingTarget, shortcutFor } from './keymap'
 
 describe('shortcutFor', () => {
   it('setas, enter e esc viram teclas do controle', () => {
@@ -16,6 +16,16 @@ describe('shortcutFor', () => {
     expect(shortcutFor({ key: 'r', ctrlKey: true })).toBeNull()
     expect(shortcutFor({ key: 'ArrowUp', ctrlKey: true })).toBeNull()
     expect(shortcutFor({ key: 'q' })).toBeNull()
+  })
+})
+
+describe('isKeyboardFocus', () => {
+  const el = (tagName: string, visible: boolean) => ({ tagName, matches: () => visible }) as unknown as Element
+  it('Enter e espaço ficam com o botão só quando o foco veio do teclado', () => {
+    expect(isKeyboardFocus(el('BUTTON', true))).toBe(true)
+    expect(isKeyboardFocus(el('BUTTON', false))).toBe(false)
+    expect(isKeyboardFocus(el('SECTION', true))).toBe(false)
+    expect(isKeyboardFocus(null)).toBe(false)
   })
 })
 

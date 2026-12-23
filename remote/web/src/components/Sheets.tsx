@@ -6,6 +6,7 @@ import { DPad, MainKeys, AppsRow, MoreKeys, type Handlers } from './Remote'
 import { Touchpad } from './Touchpad'
 import { Sheet } from './Sheet'
 import { Icon } from './Icon'
+import { Seg } from './Seg'
 import { AsyncButton } from './AsyncButton'
 import { createTypingQueue, diffInput } from '../lib/typing'
 import type { RemoteKey } from '../lib/keymap'
@@ -15,10 +16,7 @@ export function ControlSheet(p: { onClose: () => void; on: Handlers; pad?: boole
   const [mode, setMode] = createSignal<'buttons' | 'pad'>(p.pad ? 'pad' : 'buttons')
   return (
     <Sheet title="Controle" onClose={p.onClose}>
-      <div class="seg" role="group" aria-label="Modo do controle">
-        <button aria-pressed={String(mode() === 'buttons') as 'true' | 'false'} onClick={() => setMode('buttons')}>Botões</button>
-        <button aria-pressed={String(mode() === 'pad') as 'true' | 'false'} onClick={() => setMode('pad')}>Touchpad</button>
-      </div>
+      <Seg label="Modo do controle" value={mode()} onPick={setMode} items={[['buttons', 'Botões'], ['pad', 'Touchpad']]} />
       <Show when={mode() === 'buttons'} fallback={<Touchpad />}>
         <DPad />
       </Show>
@@ -65,7 +63,7 @@ export function TextSheet(p: { onClose: () => void }) {
         <button data-tip="Apagar" aria-label="Apagar" onClick={del}><Icon name="backspace" /></button>
         <button class="with-icon" onClick={enter}><Icon name="enter" /> Enter</button>
       </div>
-      <p class="hint" style={{ margin: 0 }}>Cada letra vai na hora para o campo selecionado no projetor (ex.: busca do Flow ou do Prime). Com o campo vazio, as setas e o apagar vão direto ao projetor.</p>
+      <p class="hint">Cada letra vai na hora para o campo selecionado no projetor (ex.: busca do Flow ou do Prime). Com o campo vazio, as setas e o apagar vão direto ao projetor.</p>
     </Sheet>
   )
 }
@@ -115,7 +113,7 @@ export function ScheduleSheet(p: { onClose: () => void }) {
       <Show when={state()?.schedule}>
         <div class="card" style={{ 'flex-direction': 'row', 'align-items': 'center' }}>
           <Icon name="clock" />
-          <span style={{ flex: 1 }}>Ativo: faltam {countdown(scheduleRemaining() ?? 0)}</span>
+          <span class="grow">Ativo: faltam {countdown(scheduleRemaining() ?? 0)}</span>
           <button class="danger" style={{ background: 'none' }} onClick={cancel}>Cancelar</button>
         </div>
       </Show>
@@ -130,7 +128,7 @@ export function ScheduleSheet(p: { onClose: () => void }) {
         </For>
       </div>
       <Show when={actions().includes('poweroff')}>
-        <p class="hint" style={{ margin: 0 }}>Desligado, o painel não alcança o projetor. Para ligar de novo, use o botão do aparelho ou o controle.</p>
+        <p class="hint">Desligado, o painel não alcança o projetor. Para ligar de novo, use o botão do aparelho ou o controle.</p>
       </Show>
       <span class="hint">Quando</span>
       <div class="grid3">
@@ -146,7 +144,7 @@ export function ScheduleSheet(p: { onClose: () => void }) {
       <input type="number" min="1" max="1440" inputmode="numeric" placeholder="Outro tempo, em minutos" aria-label="Minutos personalizados"
         value={custom()} onInput={(e) => setCustom(e.currentTarget.value)} />
       <Show when={now() && actions().includes('poweroff')}>
-        <p class="hint" style={{ margin: 0 }}>Desligar não roda na hora; escolha um tempo.</p>
+        <p class="hint">Desligar não roda na hora; escolha um tempo.</p>
       </Show>
       <AsyncButton class="primary" run={submit} disabled={!valid()}>{now() ? 'Executar agora' : `Programar para ${clock(at())}`}</AsyncButton>
     </Sheet>

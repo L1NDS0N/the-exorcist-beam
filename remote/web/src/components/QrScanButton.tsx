@@ -26,11 +26,11 @@ export function QrScanButton(p: { onText: (t: string) => void; onError?: (m: str
   return (
     <Show when={canScanQr()}>
       <Show when={open()} fallback={
-        <button class="with-icon" type="button" onClick={start} disabled={p.disabled} style={{ padding: '10px' }}>
+        <button class="with-icon" type="button" onClick={start} disabled={p.disabled}>
           <Icon name="qrcode" /> {p.label ?? 'Ler QR com a câmera'}
         </button>}>
         <video ref={video} muted playsinline aria-label="Câmera lendo o QR" style={{ width: '100%', 'border-radius': '8px', background: '#000' }} />
-        <button type="button" onClick={stop} style={{ padding: '10px' }}>Cancelar leitura</button>
+        <button type="button" onClick={stop}>Cancelar leitura</button>
       </Show>
     </Show>
   )

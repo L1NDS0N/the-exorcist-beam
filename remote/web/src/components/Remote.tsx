@@ -106,7 +106,7 @@ export function AppsRow(p: { max?: number; grid?: boolean }) {
         </div>
         </Show>
       }>
-        <p class="hint" role="status" data-testid="apps-erro">Não deu para carregar os apps · <AsyncButton class="ghost" run={() => apps.revalidate()} disabled={apps.loading()}>Tentar de novo</AsyncButton></p>
+        <p class="hint" role="status" data-testid="apps-erro">Não deu para carregar os apps · <AsyncButton run={() => apps.revalidate()} disabled={apps.loading()}>Tentar de novo</AsyncButton></p>
       </Show>
     }>
       <div class={p.grid ? 'apps-row grid' : 'apps-row'} role="group" aria-label="Apps">

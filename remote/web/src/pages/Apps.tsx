@@ -3,11 +3,13 @@ import { api, type ManagedApp, type StoreHit } from '../lib/api'
 import { me } from '../lib/auth'
 import { notify } from '../lib/store'
 import { useSWR } from '../lib/swr'
+import { CardHead } from '../components/CardHead'
 import { Icon } from '../components/Icon'
 import { AsyncButton, Spinner } from '../components/AsyncButton'
 import { Tabs, useTab, type TabItem } from '../components/Tabs'
 import { Exorcism } from './Exorcism'
 import { Assistant } from './Assistant'
+import { Seg } from '../components/Seg'
 
 type Tab = 'installed' | 'store' | 'exorcism' | 'assistant'
 
@@ -92,10 +94,10 @@ function Installed() {
       <section class="card">
         <div class="app-toolbar">
           <input type="search" placeholder="Buscar app" aria-label="Buscar app" value={q()} onInput={(e) => setQ(e.currentTarget.value)} />
-          <div class="seg" role="group" aria-label="Tipo de app">
-            <button aria-pressed={String(!system()) as 'true' | 'false'} onClick={() => setSystem(false)} data-tip="Apps que você instalou e os desativados">Meus apps</button>
-            <button aria-pressed={String(system()) as 'true' | 'false'} onClick={() => setSystem(true)} data-tip="Apps que vieram com o projetor">Sistema</button>
-          </div>
+          <Seg label="Tipo de app" value={system()} onPick={setSystem} items={[
+            [false, 'Meus apps', 'Apps que você instalou e os desativados'],
+            [true, 'Sistema', 'Apps que vieram com o projetor'],
+          ]} />
           <Show when={admin()}>
             <label class={uploading() ? 'drop compact busy' : 'drop compact'}>
               {uploading() ? <Spinner /> : <Icon name="upload" />}
@@ -174,10 +176,7 @@ function Store() {
   return (
     <>
       <section class="card">
-        <div class="card-head">
-          <h2>Loja F-Droid</h2>
-          <span class="info" tabindex="0" aria-label="Sobre a loja" data-tip="Apps livres e sem anúncios do F-Droid. O projetor baixa e instala sozinho, sem abrir nada na tela.">i</span>
-        </div>
+        <CardHead title="Loja F-Droid" info="Apps livres e sem anúncios do F-Droid. O projetor baixa e instala sozinho, sem abrir nada na tela." />
         <form onSubmit={search} class="link-row">
           <input ref={q} type="search" placeholder="Buscar (ex.: NewPipe, VLC)" aria-label="Buscar no F-Droid" data-testid="store-q" />
           <button class="primary with-icon" type="submit" disabled={searching()}>

@@ -5,6 +5,7 @@ import { api } from '../lib/api'
 import { NowPlaying } from '../components/NowPlaying'
 import { Icon } from '../components/Icon'
 import { MediaCard } from '../components/MediaCard'
+import { Seg } from '../components/Seg'
 import { createMouseSender, mirrorKey } from '../lib/mouse'
 
 type Q = 'baixa' | 'media' | 'alta'
@@ -224,7 +225,7 @@ export function Mirror() {
       <>
         <div class="card">
           <h2><Icon name="cast" /> Espelho ao vivo</h2>
-          <p class="muted" style={{ margin: 0, 'font-size': '13px' }}>
+          <p class="muted" style={{ 'font-size': '13px' }}>
             {location.protocol === 'https:' ? 'Este navegador não decodifica vídeo (WebCodecs). Use Chrome, Edge ou Safari recente.'
               : 'O vídeo ao vivo precisa de conexão segura. Abra o painel por https://.'}
           </p>
@@ -238,7 +239,7 @@ export function Mirror() {
             <Show when={shotUrl()} fallback={<div class="shot" />}><img src={shotUrl()!} alt="" /></Show>
             <span class="play"><Icon name="cast" /> Toque para ver ao vivo</span>
           </button>
-          <p class="hint" style={{ margin: 0 }}>Nada é transmitido até você tocar. Ao sair desta aba, a transmissão para.</p>
+          <p class="hint">Nada é transmitido até você tocar. Ao sair desta aba, a transmissão para.</p>
         </>
       }>
       <div class={`mirror-wrap${fs() ? ' fs' : ''}${fs() && coarse ? ' fs-mobile' : ''}${fs() && !ui() ? ' idle' : ''}`} ref={wrap} onPointerMove={() => fs() && poke()} onPointerDown={() => fs() && poke()}>
@@ -255,54 +256,34 @@ export function Mirror() {
         </Show>
       </section>
       <div class="mirror-bar">
-        <div class="seg" style={{ 'grid-template-columns': 'repeat(3, 1fr)', flex: 1 }} role="group" aria-label="Qualidade">
-          <button data-tip="Mais rápido, menos detalhe" aria-pressed={String(q() === 'baixa') as 'true' | 'false'} onClick={() => changeQ('baixa')}>Leve</button>
-          <button data-tip="Equilíbrio entre rapidez e detalhe" aria-pressed={String(q() === 'media') as 'true' | 'false'} onClick={() => changeQ('media')}>Normal</button>
-          <button data-tip="Mais detalhe, pode atrasar" aria-pressed={String(q() === 'alta') as 'true' | 'false'} onClick={() => changeQ('alta')}>Nítida</button>
-        </div>
-        <div class="seg" style={{ 'grid-template-columns': 'repeat(3, 1fr)', flex: '0 0 150px' }} role="group" aria-label="Teto de FPS">
-          {[15, 30, 60].map((n) => (
-            <button aria-pressed={String(maxFps() === n) as 'true' | 'false'} onClick={() => pickFps(n)} data-tip={`Desenhar no máximo ${n} quadros por segundo`}>{n}</button>
-          ))}
-        </div>
-        <div class="seg" style={{ 'grid-template-columns': 'repeat(2, 1fr)', flex: '0 0 130px' }} role="group" aria-label="Modo do ponteiro">
-          <button data-testid="mirror-mode-touch" data-tip="Clique vira toque na tela" aria-pressed={String(ptr() === 'touch') as 'true' | 'false'} onClick={() => setPtr('touch')}>Toque</button>
-          <button data-testid="mirror-mode-mouse" data-tip="Modo mouse: seta do Android; direito = voltar, roda = rolar" aria-pressed={String(ptr() === 'mouse') as 'true' | 'false'} onClick={() => setPtr('mouse')}>Mouse</button>
-        </div>
+        <Seg label="Qualidade" value={q()} onPick={changeQ} items={[['baixa', 'Leve', 'Mais rápido, menos detalhe'], ['media', 'Normal', 'Equilíbrio entre rapidez e detalhe'], ['alta', 'Nítida', 'Mais detalhe, pode atrasar']]} />
+        <Seg label="Teto de FPS" value={maxFps()} onPick={pickFps} items={[15, 30, 60].map((n) => [n, String(n), `Desenhar no máximo ${n} quadros por segundo`])} />
+        <Seg label="Modo do ponteiro" testid="mirror-mode" value={ptr()} onPick={setPtr} items={[['touch', 'Toque', 'Clique vira toque na tela'], ['mouse', 'Mouse', 'Modo mouse: seta do Android; direito = voltar, roda = rolar']]} />
         <button class="touch-toggle" aria-pressed={String(touch()) as 'true' | 'false'} data-testid="mirror-touch" data-tip="Toque e mouse na tela espelhada" aria-label="Toque e mouse na tela espelhada" onClick={() => setTouch(!touch())}><Icon name="finger" /></button>
         <button class="touch-toggle" data-testid="mirror-fullscreen" data-tip={fs() ? 'Sair da tela cheia (F)' : 'Tela cheia (F)'} aria-label={fs() ? 'Sair da tela cheia' : 'Tela cheia'} onClick={toggleFs}><Icon name={fs() ? 'minimize' : 'maximize'} /></button>
-        <button onClick={stop} style={{ padding: '8px 14px' }}>Parar</button>
-        <span class="muted" data-testid="mirror-stats" style={{ 'font-size': '12px', 'white-space': 'nowrap' }}>{fps()} fps · {kbps()} kbps</span>
+        <button onClick={stop}>Parar</button>
+        <span class="hint" data-testid="mirror-stats">{fps()} fps · {kbps()} kbps</span>
       </div>
-      <div class="keys" style={{ 'grid-template-columns': 'repeat(3, minmax(0, 1fr))' }}>
+      <div class="keys nav3">
         <button data-tip="Voltar" aria-label="Voltar" onClick={() => press('back')}><Icon name="back" /></button>
         <button data-tip="Home" aria-label="Home" onClick={() => press('home')}><Icon name="home" /></button>
         <button data-tip="Menu" aria-label="Menu" onClick={() => press('menu')}><Icon name="menu" /></button>
       </div>
       <MediaCard />
-      <input ref={kbd} class="mirror-kbd" aria-label="Teclado do projetor" autocomplete="off" autocapitalize="off" onKeyDown={onKey} onInput={kbdInput} />
+      <input ref={kbd} class="mirror-kbd sr-only" aria-label="Teclado do projetor" autocomplete="off" autocapitalize="off" onKeyDown={onKey} onInput={kbdInput} />
       <Show when={fs() && coarse}>
         {/* barra de navegacao no estilo da do Android em paisagem: faixa vertical na borda direita */}
         <nav class="mirror-nav" aria-label="Navegação do projetor">
-          <button class="small" data-tip="Mais controles" aria-label="Mais controles" data-testid="mirror-more" onClick={() => setMenu(!menu())}><Icon name="dots" /></button>
+          <button data-tip="Mais controles" aria-label="Mais controles" data-testid="mirror-more" onClick={() => setMenu(!menu())}><Icon name="dots" /></button>
           <button data-tip="Menu" aria-label="Menu" onClick={() => press('menu')}><svg viewBox="0 0 24 24" width="18" height="18"><rect x="5" y="5" width="14" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2.2" /></svg></button>
           <button data-tip="Home" aria-label="Home" onClick={() => press('home')}><svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2.2" /></svg></button>
           <button data-tip="Voltar" aria-label="Voltar" onClick={() => press('back')}><svg viewBox="0 0 24 24" width="18" height="18"><path d="M17 4 L6 12 L17 20 Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" /></svg></button>
         </nav>
         <Show when={menu()}>
           <div class="mirror-menu glass" role="dialog" aria-label="Controles do espelho" data-testid="mirror-menu">
-            <div class="seg" style={{ 'grid-template-columns': 'repeat(3, 1fr)' }} role="group" aria-label="Qualidade">
-              <button aria-pressed={String(q() === 'baixa') as 'true' | 'false'} onClick={() => changeQ('baixa')}>Leve</button>
-              <button aria-pressed={String(q() === 'media') as 'true' | 'false'} onClick={() => changeQ('media')}>Normal</button>
-              <button aria-pressed={String(q() === 'alta') as 'true' | 'false'} onClick={() => changeQ('alta')}>Nítida</button>
-            </div>
-            <div class="seg" style={{ 'grid-template-columns': 'repeat(3, 1fr)' }} role="group" aria-label="Teto de FPS">
-              {[15, 30, 60].map((n) => <button aria-pressed={String(maxFps() === n) as 'true' | 'false'} onClick={() => pickFps(n)}>{n} fps</button>)}
-            </div>
-            <div class="seg" style={{ 'grid-template-columns': 'repeat(2, 1fr)' }} role="group" aria-label="Modo do ponteiro">
-              <button aria-pressed={String(ptr() === 'touch') as 'true' | 'false'} onClick={() => setPtr('touch')}>Toque</button>
-              <button aria-pressed={String(ptr() === 'mouse') as 'true' | 'false'} onClick={() => setPtr('mouse')}>Mouse</button>
-            </div>
+            <Seg label="Qualidade" value={q()} onPick={changeQ} items={[['baixa', 'Leve', 'Mais rápido, menos detalhe'], ['media', 'Normal', 'Equilíbrio entre rapidez e detalhe'], ['alta', 'Nítida', 'Mais detalhe, pode atrasar']]} />
+            <Seg label="Teto de FPS" value={maxFps()} onPick={pickFps} items={[15, 30, 60].map((n) => [n, String(n), `Desenhar no máximo ${n} quadros por segundo`])} />
+            <Seg label="Modo do ponteiro" testid="mirror-mode" value={ptr()} onPick={setPtr} items={[['touch', 'Toque', 'Clique vira toque na tela'], ['mouse', 'Mouse', 'Modo mouse: seta do Android; direito = voltar, roda = rolar']]} />
             <div class="mirror-menu-row">
               <button aria-pressed={String(touch()) as 'true' | 'false'} onClick={() => setTouch(!touch())}><Icon name="finger" /> Toque na tela</button>
               <button onClick={openKbd}><Icon name="keyboard" /> Teclado</button>

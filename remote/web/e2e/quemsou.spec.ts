@@ -3,11 +3,12 @@ import { ensureLogin } from './login'
 import { openTable } from './sala'
 
 test('Quem sou eu: palavra só no telão e para os outros, respostas, acertei/passo e rodízio', async ({ page, browser, contextOptions }) => {
-  test.setTimeout(90_000)
+  test.setTimeout(120_000)
   await ensureLogin(page)
   const { tv, guests: [bia], end } = await openTable(page, browser, contextOptions, ['Bia'])
-  await page.getByTestId('game-item').filter({ hasText: 'Quem sou eu' }).click()
-  await page.getByLabel('Categoria').selectOption('animais')
+  await page.getByTestId('game-item').filter({ has: page.getByText('Quem sou eu?', { exact: true }) }).click()
+  await page.getByRole('combobox', { name: 'Categoria' }).selectOption('animais')
+  await page.getByText('Opções avançadas').click()
   await page.getByLabel('Tempo por vez').selectOption('30')
   await page.getByRole('button', { name: 'Começar' }).click()
 

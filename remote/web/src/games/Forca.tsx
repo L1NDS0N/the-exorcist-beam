@@ -84,10 +84,10 @@ function Phone(p: P) {
       </div>
     }>
       <div class="fc">
-        <p class="muted" style={{ margin: 0 }}>{v().theme || 'Palavra'} · {v().round} de {v().rounds} · erros {v().misses}/{v().lives}</p>
+        <p class="muted">{v().theme || 'Palavra'} · {v().round} de {v().rounds} · erros {v().misses}/{v().lives}</p>
         <Word mask={v().mask} />
         <Status {...p} />
-        <Show when={v().event}><p class="hint" style={{ margin: 0 }}>{v().event}</p></Show>
+        <Show when={v().event}><p class="hint">{v().event}</p></Show>
         <div class="fc-keys" role="group" aria-label="Letras">
           <For each={ABC}>{(l) => {
             const used = () => v().used.includes(l.toLowerCase())
@@ -101,7 +101,7 @@ function Phone(p: P) {
           <input ref={box} maxlength={40} placeholder="Chutar a palavra" aria-label="Chutar a palavra" disabled={!myTurn()} autocomplete="off" />
           <button class="primary" disabled={!myTurn()}>Chutar</button>
         </form>
-        <p class="hint" style={{ margin: 0 }}>Chute errado conta como erro. Acentos não importam: A abre Á, Â e Ã.</p>
+        <p class="hint">Chute errado conta como erro. Acentos não importam: A abre Á, Â e Ã.</p>
       </div>
     </Show>
   )

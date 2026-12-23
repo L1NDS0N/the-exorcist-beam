@@ -72,13 +72,13 @@ function Phone(p: P) {
           <button class="g-skip" onClick={() => p.link.act('skip')}>{v().hints.some(Boolean) || !v().skips ? 'Desistir desta palavra' : `Trocar a palavra (${v().skips})`}</button>
         </Match>
         <Match when={!dealer()}>
-          <p class="muted" style={{ margin: 0 }}>{nameOf(p, v().dealer)} está dando as dicas{v().theme ? ` · ${v().theme}` : ''}</p>
+          <p class="muted">{nameOf(p, v().dealer)} está dando as dicas{v().theme ? ` · ${v().theme}` : ''}</p>
           <Hints list={v().hints} />
           <form class="g-say" onSubmit={guess}>
             <input ref={(el) => { box = el }} aria-label="Seu palpite" placeholder="Seu palpite" maxlength={30} autocomplete="off" enterkeyhint="send" />
             <button class="primary" type="submit" disabled={!v().hints.some(Boolean)}>Chutar</button>
           </form>
-          <p class="hint" style={{ margin: 0 }}>Vale {v().worth[0]} pontos agora.</p>
+          <p class="hint">Vale {v().worth[0]} pontos agora.</p>
           <Guesses {...p} />
           <Show when={p.room.control && !p.room.players.find((x) => x.id === v().dealer)?.online}>
             <button class="g-skip" onClick={() => p.link.act('skip')}>{nameOf(p, v().dealer)} caiu: pular a vez</button>

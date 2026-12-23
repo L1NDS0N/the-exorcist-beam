@@ -1,4 +1,5 @@
 import { createSignal } from 'solid-js'
+import { captureError } from './capture'
 
 /**
  * Falar no projetor ao vivo (#12), como interfone: segure o botao e a voz sai no alto-falante.
@@ -84,13 +85,25 @@ async function open(): Promise<boolean> {
   setTalkState('opening'); setTalkMsg('')
   try {
     mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } })
-  } catch {
-    closeTalk('Libere o microfone para este site nas permissões do navegador')
+  } catch (e) {
+    closeTalk(captureError(e, 'microfone'))
     return false
   }
+  try {
+    await tap(mic)
+  } catch { // sem isto o microfone ficaria aberto e o botão preso em "Abrindo"
+    closeTalk('Este navegador não conseguiu preparar o áudio do microfone')
+    return false
+  }
+  return connect()
+}
+
+/** Liga o microfone ao codificador: cada quadro vai para o agente enquanto a pessoa está com a palavra. */
+async function tap(mic: MediaStream) {
   const opus = hasOpus()
   ctx = new AudioContext({ sampleRate: opus ? 48000 : 16000, latencyHint: 'interactive' })
-  await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' })))
+  const code = URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' }))
+  await ctx.audioWorklet.addModule(code).finally(() => URL.revokeObjectURL(code))
   const node = new AudioWorkletNode(ctx, 'talk-tap')
   ctx.createMediaStreamSource(mic).connect(node)
   if (opus) {
@@ -121,7 +134,16 @@ async function open(): Promise<boolean> {
       send(talkFrame(TALK_PCM, seq++, Date.now(), toPcm16(all)))
     }
   }
-  return connect()
+}
+
+/** O navegador não conta por que o WebSocket não abriu: pergunta ao projetor se esta conta pode falar. */
+export async function refusal(ask: typeof fetch = fetch): Promise<string> {
+  try {
+    const r = await ask('/api/auth/me')
+    if (r.status === 401) return 'Sua sessão terminou: entre de novo'
+    if (r.ok && !(await r.json()).talk) return 'Você não tem permissão para falar no projetor'
+    return 'O projetor recusou a conexão de voz. Tente de novo'
+  } catch { return 'O projetor está fora do ar ou em outra rede' }
 }
 
 function connect(): Promise<boolean> {
@@ -136,10 +158,12 @@ function connect(): Promise<boolean> {
       else if (d.t === 'busy') { setTalkState('busy'); setTalkMsg(`${d.by ?? 'Outra pessoa'} está falando`) }
       else if (d.t === 'limit') { pressed = false; setTalkState('ready'); setTalkMsg('Limite de 5 minutos seguidos: solte e aperte de novo') }
     }
-    s.onclose = (e) => {
+    s.onclose = async (e) => {
       if (ws !== s) return
       done(false)
-      closeTalk(e.code === 1006 && talkState() === 'opening' ? 'Sem permissão para falar no projetor (ou o projetor está fora do ar)' : '')
+      const refused = e.code === 1006 && talkState() === 'opening'
+      closeTalk()
+      if (refused) closeTalk(await refusal())
     }
   })
 }

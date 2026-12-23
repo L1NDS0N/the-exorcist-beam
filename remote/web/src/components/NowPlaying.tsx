@@ -111,7 +111,7 @@ export function NowPlaying() {
         </Show>
       </div>
       <div class="row">
-        <div style={{ flex: 1, 'min-width': 0 }}>
+        <div class="grow">
           <div class="ttl" data-testid="now-title">{title()}</div>
           <div class="muted" style={{ 'font-size': '12px' }}>{sub()}</div>
         </div>

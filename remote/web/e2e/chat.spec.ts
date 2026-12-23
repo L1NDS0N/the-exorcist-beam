@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type BrowserContextOptions, type Page } from '@playwright/test'
-import { ensureLogin } from './login'
+import { ensureLogin, loginAs } from './login'
 
 const BIA = { name: 'bia', password: 'segredo2' }
 
@@ -7,7 +7,7 @@ const BIA = { name: 'bia', password: 'segredo2' }
 async function openAsBia(browser: Browser, options: BrowserContextOptions) {
   const ctx = await browser.newContext(options)
   const page = await ctx.newPage()
-  expect((await page.request.post('/api/auth/login', { data: BIA })).status()).toBe(204)
+  await loginAs(page, BIA)
   await page.goto('/')
   return page
 }
@@ -81,7 +81,7 @@ test('privado: só os dois leem', async ({ page, browser, contextOptions }) => {
 
   const ctx = await browser.newContext(contextOptions)
   const caio = await ctx.newPage()
-  expect((await caio.request.post('/api/auth/login', { data: { name: 'caio', password: 'segredo3' } })).status()).toBe(204)
+  await loginAs(caio, { name: 'caio', password: 'segredo3' })
   await caio.goto('/')
   await openConv(caio)
   await expect(caio.getByTestId('conv-teste')).toHaveCount(0)

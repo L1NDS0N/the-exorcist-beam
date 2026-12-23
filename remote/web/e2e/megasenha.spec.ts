@@ -11,7 +11,7 @@ test('Megasenha Royale: palavra secreta, dicas validadas, primeiro acerto pontua
   test.setTimeout(60_000)
   await ensureLogin(page)
   const { tv, guests: [bia], end } = await openTable(page, browser, contextOptions, ['Bia'])
-  await page.getByTestId('game-item').filter({ hasText: 'Megasenha' }).click()
+  await page.getByTestId('game-item').filter({ has: page.getByText('Megasenha Royale', { exact: true }) }).click()
   await page.getByLabel('Tema').selectOption('meu')
   await page.getByLabel('Voltas').selectOption('1')
   await page.getByLabel(/^Palavras/).fill('Girassol\nMaçã\nCachoeira\nTrovão\nDominó')

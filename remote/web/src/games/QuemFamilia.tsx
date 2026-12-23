@@ -5,6 +5,7 @@ import type { GameUI } from '.'
 import { Face, Spot, Stamp, Tarja, useAnswered } from '../components/games/Telao'
 import { aiList, repertorio, shuffled } from '../lib/repertorio'
 import { loadConfig } from '../lib/assistant'
+import { Spinner } from '../components/AsyncButton'
 
 type Tally = { id: string; votes: number; voters: string[] }
 type View = {
@@ -82,11 +83,11 @@ function Options(p: { start: (o: unknown) => void }) {
         <textarea rows={3} value={o().custom} onInput={(e) => setO((x) => ({ ...x, custom: e.currentTarget.value }))} placeholder="Quem mais provavelmente..." />
       </label>
       <Show when={loadConfig()}>
-        <button disabled={!!busy()} onClick={gen}><Show when={busy() === 'ai'}><span class="spinner" /></Show> Criar perguntas com a IA</button>
+        <button disabled={!!busy()} onClick={gen}><Show when={busy() === 'ai'}><Spinner /></Show> Criar perguntas com a IA</button>
       </Show>
       <Show when={msg()}><p class="hint">{msg()}</p></Show>
-      <p class="hint" style={{ margin: 0 }}>Cada pergunta: todo mundo vota em alguém da sala. O telão revela o mais votado. Quem votou junto com a maioria ganha 1 ponto.</p>
-      <button class="primary" disabled={!!busy()} onClick={go}><Show when={busy() === 'go'}><span class="spinner" /></Show> Começar</button>
+      <p class="hint">Cada pergunta: todo mundo vota em alguém da sala. O telão revela o mais votado. Quem votou junto com a maioria ganha 1 ponto.</p>
+      <button class="primary" disabled={!!busy()} onClick={go}><Show when={busy() === 'go'}><Spinner /></Show> Começar</button>
     </div>
   )
 }

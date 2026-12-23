@@ -1,4 +1,5 @@
 import { createSignal } from 'solid-js'
+import { captureError } from './capture'
 import { openSocket, type Socket } from './socket'
 
 /** Compartilhar tela/janela como no Meet: getDisplayMedia -> WebRTC direto ao projetor (rede local). */
@@ -91,8 +92,8 @@ export async function toggleMic() {
     await audioSender()?.replaceTrack(t)
     stream.addTrack(t)
     setMicOn(true)
-  } catch {
-    setShareMsg('Não deu para abrir o microfone')
+  } catch (e) {
+    setShareMsg(captureError(e, 'microfone'))
   }
 }
 
@@ -153,9 +154,9 @@ async function begin(source: 'screen' | 'camera', get: () => Promise<MediaStream
   setShareState('starting')
   try {
     stream = await get()
-  } catch {
-    // tela: cancelou a escolha; camera: permissao negada
-    if (source === 'camera') stopShare('Libere a câmera para este site nas permissões do navegador')
+  } catch (e) {
+    // tela: cancelou a escolha
+    if (source === 'camera') stopShare(captureError(e, 'câmera'))
     else setShareState('off')
     return
   }

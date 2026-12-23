@@ -93,7 +93,7 @@ function Phone(p: P) {
       <Frag text={v().frag} />
       <Show when={v().phase === 'play'}>
         <Show when={mine()} fallback={<p class="g-big muted">Vez de {nameOf(p, v().turn)}</p>}>
-          <p class="hint" style={{ margin: 0 }}>Sua vez: escolha uma letra (sem fechar palavra!)</p>
+          <p class="hint">Sua vez: escolha uma letra (sem fechar palavra!)</p>
           <div class="fc-keys" role="group" aria-label="Letras">
             <For each={ABC}>{(l) => <button class="fc-key" data-testid={`key-${l}`} onClick={() => p.link.act('letter', l)}>{l}</button>}</For>
           </div>
@@ -110,7 +110,7 @@ function Phone(p: P) {
       </Show>
       <Show when={v().phase === 'challenge'}>
         <Show when={v().who === me()} fallback={<p class="g-big muted">{nameOf(p, v().by)} desafiou {nameOf(p, v().who)}: qual é a palavra?</p>}>
-          <p class="hint" style={{ margin: 0 }}>{nameOf(p, v().by)} acha que você está blefando. Qual palavra você tinha em mente?</p>
+          <p class="hint">{nameOf(p, v().by)} acha que você está blefando. Qual palavra você tinha em mente?</p>
           <form class="g-write" onSubmit={word}>
             <input ref={box} maxlength={30} aria-label="Sua palavra" placeholder={`Começa com ${v().frag}`} autocomplete="off" autocapitalize="off" autofocus />
             <button class="primary" type="submit">Mostrar</button>
@@ -120,7 +120,7 @@ function Phone(p: P) {
       <Show when={v().phase === 'judge'}>
         <p class="g-big">{nameOf(p, v().who)} tinha em mente: <b>{v().word}</b></p>
         <Show when={p.room.control}>
-          <Show when={check()}><p class="hint" style={{ margin: 0 }}>{check()}</p></Show>
+          <Show when={check()}><p class="hint">{check()}</p></Show>
           <div class="g-two">
             <button class="primary" onClick={() => judge(true)}>Vale ({nameOf(p, v().by)} perde)</button>
             <button onClick={() => judge(false)}>Não vale ({nameOf(p, v().who)} perde)</button>

@@ -7,10 +7,10 @@ test('Adedanha: categorias editadas, STOP, voto derruba resposta, pontos e vence
   await ensureLogin(page)
   const { tv, guests: [bia], end } = await openTable(page, browser, contextOptions, ['Bia'])
 
-  await page.getByTestId('game-item').filter({ hasText: 'Adedanha' }).click()
+  await page.getByTestId('game-item').filter({ has: page.getByText('Adedanha', { exact: true }) }).click()
   for (const c of ['CEP', 'Animal', 'Comida', 'Objeto', 'Profissão']) await page.getByRole('button', { name: `Tirar ${c}` }).click()
   await page.getByLabel('Nova categoria').fill('Fruta')
-  await page.getByRole('button', { name: 'Incluir' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Incluir' }).click()
   await page.getByLabel('Rodadas').selectOption('1')
   await page.getByRole('button', { name: 'Começar' }).click()
 

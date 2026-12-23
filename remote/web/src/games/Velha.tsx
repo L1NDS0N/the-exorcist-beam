@@ -88,7 +88,7 @@ function Phone(p: P) {
       <Players {...p} />
       <Status {...p} />
       <Board {...p} mine={p.room.you === v().x ? 'X' : 'O'} play={playing() ? (b, c) => p.link.act('play', { b, c }) : undefined} />
-      <Show when={!playing()}><p class="hint" style={{ margin: 0, 'text-align': 'center' }}>Você está assistindo. Acompanhe no telão.</p></Show>
+      <Show when={!playing()}><p class="hint" style={{ 'text-align': 'center' }}>Você está assistindo. Acompanhe no telão.</p></Show>
     </div>
   )
 }

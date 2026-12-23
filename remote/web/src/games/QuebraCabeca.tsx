@@ -155,7 +155,7 @@ function Options(p: { start: (o: unknown) => void }) {
           <textarea rows={3} maxlength={300} value={o().offline} onInput={(e) => setO((x) => ({ ...x, offline: e.currentTarget.value }))} placeholder={'Vovó\nTio Zé'} />
         </label>
       </Show>
-      <p class="hint" style={{ margin: 0 }}>
+      <p class="hint">
         {o().mode === 'dealer'
           ? 'Você vê a imagem inteira e o nome no seu celular. A turma fala em voz alta e você marca quem acertou primeiro.'
           : 'As peças somem aos poucos no telão. Digite o que acha que é: o primeiro a acertar leva os pontos (mais com menos peças abertas). Você, anfitrião, pode aceitar um palpite que a checagem recusou.'}
@@ -175,13 +175,13 @@ function HostPanel(p: P) {
     <div class="qc-host">
       <Show when={!v().winner}>
         <Show when={v().mode === 'dealer' || v().phase === 'reveal'}>
-          <p class="muted" style={{ margin: 0 }}>{v().phase === 'reveal' ? 'Ninguém acertou. Quem chegou mais perto? (metade dos pontos)' : `Quem acertou? (+${v().worth})`}</p>
+          <p class="muted">{v().phase === 'reveal' ? 'Ninguém acertou. Quem chegou mais perto? (metade dos pontos)' : `Quem acertou? (+${v().worth})`}</p>
           <div class="qc-people">
             <For each={people()}>{(x) => <button type="button" onClick={() => p.link.act('mark', x.id)}>{x.name}</button>}</For>
           </div>
         </Show>
         <Show when={v().mode === 'celular' && v().guesses.some((g) => g.who !== p.room.you)}>
-          <p class="muted" style={{ margin: 0 }}>Palpites (toque para aceitar):</p>
+          <p class="muted">Palpites (toque para aceitar):</p>
           <ul class="qc-guesses">
             <For each={v().guesses.map((g, i) => ({ g, i })).filter((x) => x.g.who !== p.room.you).reverse()}>{({ g, i }) => (
               <li><button type="button" class={g.close ? 'close' : ''} onClick={() => p.link.act('accept', i)}>
@@ -191,7 +191,7 @@ function HostPanel(p: P) {
           </ul>
         </Show>
       </Show>
-      <button type="button" class="ghost" onClick={() => p.link.act('skip')}>{v().phase === 'play' ? 'Abrir tudo' : 'Próxima imagem'}</button>
+      <button type="button" onClick={() => p.link.act('skip')}>{v().phase === 'play' ? 'Abrir tudo' : 'Próxima imagem'}</button>
     </div>
   )
 }
@@ -203,7 +203,7 @@ function Phone(p: P) {
   const mine = () => v().guesses.filter((g) => g.who === p.room.you)
   return (
     <div class="qc">
-      <p class="muted" style={{ margin: 0 }}>{v().cat} · imagem {v().round} de {v().total} · vale {v().worth}</p>
+      <p class="muted">{v().cat} · imagem {v().round} de {v().total} · vale {v().worth}</p>
       <Show when={v().dealer && v().mode === 'dealer' || v().phase === 'reveal'}>
         <Show when={v().name}><strong class="g-word">{v().name}</strong></Show>
         <Show when={v().img}><Puzzle v={v()} full /></Show>
@@ -216,7 +216,7 @@ function Phone(p: P) {
           <input ref={box} maxlength={60} placeholder="O que é a imagem?" aria-label="Palpite" autocomplete="off" />
           <button class="primary">Chutar</button>
         </form>
-        <Show when={mine().length}><p class="hint" style={{ margin: 0 }}>Seus palpites: {mine().map((g) => g.text).join(', ')}</p></Show>
+        <Show when={mine().length}><p class="hint">Seus palpites: {mine().map((g) => g.text).join(', ')}</p></Show>
       </Show>
       <Show when={v().phase === 'play' && v().mode === 'dealer' && !v().dealer}>
         <p class="g-big">Olhe o telão e fale seu palpite em voz alta!</p>

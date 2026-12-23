@@ -89,7 +89,7 @@ function Phone(p: P) {
   }
   return (
     <div class="sq">
-      <p class="muted" style={{ margin: 0 }}>Sequência de {v().len}</p>
+      <p class="muted">Sequência de {v().len}</p>
       <p class={`sq-status ${mine() ? 'go' : ''}`} data-testid="sq-status">{status()}</p>
       <Pads lit={v().phase === 'show' ? lit() : flash()} onTap={tap} disabled={!mine()} />
       <Show when={v().mode === 'turn'}><Lives {...p} /></Show>

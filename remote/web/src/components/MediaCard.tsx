@@ -1,6 +1,7 @@
 import { Show, createSignal, onCleanup } from 'solid-js'
 import { press, refreshState, state } from '../lib/store'
 import { Icon } from './Icon'
+import { Spinner } from './AsyncButton'
 
 /**
  * "Tocando agora" compacto, no estilo do card de midia do Android: so aparece quando ha sessao
@@ -20,7 +21,7 @@ export function MediaCard(p: { compact?: boolean }) {
   }
   const btn = (k: 'previous' | 'playpause' | 'next', tip: string, icon: () => 'prev' | 'next' | 'play' | 'pause') => (
     <button class={k === 'playpause' ? 'mc-main' : undefined} data-tip={tip} aria-label={tip} disabled={!!busy()} onClick={() => act(k)}>
-      <Show when={busy() === k} fallback={<Icon name={icon()} />}><span class="nv-spin"><Icon name="loader" /></span></Show>
+      <Show when={busy() === k} fallback={<Icon name={icon()} />}><Spinner /></Show>
     </button>
   )
   return (

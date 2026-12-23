@@ -79,7 +79,7 @@ function Options(p: { start: (o: unknown) => void }) {
           </label>
         </Show>
       </div>
-      <p class="hint" style={{ margin: 0 }}>
+      <p class="hint">
         {o().mode === 'coop'
           ? 'Todos viram cartas juntos e tentam achar todos os pares antes do tempo acabar.'
           : 'Na sua vez, vire duas cartas pelo celular. Achou o par: ponto e joga de novo. Quem está sem celular joga pelo celular do anfitrião, que pode virar as cartas na vez de qualquer um.'}
@@ -139,10 +139,10 @@ function Phone(p: P) {
   const can = () => v().phase === 'play' && (mine() || p.room.control)
   return (
     <div class="jm">
-      <p class="muted" style={{ margin: 0 }}>{v().theme} · {v().found} de {v().pairs} pares</p>
+      <p class="muted">{v().theme} · {v().found} de {v().pairs} pares</p>
       <Status {...p} />
       <Show when={p.room.control && !mine() && v().mode === 'turnos'}>
-        <p class="hint" style={{ margin: 0 }}>Você é o anfitrião: pode virar as cartas por {nameOf(p, v().turn)}.</p>
+        <p class="hint">Você é o anfitrião: pode virar as cartas por {nameOf(p, v().turn)}.</p>
       </Show>
       <Board {...p} flip={(i) => p.link.act('flip', i)} can={can()} />
     </div>
