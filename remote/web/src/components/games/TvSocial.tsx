@@ -10,10 +10,12 @@ import { Face } from './Telao'
 /** Chat ao vivo no telão (#68): as últimas mensagens, com rosto e nome, no canto. */
 export function TvChat(p: { room: RoomState }) {
   const who = (id: string) => p.room.players.find((x) => x.id === id)
+  // reações já aparecem como aviso no telão; aqui só o texto (o histórico fica no celular)
+  const texts = () => (p.room.chat ?? []).filter((c) => !c.kind)
   return (
-    <Show when={p.room.chat?.length}>
+    <Show when={texts().length}>
       <ol class="tv-chat" data-testid="tv-chat" aria-live="polite">
-        <For each={p.room.chat!.slice(-5)}>{(c) => (
+        <For each={texts().slice(-5)}>{(c) => (
           <li class={who(c.from)?.ai ? 'ai' : ''}>
             <Face player={who(c.from) ?? { name: '?' }} class="mini" />
             <span><b>{who(c.from)?.name ?? 'alguém'}</b> {c.text}</span>

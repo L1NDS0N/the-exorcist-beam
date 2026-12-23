@@ -80,8 +80,8 @@ func TestRepasseParaTodosComHistoricoCurto(t *testing.T) {
 	n := NewPeer()
 	h.Join(n, Online{Name: "caio"})
 	ev := drainAll(n)
-	if ev[0].Type != "history" || len(ev[0].Msgs) != 1 || ev[0].Msgs[0].Text != "oi gente" {
-		t.Fatalf("quem chega ve o historico do global (sem reacoes): %+v", ev[0])
+	if ev[0].Type != "history" || len(ev[0].Msgs) != 2 || ev[0].Msgs[0].Text != "oi gente" || ev[0].Msgs[1].Kind != "emoji" {
+		t.Fatalf("quem chega ve o historico do global (com reacoes): %+v", ev[0])
 	}
 }
 
@@ -167,5 +167,32 @@ func TestDevice(t *testing.T) {
 		if got := Device(ua); got != want {
 			t.Errorf("%s: %s", ua, got)
 		}
+	}
+}
+
+func TestReacoesNoHistorico(t *testing.T) {
+	h, _ := newHub()
+	a := NewPeer()
+	h.Join(a, Online{Name: "ana", Device: "pc"})
+	h.Handle(a, []byte(`{"type":"reaction","text":"😂"}`))
+	if !h.React("ana", "img", "https://api.memegen.link/images/buzz.webp", "") ||
+		!h.React("ana", "sound", "https://www.myinstants.com/media/sounds/bruh.mp3", "bruh") {
+		t.Fatal("recusou reacao valida")
+	}
+	for _, bad := range [][2]string{{"img", "http://x/a.png"}, {"video", "https://x/a"}, {"sound", ""}} {
+		if h.React("ana", bad[0], bad[1], "") {
+			t.Fatalf("aceitou %v", bad)
+		}
+	}
+	ev := drain(a)
+	ev = ev[1:] // sem a presenca
+	if len(ev) != 3 || ev[1].Kind != "img" || ev[2].Label != "bruh" || ev[2].ID == 0 {
+		t.Fatalf("eventos: %+v", ev)
+	}
+	b := NewPeer()
+	h.Join(b, Online{Name: "bia", Device: "pc"})
+	hist := drainAll(b)[0].Msgs
+	if len(hist) != 3 || hist[0].Kind != "emoji" || hist[0].Text != "😂" || hist[1].URL != "https://api.memegen.link/images/buzz.webp" || hist[2].Kind != "sound" {
+		t.Fatalf("historico: %+v", hist)
 	}
 }

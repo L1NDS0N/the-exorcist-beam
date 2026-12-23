@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { activeFor, append, backoff, conversations, convOf, hue, mergeHistory, people, summary, totalUnread, type Msg, type Online } from './chat'
+import { activeFor, append, bubble, backoff, conversations, convOf, hue, mergeHistory, people, summary, totalUnread, type Msg, type Online } from './chat'
 
 const at = '2026-12-21T22:00:00Z'
 const u = (name: string, device: Online['device'] = 'pc'): Online => ({ name, device, since: at })
@@ -46,5 +46,22 @@ describe('conversas privadas', () => {
     expect(c.map((x) => x.id)).toEqual(['', 'bia', 'caio', 'davi'])
     expect(c[1].unread).toBe(2)
     expect(totalUnread({ '': 1, bia: 2 })).toBe(3)
+  })
+})
+
+describe('reações no histórico', () => {
+  it('bubble: emoji, imagem, som e texto', () => {
+    expect(bubble({ text: '😂', media: 'emoji' })).toEqual({ kind: 'emoji', text: '😂' })
+    expect(bubble({ text: '', kind: 'img', url: 'https://api.memegen.link/images/buzz.webp' })).toEqual({ kind: 'img', url: 'https://api.memegen.link/images/buzz.webp', alt: 'reação' })
+    expect(bubble({ kind: 'sound', url: 'https://www.myinstants.com/media/sounds/bruh-sound_effect.mp3' })).toEqual({ kind: 'sound', url: 'https://www.myinstants.com/media/sounds/bruh-sound_effect.mp3', name: 'bruh sound effect' })
+    expect(bubble({ kind: 'sound', url: 'https://x/a.mp3', label: 'BRUH' })).toMatchObject({ name: 'BRUH' })
+    expect(bubble({ text: 'oi' })).toEqual({ kind: 'text', text: 'oi' })
+    expect(bubble({ text: '', kind: 'img', url: 'javascript:alert(1)' })).toEqual({ kind: 'text', text: '' })
+  })
+  it('histórico e eventos trazem a reação com mídia', () => {
+    const l = mergeHistory([], [{ id: 901, from: 'ana', at: '2026-01-01T00:00:00Z', kind: 'img', url: 'https://i.imgflip.com/x.jpg' }])
+    expect(l[0]).toMatchObject({ kind: 'reaction', media: 'img', url: 'https://i.imgflip.com/x.jpg', text: '' })
+    const l2 = append(l, { type: 'reaction', id: 902, from: 'bia', at: '2026-01-01T00:00:01Z', kind: 'sound', url: 'https://x/a.mp3', label: 'a' })
+    expect(l2.at(-1)).toMatchObject({ media: 'sound', label: 'a' })
   })
 })

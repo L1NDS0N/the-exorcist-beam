@@ -1,6 +1,7 @@
 import { For, Show, createEffect, createMemo, createSignal, onCleanup } from 'solid-js'
 import { Avatar } from '../components/Avatar'
 import { CardHead } from '../components/CardHead'
+import { ChatBubble } from '../components/ChatBubble'
 import { OnlineList } from '../components/Chat'
 import { Icon } from '../components/Icon'
 import { me } from '../lib/auth'
@@ -96,7 +97,7 @@ export function Chats() {
             <Show when={m.kind !== 'error'} fallback={<p class="error">{m.text}</p>}>
               <div class={`msg ${m.from === my() ? 'mine' : ''} ${m.kind}`}>
                 <span class="hint">{m.from === my() ? 'você' : shown(person(m.from))} · {clock(new Date(m.at))}</span>
-                <span class="txt">{m.text}</span>
+                <ChatBubble m={m} />
               </div>
             </Show>
           )}</For>

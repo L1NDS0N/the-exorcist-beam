@@ -36,6 +36,9 @@ type event struct {
 	Users []Online  `json:"users,omitempty"`
 	From  string    `json:"from,omitempty"`
 	Text  string    `json:"text,omitempty"`
+	Kind  string    `json:"kind,omitempty"` // reacao: emoji | img | sound
+	URL   string    `json:"url,omitempty"`
+	Label string    `json:"label,omitempty"`
 	At    time.Time `json:"at"`
 }
 
@@ -167,10 +170,13 @@ func (h *Hub) Handle(p *Peer, raw []byte) {
 		return
 	}
 	e := event{Type: m.Type, From: from.Name, To: m.To, Text: m.Text, At: h.now()}
+	if m.Type == "reaction" {
+		e.Kind = "emoji"
+	}
+	h.seq++
+	e.ID = h.seq
+	h.storeLocked(Msg{ID: e.ID, From: e.From, To: e.To, Text: e.Text, Kind: e.Kind, At: e.At})
 	if m.Type == "chat" {
-		h.seq++
-		e.ID = h.seq
-		h.storeLocked(Msg{ID: e.ID, From: e.From, To: e.To, Text: e.Text, At: e.At})
 		if h.OnChat != nil {
 			go h.OnChat(e.From, e.To, e.Text)
 		}
@@ -185,6 +191,26 @@ func (h *Hub) Handle(p *Peer, raw []byte) {
 			q.Send(b)
 		}
 	}
+}
+
+// React poe no chat global uma reacao com midia (imagem ou som da "Mensagem na tela").
+// Quem chama ja validou a URL na lista de fontes (games.ReactionImageOK / sounds.Valid);
+// fica so a referencia, no mesmo historico curto (e limite) das mensagens.
+func (h *Hub) React(from, kind, url, label string) bool {
+	if (kind != "img" && kind != "sound") || !strings.HasPrefix(url, "https://") || len(url) > 2048 {
+		return false
+	}
+	label = clean(label)
+	if r := []rune(label); len(r) > 60 {
+		label = string(r[:60])
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.seq++
+	e := event{Type: "reaction", ID: h.seq, From: from, Kind: kind, URL: url, Label: label, At: h.now()}
+	h.storeLocked(Msg{ID: e.ID, From: from, Kind: kind, URL: url, Label: label, At: e.At})
+	h.sendLocked(e)
+	return true
 }
 
 func (h *Hub) allowLocked(name string) bool {

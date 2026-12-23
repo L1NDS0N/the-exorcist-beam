@@ -16,6 +16,10 @@ type Msg struct {
 	To   string    `json:"to,omitempty"` // "" = chat global
 	Text string    `json:"text"`
 	At   time.Time `json:"at"`
+	// Reacao guardada no historico: so a referencia (nunca os bytes da midia).
+	Kind  string `json:"kind,omitempty"`  // "" = texto; "emoji" | "img" | "sound"
+	URL   string `json:"url,omitempty"`   // imagem/som ja validados na lista de fontes
+	Label string `json:"label,omitempty"` // nome curto (ex.: nome do som)
 }
 
 type ring struct {

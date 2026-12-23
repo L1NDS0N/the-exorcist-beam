@@ -1,9 +1,11 @@
 /** Regras do chat e da presença (sem rede nem tela). O projetor guarda só um histórico curto na memória. */
 export type Online = { name: string; device: 'celular' | 'pc'; picture?: string; display?: string; since: string }
 /** to = destinatário de um chat privado (vazio = global); sid = id do servidor (evita duplicar o histórico). */
-export type Msg = { id: number; sid?: number; kind: 'chat' | 'reaction' | 'error'; from: string; to?: string; text: string; at: string }
-export type Stored = { id: number; from: string; to?: string; text: string; at: string }
-export type ChatEvent = { type: 'chat' | 'reaction' | 'error'; id?: number; from?: string; to?: string; text: string; at: string }
+/** Reação guardada no histórico: só a referência (emoji, URL da imagem ou do som, nome). */
+export type Media = { media?: 'emoji' | 'img' | 'sound'; url?: string; label?: string }
+export type Msg = { id: number; sid?: number; kind: 'chat' | 'reaction' | 'error'; from: string; to?: string; text: string; at: string } & Media
+export type Stored = { id: number; from: string; to?: string; text?: string; at: string; kind?: 'emoji' | 'img' | 'sound'; url?: string; label?: string }
+export type ChatEvent = { type: 'chat' | 'reaction' | 'error'; id?: number; from?: string; to?: string; text?: string; at: string; kind?: 'emoji' | 'img' | 'sound'; url?: string; label?: string }
 export type WsEvent =
   | { type: 'presence'; users?: Online[]; at: string }
   | { type: 'history'; msgs?: Stored[]; at: string }
@@ -21,13 +23,13 @@ let seq = 0
 
 export function append(list: Msg[], e: ChatEvent): Msg[] {
   if (e.id && list.some((m) => m.sid === e.id)) return list
-  return [...list, { id: ++seq, sid: e.id, kind: e.type, from: e.from ?? '', to: e.to || undefined, text: e.text, at: e.at }].slice(-KEEP)
+  return [...list, { id: ++seq, sid: e.id, kind: e.type, from: e.from ?? '', to: e.to || undefined, text: e.text ?? '', at: e.at, ...media(e.kind, e.url, e.label) }].slice(-KEEP)
 }
 
 /** Junta o histórico que o projetor manda ao conectar (sem repetir o que a aba já tem). */
 export function mergeHistory(list: Msg[], msgs: Stored[] = []): Msg[] {
   const have = new Set(list.map((m) => m.sid).filter(Boolean))
-  const old: Msg[] = msgs.filter((m) => !have.has(m.id)).map((m) => ({ id: ++seq, sid: m.id, kind: 'chat', from: m.from, to: m.to || undefined, text: m.text, at: m.at }))
+  const old: Msg[] = msgs.filter((m) => !have.has(m.id)).map((m) => ({ id: ++seq, sid: m.id, kind: m.kind ? 'reaction' : 'chat', from: m.from, to: m.to || undefined, text: m.text ?? '', at: m.at, ...media(m.kind, m.url, m.label) }))
   return [...old, ...list].sort((a, b) => a.at.localeCompare(b.at) || a.id - b.id).slice(-KEEP)
 }
 
@@ -78,3 +80,31 @@ export function hue(name: string): string {
 
 /** Espera antes de reconectar: 1 s, 2 s, 4 s… até 15 s. */
 export const backoff = (tries: number) => Math.min(15000, 1000 * 2 ** tries)
+
+function media(kind?: string, url?: string, label?: string): Media {
+  return kind === 'emoji' || kind === 'img' || kind === 'sound' ? { media: kind, url, label } : {}
+}
+
+/** Como desenhar uma linha do chat (global ou da sala): texto, emoji grande, miniatura ou chip de som. */
+export type Bubble =
+  | { kind: 'text'; text: string }
+  | { kind: 'emoji'; text: string }
+  | { kind: 'img'; url: string; alt: string }
+  | { kind: 'sound'; url: string; name: string }
+
+export function bubble(m: { text?: string; kind?: string; media?: string; url?: string; label?: string }): Bubble {
+  const k = m.media ?? m.kind
+  const url = m.url ?? ''
+  if ((k === 'img' || k === 'sound') && !/^https:\/\//.test(url)) return { kind: 'text', text: m.text ?? '' }
+  if (k === 'img') return { kind: 'img', url, alt: m.label || 'reação' }
+  if (k === 'sound') return { kind: 'sound', url, name: m.label || soundName(url) }
+  if (k === 'emoji') return { kind: 'emoji', text: m.text ?? '' }
+  return { kind: 'text', text: m.text ?? '' }
+}
+
+/** ".../sounds/bruh-sound-effect.mp3" -> "bruh sound effect". */
+export function soundName(url: string): string {
+  let n = url.slice(url.lastIndexOf('/') + 1)
+  try { n = decodeURIComponent(n) } catch { /* nome cru */ }
+  return n.replace(/\.mp3$/i, '').replace(/[-_]+/g, ' ').trim() || 'som'
+}

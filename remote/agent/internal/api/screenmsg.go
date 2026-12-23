@@ -119,6 +119,14 @@ func (s *Server) screenMessage(w http.ResponseWriter, r *http.Request) {
 	s.popup.mu.Lock()
 	s.popup.id = id
 	s.popup.mu.Unlock()
+	if s.Hub != nil { // a midia tambem fica no historico do chat global (so a referencia)
+		if b.Image != "" {
+			s.Hub.React(u.Name, "img", b.Image, "")
+		}
+		if b.Sound != "" {
+			s.Hub.React(u.Name, "sound", b.Sound, soundName(b.Sound))
+		}
+	}
 	log.Printf("popup: %s mandou uma mensagem para a tela (%d caracteres, imagem=%t, som=%t)", u.Name, len([]rune(b.Text)), b.Image != "", b.Sound != "")
 	writeJSON(w, map[string]string{"id": id})
 }
