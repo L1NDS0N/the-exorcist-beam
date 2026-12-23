@@ -196,3 +196,22 @@ func TestReacoesNoHistorico(t *testing.T) {
 		t.Fatalf("historico: %+v", hist)
 	}
 }
+
+func TestReacaoComMidiaPeloSocket(t *testing.T) {
+	h, _ := newHub()
+	a, b := NewPeer(), NewPeer()
+	h.Join(a, Online{Name: "ana"})
+	h.Join(b, Online{Name: "bia"})
+	h.Handle(a, []byte(`{"type":"reaction","kind":"img","url":"https://ok/x.png"}`)) // sem MediaOK: recusa
+	h.MediaOK = func(kind, u string) bool { return strings.HasPrefix(u, "https://ok/") }
+	drain(a)
+	drain(b)
+	h.Handle(a, []byte(`{"type":"reaction","kind":"img","url":"https://mal/x.png"}`))
+	h.Handle(a, []byte(`{"type":"reaction","kind":"sound","url":"https://ok/bruh.mp3","label":"bruh","to":"bia"}`))
+	if ev := drain(b); len(ev) != 1 || ev[0].Kind != "sound" || ev[0].URL != "https://ok/bruh.mp3" || ev[0].Label != "bruh" || ev[0].To != "bia" {
+		t.Fatalf("bia: %+v", ev)
+	}
+	if ev := drain(a); len(ev) != 2 || ev[0].Type != "error" || ev[1].Kind != "sound" {
+		t.Fatalf("ana: %+v", ev)
+	}
+}

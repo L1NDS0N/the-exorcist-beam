@@ -51,6 +51,14 @@ export function send(type: 'chat' | 'reaction', text: string, to?: string): bool
   return false
 }
 
+/** Reação com mídia (emoji Noto, meme, GIF ou som) do seletor compartilhado. */
+export function sendMedia(it: { kind: 'img' | 'sound'; url: string; label: string }, to?: string): boolean {
+  const m = { type: 'reaction', kind: it.kind, url: it.url, label: it.label }
+  if (socket?.send(to ? { ...m, to } : m)) return true
+  notify('Sem conexão com o chat')
+  return false
+}
+
 /** Conecta enquanto o painel estiver aberto. Devolve a função que desliga. */
 export function startLive(): () => void {
   const s = openSocket('/api/ws', {

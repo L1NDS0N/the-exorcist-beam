@@ -48,6 +48,8 @@ type Hub struct {
 	Exists func(name string) bool
 	// OnChat (opcional) recebe cada mensagem aceita, para o aviso na tela do projetor.
 	OnChat func(from, to, text string)
+	// MediaOK (opcional) aceita reacoes com midia (img/som) vindas do navegador; sem ele, so emojis rapidos.
+	MediaOK func(kind, url string) bool
 	now    func() time.Time
 	mu     sync.Mutex
 	peers  map[*Peer]Online
@@ -133,7 +135,7 @@ func (h *Hub) sendLocked(e event) {
 // Handle trata uma mensagem do navegador: {"type":"chat"|"reaction","text":"...","to":"bia"}.
 // Sem "to" vai para todos; com "to" so para as abas dos dois participantes.
 func (h *Hub) Handle(p *Peer, raw []byte) {
-	var m struct{ Type, Text, To string }
+	var m struct{ Type, Text, To, Kind, URL, Label string }
 	if json.Unmarshal(raw, &m) != nil {
 		return
 	}
@@ -159,7 +161,18 @@ func (h *Hub) Handle(p *Peer, raw []byte) {
 			return
 		}
 	case "reaction":
-		if !slices.Contains(Reactions, m.Text) {
+		if m.Kind == "img" || m.Kind == "sound" { // midia do seletor compartilhado (emoji Noto, meme, GIF, som)
+			if h.MediaOK == nil || len(m.URL) > 2048 || !h.MediaOK(m.Kind, m.URL) {
+				refuse("reação inválida")
+				return
+			}
+			m.Text, m.Label = "", clean(m.Label)
+			if r := []rune(m.Label); len(r) > 60 {
+				m.Label = string(r[:60])
+			}
+		} else if slices.Contains(Reactions, m.Text) {
+			m.Kind, m.URL, m.Label = "emoji", "", ""
+		} else {
 			return
 		}
 	default:
@@ -171,11 +184,11 @@ func (h *Hub) Handle(p *Peer, raw []byte) {
 	}
 	e := event{Type: m.Type, From: from.Name, To: m.To, Text: m.Text, At: h.now()}
 	if m.Type == "reaction" {
-		e.Kind = "emoji"
+		e.Kind, e.URL, e.Label = m.Kind, m.URL, m.Label
 	}
 	h.seq++
 	e.ID = h.seq
-	h.storeLocked(Msg{ID: e.ID, From: e.From, To: e.To, Text: e.Text, Kind: e.Kind, At: e.At})
+	h.storeLocked(Msg{ID: e.ID, From: e.From, To: e.To, Text: e.Text, Kind: e.Kind, URL: e.URL, Label: e.Label, At: e.At})
 	if m.Type == "chat" {
 		if h.OnChat != nil {
 			go h.OnChat(e.From, e.To, e.Text)
