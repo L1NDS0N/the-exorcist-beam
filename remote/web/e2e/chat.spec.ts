@@ -93,7 +93,7 @@ test('perfil: nome, foto por URL com prévia e validação', async ({ page }) =>
   await page.getByTestId('user-button').click()
   await page.getByRole('menuitem', { name: 'Perfil' }).click()
   await page.getByTestId('display').fill('Teste Admin')
-  await page.getByRole('tab', { name: 'Foto' }).click()
+  await page.getByRole('group', { name: 'Seções do perfil' }).getByRole('button', { name: 'Foto' }).click()
   await page.getByTestId('photo-url').fill('http://exemplo.com/a.gif')
   await expect(page.getByTestId('photo-error')).toBeVisible()
   await expect(page.getByTestId('save-profile')).toBeDisabled()
