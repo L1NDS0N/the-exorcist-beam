@@ -44,6 +44,8 @@ type Server struct {
 	Sys       fs.FS  // /sys
 	Proc      fs.FS  // /proc
 	Runner    device.Runner
+	launchMu  sync.Mutex
+	launchers map[string]string // pacote -> atividade inicial (resolvida uma vez)
 	Input     *input.Injector
 	Mouse     *input.Mouse
 	Auth      *auth.Store
