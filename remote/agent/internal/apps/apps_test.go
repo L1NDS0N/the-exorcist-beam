@@ -243,3 +243,27 @@ func TestCatalogoAceitaHNumericoDoAPK(t *testing.T) {
 		t.Fatal("Flag")
 	}
 }
+
+// Instalou um app com uma regeneracao ja em curso: a lista antiga nao pode passar por nova.
+func TestCatalogoInvalidateDuranteRegeneracao(t *testing.T) {
+	f := &fakeAPK{label: "A", block: make(chan struct{})}
+	c := NewCatalog(f.run, time.Now)
+	got := make(chan []App, 1)
+	go func() { l, _ := c.List(context.Background()); got <- l }()
+	waitFor(t, func() bool { f.mu.Lock(); defer f.mu.Unlock(); return f.running == 1 })
+	c.Invalidate()
+	f.mu.Lock()
+	b := f.block
+	f.block = nil
+	f.mu.Unlock()
+	close(b)
+	<-got
+	if _, err := c.List(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.bcasts != 2 {
+		t.Fatalf("deveria regenerar de novo apos o Invalidate: %d", f.bcasts)
+	}
+}

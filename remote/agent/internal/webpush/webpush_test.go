@@ -116,3 +116,14 @@ func TestNaoSegueRedirecionamento(t *testing.T) {
 		t.Fatalf("seguiu o redirecionamento: %v, chegou no local: %v", err, hit)
 	}
 }
+
+func TestRemoveUserTiraSoOsAparelhosDaConta(t *testing.T) {
+	s := NewStore("")
+	s.Add(Subscription{Endpoint: "https://a/1", User: "ana"})
+	s.Add(Subscription{Endpoint: "https://a/2", User: "bia"})
+	s.Add(Subscription{Endpoint: "https://a/3", User: "ana"})
+	s.RemoveUser("ana")
+	if l := s.All(); len(l) != 1 || l[0].User != "bia" {
+		t.Fatal(l)
+	}
+}

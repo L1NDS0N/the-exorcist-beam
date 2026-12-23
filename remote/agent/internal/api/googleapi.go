@@ -280,10 +280,13 @@ func (s *Server) picture(ctx context.Context, u string) []byte {
 		return nil
 	}
 	r, err := s.HTTP.Do(req)
-	if err != nil || r.StatusCode != 200 {
+	if err != nil {
 		return nil
 	}
 	defer r.Body.Close()
+	if r.StatusCode != 200 {
+		return nil
+	}
 	b, _ := io.ReadAll(io.LimitReader(r.Body, 2<<20))
 	return b
 }

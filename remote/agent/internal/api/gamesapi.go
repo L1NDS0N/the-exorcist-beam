@@ -16,7 +16,6 @@ import (
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/sounds"
 
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/tlsx"
-	"rsc.io/qr"
 )
 
 const (
@@ -177,24 +176,12 @@ func (s *Server) roomQR(w http.ResponseWriter, r *http.Request, room *games.Room
 		scheme = "https://"
 	}
 	link := scheme + reachable(r.Host, tlsx.LocalIPs()) + "/sala/" + room.Code
-	code, err := qr.Encode(link, qr.M)
+	rows, err := qrRows(link)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	rows := make([]string, code.Size)
-	for y := range rows {
-		var b strings.Builder
-		for x := range code.Size {
-			if code.Black(x, y) {
-				b.WriteByte('1')
-			} else {
-				b.WriteByte('0')
-			}
-		}
-		rows[y] = b.String()
-	}
-	writeJSON(w, map[string]any{"link": link, "rows": rows})
+	writeJSON(w, map[string]any{"link": link, "rows": strings.Split(rows, ",")})
 }
 
 // reachable troca o endereco local (telao aberto no proprio projetor) pelo IP da rede,

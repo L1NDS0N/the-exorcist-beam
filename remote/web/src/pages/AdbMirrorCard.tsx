@@ -16,7 +16,7 @@ export function AdbMirrorCard() {
   const [off, setOff] = createSignal(false) // agente sem o recurso (modo simulado)
   const load = () => api.adbMirror().then(setSt).catch(() => { if (!st()) { setOff(true); clearInterval(timer) } })
   let timer = 0
-  onSettled(() => { load(); timer = window.setInterval(load, 2000) })
+  onSettled(() => { load(); timer = window.setInterval(() => { if (document.visibilityState === 'visible') load() }, 2000) })
   onCleanup(() => clearInterval(timer))
   const run = (f: () => Promise<AdbMirrorStatus>) => async () => {
     try { setSt(await f()) } catch (e) { notify((e as Error).message) }

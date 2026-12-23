@@ -1,6 +1,6 @@
 import { createSignal } from 'solid-js'
 import { me, refreshMe } from './auth'
-import { append, convOf, mergeHistory, totalUnread, type Msg, type Online, type WsEvent } from './chat'
+import { append, convOf, mergeHistory, preview, totalUnread, type Msg, type Online, type WsEvent } from './chat'
 import { openSocket, type Socket } from './socket'
 import { notify } from './store'
 
@@ -41,7 +41,7 @@ function receive(e: WsEvent) {
   const c = convOf({ from: e.from ?? '', to: e.to }, my)
   if (openConv === c) return
   setUnreadBy((u) => ({ ...u, [c]: (u[c] ?? 0) + 1 }))
-  if (gotHistory) notify(c ? `${e.from} (privado): ${e.text}` : `${e.from}: ${e.text}`)
+  if (gotHistory) notify(c ? `${e.from} (privado): ${preview(e)}` : `${e.from}: ${preview(e)}`)
 }
 
 /** Envia ao global (sem `to`) ou só para uma pessoa. */
