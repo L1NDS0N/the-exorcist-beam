@@ -21,7 +21,7 @@ export type Player = {
   holder?: string
 }
 /** Mensagem do chat da sala. */
-export type ChatLine = { id: number; from: string; text: string; at: number }
+export type ChatLine = { id: number; from: string; text: string; at: number; kind?: 'img' | 'sound'; url?: string; label?: string }
 /** Reação que chega ao vivo (não fica no estado). */
 export type Reaction = { from: string; name: string; picture?: string; kind: 'img' | 'sound'; url: string; label?: string; at: number }
 export type AIMood = 'zoeira' | 'narrador' | 'dificil'

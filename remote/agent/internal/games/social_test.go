@@ -2,6 +2,7 @@ package games
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -64,6 +65,31 @@ func TestReacao(t *testing.T) {
 	ana.send(`{"type":"react","kind":"img","url":"https://api.memegen.link/images/buzz.webp"}`)
 	if _, errs := ana.last(); len(errs) != 0 {
 		t.Fatal(errs)
+	}
+	// as reacoes aceitas ficam no historico da sala (so a referencia); a recusada, nao
+	r.mu.Lock()
+	chat := slices.Clone(r.chat)
+	r.mu.Unlock()
+	if len(chat) != 2 || chat[0].Kind != "sound" || chat[0].Label != "BRUH" || chat[0].From != pa.ID ||
+		chat[1].Kind != "img" || chat[1].URL != "https://api.memegen.link/images/buzz.webp" || chat[1].Text != "" {
+		t.Fatalf("historico: %+v", chat)
+	}
+}
+
+func TestReacaoRespeitaLimiteDoHistorico(t *testing.T) {
+	m, c := setup(t, "")
+	r, _ := m.Create("ana")
+	pa, _ := r.JoinUser("ana")
+	ana := connect(t, r, pa)
+	for i := 0; i < chatKeep+5; i++ {
+		c.advance(reactGap)
+		ana.send(`{"type":"react","kind":"img","url":"https://i.imgflip.com/x.jpg"}`)
+	}
+	r.mu.Lock()
+	n := len(r.chat)
+	r.mu.Unlock()
+	if n != chatKeep {
+		t.Fatalf("guardou %d", n)
 	}
 }
 

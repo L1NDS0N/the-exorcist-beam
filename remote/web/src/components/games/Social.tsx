@@ -7,6 +7,7 @@ import type { AIMood, RoomState } from '../../lib/games'
 import type { RoomLink } from '../../lib/room'
 import { notify } from '../../lib/store'
 import { CardHead } from '../CardHead'
+import { ChatBubble } from '../ChatBubble'
 import { Chunk } from '../Lazy'
 import { Icon } from '../Icon'
 
@@ -33,7 +34,7 @@ export function RoomSocial(p: { link: RoomLink }) {
     <div class="g-social" data-testid="room-social">
       <Show when={(s().chat ?? []).length}>
         <ol class={`g-chatlog ${open() ? 'open' : ''}`} data-testid="room-chat" aria-live="polite" onClick={() => setOpen(!open())}>
-          <For each={last()}>{(c) => <li><b>{nameOf(c.from)}</b> {c.text}</li>}</For>
+          <For each={last()}>{(c) => <li class={c.kind ? 'g-chat-react' : ''}><b>{nameOf(c.from)}</b> <ChatBubble m={c} /></li>}</For>
         </ol>
       </Show>
       <form class="g-chatbar" onSubmit={send}>

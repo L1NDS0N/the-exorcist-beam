@@ -39,6 +39,10 @@ type ChatLine struct {
 	From string `json:"from"`
 	Text string `json:"text"`
 	At   int64  `json:"at"`
+	// Reacao no historico (so a referencia): "img" | "sound"; vazio = texto.
+	Kind  string `json:"kind,omitempty"`
+	URL   string `json:"url,omitempty"`
+	Label string `json:"label,omitempty"`
 }
 
 // recent tira os horarios mais velhos que w e diz se ainda cabe mais um (ate n).
@@ -117,7 +121,14 @@ func (r *Room) reactLocked(p *Player, kind, u, label string) error {
 	if !recent(&p.reacts, r.m.now(), reactGap, 1) {
 		return ErrFlood
 	}
-	ev := map[string]any{"type": "react", "from": p.ID, "name": p.Shown(), "picture": p.Picture, "kind": kind, "url": u, "label": cleanText(label, labelMax), "at": r.m.now().UnixMilli()}
+	label = cleanText(label, labelMax)
+	at := r.m.now().UnixMilli()
+	r.chatID++ // fica no historico da sala (so a referencia), com o mesmo limite das mensagens
+	r.chat = append(r.chat, ChatLine{ID: r.chatID, From: p.ID, At: at, Kind: kind, URL: u, Label: label})
+	if len(r.chat) > chatKeep {
+		r.chat = slices.Clone(r.chat[len(r.chat)-chatKeep:])
+	}
+	ev := map[string]any{"type": "react", "from": p.ID, "name": p.Shown(), "picture": p.Picture, "kind": kind, "url": u, "label": label, "at": at}
 	for _, c := range r.peersLocked() {
 		c.SendJSON(ev)
 	}
