@@ -120,14 +120,18 @@ public class MirrorService extends Service {
             so.setTcpNoDelay(true);
             so.setSendBufferSize(256 * 1024);
             so.setSoTimeout(5000);
-            so.getOutputStream().write(("BEAM1 " + s.key + "\n").getBytes(StandardCharsets.US_ASCII));
+            String nc = Seal.nonce();
+            so.getOutputStream().write((s.enc ? "BEAM2 " + nc + " " + Seal.proof(s.key, "celular", nc) + "\n" : "BEAM1 " + s.key + "\n").getBytes(StandardCharsets.US_ASCII));
             InputStream in = so.getInputStream();
             StringBuilder ok = new StringBuilder();
-            for (int c; (c = in.read()) != -1 && c != '\n' && ok.length() < 8; ) ok.append((char) c);
-            if (!"OK".equals(ok.toString())) throw new IOException("o projetor recusou a conexão");
+            for (int c; (c = in.read()) != -1 && c != '\n' && ok.length() < 160; ) ok.append((char) c);
+            String[] h = ok.toString().split(" ");
+            boolean good = s.enc ? h.length == 3 && "OK".equals(h[0]) && Seal.same(h[2], Seal.proof(s.key, "projetor", nc + " " + h[1]))
+                    : "OK".equals(ok.toString());
+            if (!good) throw new IOException("o projetor recusou a conexão");
             so.setSoTimeout(0);
             sock = so;
-            out = new Sender(new DataOutputStream(so.getOutputStream()));
+            out = new Sender(new DataOutputStream(so.getOutputStream()), s.enc ? new Seal(s.key, nc, h[1]) : null);
             out.start();
             startVideo();
             startAudio();
@@ -321,13 +325,14 @@ public class MirrorService extends Service {
     private final class Sender extends Thread {
         private static final int LIMIT = 400 * 1024; // ~0,5-1 s de video
         private final DataOutputStream o;
+        private final Seal seal; // null = projetor sem o espelho cifrado
         private final ArrayDeque<Object[]> q = new ArrayDeque<>();
         private int bytes;
         private boolean waitKey;
         private volatile boolean dead;
         private long lastCongest, lastRaise;
 
-        Sender(DataOutputStream o) { super("beam-send"); this.o = o; }
+        Sender(DataOutputStream o, Seal seal) { super("beam-send"); this.o = o; this.seal = seal; }
 
         void text(String s) { put(5, 0, 0, s.getBytes(StandardCharsets.UTF_8)); }
 
@@ -361,12 +366,15 @@ public class MirrorService extends Service {
                     }
                     if (p == null) p = new Object[]{6, 0, 0L, new byte[0]}; // sinal de vida
                     byte[] b = (byte[]) p[3];
-                    o.writeByte((Integer) p[0]);
-                    o.writeByte((Integer) p[1]);
-                    o.writeInt(b.length);
-                    o.writeLong((Long) p[2]);
-                    o.write(b);
-                    o.flush();
+                    if (seal != null) seal.write(o, (Integer) p[0], (Integer) p[1], (Long) p[2], b);
+                    else {
+                        o.writeByte((Integer) p[0]);
+                        o.writeByte((Integer) p[1]);
+                        o.writeInt(b.length);
+                        o.writeLong((Long) p[2]);
+                        o.write(b);
+                        o.flush();
+                    }
                     long now = System.currentTimeMillis();
                     if (now - lastCongest > 5000 && now - lastRaise > 4000 && bytes < LIMIT / 8) { lastRaise = now; raiseBitrate(); }
                 }

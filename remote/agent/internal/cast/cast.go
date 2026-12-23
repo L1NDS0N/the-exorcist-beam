@@ -146,8 +146,12 @@ func (c *Caster) AddLink(raw, name string) (Item, error) {
 func (c *Caster) add(it Item) {
 	c.mu.Lock()
 	c.queue = append(c.queue, it)
-	if len(c.queue) > 50 {
-		c.drop(0)
+	if len(c.queue) > 50 { // sai o mais antigo, nunca o que esta tocando
+		if c.cur == 0 {
+			c.drop(1)
+		} else {
+			c.drop(0)
+		}
 	}
 	c.mu.Unlock()
 }

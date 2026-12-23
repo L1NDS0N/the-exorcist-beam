@@ -424,6 +424,30 @@ func (s *Store) StartPairing() Pairing {
 	return *p
 }
 
+// CurrentPairing devolve o QR ativo, se ainda vale por pelo menos min.
+func (s *Store) CurrentPairing(min time.Duration) (Pairing, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.pair == nil || s.pair.Expires.Sub(s.now()) < min {
+		return Pairing{}, false
+	}
+	return *s.pair, true
+}
+
+// PeekPair confere o QR/codigo sem consumir nem gastar tentativa (quem chama limita por IP).
+func (s *Store) PeekPair(secret, code string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	p := s.pair
+	if p == nil || !s.now().Before(p.Expires) {
+		return false
+	}
+	if secret != "" {
+		return subtle.ConstantTimeCompare([]byte(secret), []byte(p.Secret)) == 1
+	}
+	return subtle.ConstantTimeCompare([]byte(code), []byte(p.Code)) == 1
+}
+
 // PairingActive diz se ha um QR valido na tela.
 func (s *Store) PairingActive() bool {
 	s.mu.Lock()

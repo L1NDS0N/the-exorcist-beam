@@ -47,7 +47,9 @@ import java.util.concurrent.ArrayBlockingQueue;
  * Ouve uma unica conexao TCP na porta 8302 (20 s para chegar), decodifica H.264 e AAC por hardware
  * (MediaCodec) e para por completo quando o celular desconecta. Nada fica rodando sem espelho.
  *
- * Protocolo (big-endian): linha "BEAM1 <chave>\n" -> "OK\n"; depois pacotes
+ * So aceita o endereco que o agente passou em --es from (o celular do ticket). Protocolo cifrado: Seal.java
+ * (BEAM2). O antigo, usado pelo proprio agente em 127.0.0.1 e por apps de celular sem atualizar (big-endian):
+ * linha "BEAM1 <chave>\n" -> "OK\n"; depois pacotes
  * [tipo u8][flags u8][tamanho u32][pts_us i64][dados]. Tipos: 1 config de video (SPS+PPS Annex B),
  * 2 quadro de video, 3 config de audio (AudioSpecificConfig, 48 kHz estereo), 4 quadro AAC, 5 aviso (texto UTF-8; vazio apaga), 6 sinal de vida (ignorado).
  */
@@ -63,7 +65,8 @@ public class MirrorService extends Service {
     private volatile Thread net;
     private volatile ServerSocket server;
     private volatile Socket sock;
-    private volatile String key;
+    private volatile String key, from;
+    private Seal seal; // so na thread de rede; null = BEAM1
     private String who = "";
 
     @Override public IBinder onBind(Intent i) { return null; }
@@ -76,6 +79,7 @@ public class MirrorService extends Service {
         who = in.getStringExtra("who") == null ? "" : in.getStringExtra("who");
         closeNet(); // um novo celular assume
         key = k;
+        from = in.getStringExtra("from");
         showWindow();
         Thread t = new Thread(this::serve, "beam-mirror");
         net = t;
@@ -145,14 +149,14 @@ public class MirrorService extends Service {
         try {
             ServerSocket ss = new ServerSocket();
             ss.setReuseAddress(true);
-            ss.bind(new InetSocketAddress(PORT), 1);
+            ss.bind(new InetSocketAddress(PORT), 8);
             ss.setSoTimeout(20000);
             server = ss;
             Socket s;
             while (true) {
                 s = ss.accept();
-                s.setSoTimeout(10000);
-                if (checkKey(s)) break;
+                s.setSoTimeout(3000);
+                if (allowed(s) && checkKey(s)) break;
                 try { s.close(); } catch (IOException ignored) { }
             }
             ss.close();
@@ -165,14 +169,27 @@ public class MirrorService extends Service {
             DataInputStream in = new DataInputStream(s.getInputStream());
             byte[] buf = new byte[256 * 1024];
             byte[] csd = null;
+            Seal sl = seal;
             while (net == me) {
-                int type = in.readUnsignedByte();
-                in.readUnsignedByte(); // flags
-                int len = in.readInt();
-                long pts = in.readLong();
-                if (len < 0 || len > 4 * 1024 * 1024) throw new IOException("pacote invalido");
-                if (len > buf.length) buf = new byte[len];
-                in.readFully(buf, 0, len);
+                int type, len;
+                long pts;
+                if (sl != null) {
+                    ByteBuffer p = sl.read(in);
+                    type = p.get();
+                    p.get(); // flags
+                    pts = p.getLong();
+                    len = p.remaining();
+                    if (len > buf.length) buf = new byte[len];
+                    p.get(buf, 0, len);
+                } else {
+                    type = in.readUnsignedByte();
+                    in.readUnsignedByte(); // flags
+                    len = in.readInt();
+                    pts = in.readLong();
+                    if (len < 0 || len > 4 * 1024 * 1024) throw new IOException("pacote invalido");
+                    if (len > buf.length) buf = new byte[len];
+                    in.readFully(buf, 0, len);
+                }
                 switch (type) {
                     case 1: { // config de video: (re)cria o decoder (rotacao muda a resolucao)
                         csd = java.util.Arrays.copyOf(buf, len);
@@ -206,18 +223,36 @@ public class MirrorService extends Service {
         }
     }
 
+    /** Outro aparelho da rede nao ocupa o receptor. Sem --es from (agente antigo) vale so a chave. */
+    private boolean allowed(Socket s) {
+        String f = from;
+        if (f == null || f.isEmpty()) return true;
+        try { return java.net.InetAddress.getByName(f).equals(s.getInetAddress()); } // IP literal: sem DNS
+        catch (IOException e) { return false; }
+    }
+
     private boolean checkKey(Socket s) {
+        seal = null;
         try {
             InputStream in = s.getInputStream();
             StringBuilder sb = new StringBuilder();
-            for (int c; (c = in.read()) != -1 && c != '\n' && sb.length() < 80; ) sb.append((char) c);
+            for (int c; (c = in.read()) != -1 && c != '\n' && sb.length() < 160; ) sb.append((char) c);
+            String[] h = sb.toString().trim().split(" ");
+            if (h.length == 3 && "BEAM2".equals(h[0])) {
+                String k = key, nc = h[1], ns = Seal.nonce();
+                if (!Seal.same(h[2], Seal.proof(k, "celular", nc))) return false;
+                Seal sl = new Seal(k, nc, ns);
+                s.getOutputStream().write(("OK " + ns + " " + Seal.proof(k, "projetor", nc + " " + ns) + "\n").getBytes(StandardCharsets.US_ASCII));
+                seal = sl;
+                return true;
+            }
             String want = "BEAM1 " + key;
             if (!constEq(sb.toString().trim(), want)) return false;
             OutputStream o = s.getOutputStream();
             o.write("OK\n".getBytes(StandardCharsets.US_ASCII));
             o.flush();
             return true;
-        } catch (IOException e) { return false; }
+        } catch (IOException | java.security.GeneralSecurityException e) { return false; }
     }
 
     private static boolean constEq(String a, String b) {

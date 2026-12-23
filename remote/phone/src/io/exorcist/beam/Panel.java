@@ -29,7 +29,7 @@ import javax.net.ssl.X509TrustManager;
  * (TOFU, como o SSH) e qualquer troca posterior e recusada.
  */
 final class Panel {
-    static final class Session { String host; int port; String key; String user; }
+    static final class Session { String host; int port; String key; String user; boolean enc; }
 
     private Panel() { }
 
@@ -55,6 +55,7 @@ final class Panel {
             s.port = j.getInt("port");
             s.key = j.getString("key");
             s.user = j.optString("user");
+            s.enc = j.optBoolean("enc"); // projetor antigo nao manda: espelho sem cifra
             return s;
         } catch (org.json.JSONException e) {
             throw new IOException("resposta inválida do projetor");
