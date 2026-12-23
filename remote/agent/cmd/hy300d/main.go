@@ -280,6 +280,7 @@ func main() {
 		log.Printf("HTTPS ativo; impressao digital do certificado: %s", tlsx.Fingerprint(cert))
 		txt["https"] = "1"
 		txt["sha256"] = strings.ToLower(strings.ReplaceAll(tlsx.Fingerprint(cert), ":", ""))
+		srv.CertPin = txt["sha256"]
 		cm := acmex.New(filepath.Dir(file("cert.pem")))
 		cm.Log = log.Printf
 		cm.Staging = *acmeStaging

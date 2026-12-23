@@ -1,7 +1,10 @@
 package api
 
 import (
+	"context"
 	"errors"
+	"fmt"
+	"log"
 	"net"
 	"net/http"
 	"path/filepath"
@@ -234,9 +237,37 @@ func (s *Server) roomProject(w http.ResponseWriter, r *http.Request, room *games
 	}
 	a, _ := s.access(tlsx.LocalIPs())
 	link := a.Link + "/tv?sala=" + room.Code
-	if _, err := s.Runner.Run(r.Context(), "am", "start", "-a", "android.intent.action.VIEW", "-d", link); err != nil {
-		http.Error(w, "não deu para abrir o telão no projetor", http.StatusBadGateway)
+	if err := s.openTelao(r.Context(), a, room.Code); err != nil {
+		log.Printf("telao: %v", err)
+		http.Error(w, "não deu para abrir o telão no projetor: "+err.Error(), http.StatusBadGateway)
 		return
 	}
 	writeJSON(w, map[string]string{"link": link})
 }
+
+// openTelao abre o telao no WebView proprio do APK (TelaoActivity), pelo IP local (o certificado
+// autoassinado e conferido pela impressao digital). APK antigo sem a activity: cai no VIEW (navegador).
+// O "am start" sai com 0 mesmo quando nada abre, entao a saida tambem e conferida.
+func (s *Server) openTelao(ctx context.Context, a Access, code string) error {
+	local := a.Link
+	if a.Alt != "" {
+		local = a.Alt
+	}
+	out, err := s.Runner.Run(ctx, "am", "start", "-n", "io.hy300.painel/.TelaoActivity",
+		"--es", "url", local+"/tv?sala="+code, "--es", "pin", s.CertPin)
+	if err == nil && !amFailed(out) {
+		return nil
+	}
+	log.Printf("telao: TelaoActivity nao abriu (APK antigo?), tentando o navegador: %v %s", err, strings.TrimSpace(string(out)))
+	out, err = s.Runner.Run(ctx, "am", "start", "-a", "android.intent.action.VIEW", "-d", a.Link+"/tv?sala="+code)
+	if err != nil {
+		return err
+	}
+	if amFailed(out) {
+		return fmt.Errorf("nenhum app abriu o link (atualize o app do projetor)")
+	}
+	return nil
+}
+
+// amFailed: o "am start" imprime "Error:" (activity inexistente, intent sem destino) e sai com 0.
+func amFailed(out []byte) bool { return strings.Contains(string(out), "Error") }

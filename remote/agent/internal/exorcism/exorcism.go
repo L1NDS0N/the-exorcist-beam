@@ -39,7 +39,7 @@ var Known = []Threat{
 	{"com.google.android.gms", "Google Play Services", Optional, "Usa ~280 MB de RAM (de 1 GB). Sem ele, a Play Store e alguns apps param", false},
 	{"com.google.android.gsf", "Google Services Framework", Optional, "Par do Play Services; desative junto", false},
 	{"com.google.android.youtube.tv", "YouTube (TV)", Optional, "Pesado neste aparelho; alternativa leve: Flow (F-Droid)", false},
-	{"com.android.chrome", "Chrome", Optional, "Navegador pesado para 1 GB de RAM", false},
+	{"com.android.chrome", "Chrome", Optional, "Navegador pesado para 1 GB de RAM. O painel não precisa dele (o telão dos jogos abre no app do projetor)", false},
 }
 
 func find(pkg string) (Threat, bool) {
