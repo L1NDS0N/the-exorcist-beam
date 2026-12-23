@@ -1,6 +1,7 @@
 import { createSignal } from 'solid-js'
 import { api } from './api'
 import { notify } from './store'
+import { beamApp } from './auth'
 
 /** Comando de voz: o navegador transcreve (Web Speech API, pt-BR) e manda so o texto ao projetor. */
 type Recognition = {
@@ -20,6 +21,7 @@ let rec: Recognition | null = null
 /** Ouve uma frase e executa no projetor. Tocar de novo enquanto ouve cancela. */
 export function listen() {
   if (rec) { rec.stop(); return }
+  if (beamApp()?.listen) return listenApp()
   if (!Speech || !window.isSecureContext) {
     notify('O comando de voz precisa do Chrome e do endereço seguro (Config › Endereço seguro)')
     return
@@ -37,6 +39,20 @@ export function listen() {
   setListening(true)
   notify('Fale: "abrir Prime", "volume 30", "pausar"…')
   r.start()
+}
+
+/** No app do celular o WebView nao tem reconhecimento de voz: quem ouve e o Android, que devolve em window.onBeamVoice. */
+function listenApp() {
+  if (listening()) return
+  const g = globalThis as unknown as { onBeamVoice?: (text: string | null) => void }
+  g.onBeamVoice = (text) => {
+    delete g.onBeamVoice
+    setListening(false)
+    if (text === null) notify('Este celular não tem reconhecimento de voz (instale ou ative o app Google)')
+    else send(text)
+  }
+  setListening(true)
+  beamApp()!.listen!()
 }
 
 async function send(text: string) {
