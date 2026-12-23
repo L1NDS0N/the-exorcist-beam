@@ -15,6 +15,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/disk"
@@ -143,9 +144,27 @@ func Action(ctx context.Context, run Runner, pkg, action string, system bool) er
 // MaxAPK: limite de tamanho de APK (upload ou F-Droid).
 const MaxAPK = 300 << 20
 
+var (
+	errNoRoom = errors.New("sem espaço no projetor para este app; desinstale algum que não usa")
+	installMu sync.Mutex // uma instalacao por vez: cada uma precisa de espaco para a copia do Android
+)
+
+// roomToInstall confere, ja com a vez de instalar, se a copia do Android ainda cabe.
+func roomToInstall(path string) error {
+	if st, err := os.Stat(path); err == nil && st.Size() > disk.Room(filepath.Dir(path)) {
+		return errNoRoom
+	}
+	return nil
+}
+
 // InstallFile roda pm install no arquivo e apaga em seguida.
 func InstallFile(ctx context.Context, run Runner, path string) error {
 	defer os.Remove(path)
+	installMu.Lock()
+	defer installMu.Unlock()
+	if err := roomToInstall(path); err != nil {
+		return err
+	}
 	_, err := pmOK(run(ctx, "pm", "install", "-r", path))
 	return err
 }
@@ -158,13 +177,12 @@ func Save(dir, name string, r io.Reader) (string, error) {
 		return "", err
 	}
 	// o Android copia o APK para instalar: precisa caber duas vezes
-	room := disk.Room(dir) / 2
-	n, err := io.Copy(f, io.LimitReader(r, min(MaxAPK, room)+1))
+	n, err := disk.Copy(f, r, MaxAPK, func(done, next int64) bool { return done+2*next <= disk.Room(dir) })
 	f.Close()
-	if err == nil && n > MaxAPK {
+	if errors.Is(err, disk.ErrTooBig) {
 		err = fmt.Errorf("APK maior que %d MB", MaxAPK>>20)
-	} else if err == nil && n > room {
-		err = errors.New("sem espaço no projetor para este app; desinstale algum que não usa")
+	} else if errors.Is(err, disk.ErrFull) {
+		err = errNoRoom
 	}
 	if err == nil && n < 1024 {
 		err = errors.New("arquivo vazio ou inválido")

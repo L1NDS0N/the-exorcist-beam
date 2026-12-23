@@ -23,7 +23,7 @@ func (s *Server) Notify(n webpush.Notification) {
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
-		webpush.Broadcast(ctx, s.Push.VAPID, s.Push.Subs, s.Push.HTTP, n)
+		webpush.Broadcast(ctx, s.Push.VAPID, s.Push.Subs, s.Push.HTTP, n, s.Auth.IsBlocked)
 	}()
 }
 
@@ -59,7 +59,7 @@ func (s *Server) pushRoutes(m *http.ServeMux) {
 		n := webpush.Broadcast(r.Context(), s.Push.VAPID, s.Push.Subs, s.Push.HTTP, webpush.Notification{
 			Title: "👻 The Exorcist Beam", Body: "Notificações funcionando! Toque em Apagar luz para testar a ação.", Tag: "teste",
 			Actions: []webpush.Action{{Action: "sleep", Title: "Apagar luz"}},
-		})
+		}, s.Auth.IsBlocked)
 		writeJSON(w, map[string]int{"sent": n})
 	})
 }

@@ -27,11 +27,9 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.net.Inet4Address;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -48,6 +46,13 @@ public class MainActivity extends Activity {
     private static final int BG = 0xff14141a, ACCENT = 0xff9d7bff;
 
     static final class Found { String name, base, sha, hash; }
+
+    /** Projetor ja usado neste celular. */
+    private boolean known(String base) {
+        Uri u = Uri.parse(base);
+        return base.equals(pref.getString("base", "")) || pref.getBoolean("ok:" + base, false)
+                || getSharedPreferences("pins", MODE_PRIVATE).contains(u.getHost() + ":" + u.getPort());
+    }
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final List<Found> found = new ArrayList<>();
@@ -171,9 +176,23 @@ public class MainActivity extends Activity {
         String b = u.getQueryParameter("base"), t = u.getQueryParameter("t");
         i.setData(null);
         if (b == null || t == null || !b.startsWith("https://") || !t.matches("[0-9a-f]{32}")) return false;
-        startActivity(new Intent(this, PanelActivity.class).putExtra("base", b.replaceAll("/+$", "")).putExtra("ticket", t));
-        finish();
+        final String to = parse(b); // so host e porta: nada de caminho vindo do link
+        if (to == null) return false;
+        if (known(to)) { mirrorOn(to, t); return true; }
+        // qualquer pagina pode abrir este link: projetor desconhecido so com o ok da pessoa
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("Espelhar em um projetor novo?")
+            .setMessage("Um link pediu para mostrar a tela deste celular em " + to.replace("https://", "") + ".\n\nSó continue se você acabou de tocar em Espelhar no painel do seu projetor.")
+            .setNegativeButton("Cancelar", (d, w) -> finish())
+            .setPositiveButton("Continuar", (d, w) -> { pref.edit().putBoolean("ok:" + to, true).apply(); mirrorOn(to, t); })
+            .setOnCancelListener(d -> finish())
+            .show();
         return true;
+    }
+
+    private void mirrorOn(String base, String ticket) {
+        startActivity(new Intent(this, PanelActivity.class).putExtra("base", base).putExtra("ticket", ticket));
+        finish();
     }
 
     private void startDiscovery() {
@@ -223,11 +242,9 @@ public class MainActivity extends Activity {
         if (s.getHost() == null) return;
         String h = s.getHost().getHostAddress();
         if (!(s.getHost() instanceof Inet4Address)) h = "[" + h.replaceAll("%.*", "") + "]";
-        Map<String, byte[]> a = s.getAttributes();
         Found f = new Found();
         f.name = s.getServiceName();
         f.base = "https://" + h + ":" + s.getPort();
-        f.sha = a.get("sha256") == null ? null : new String(a.get("sha256"), StandardCharsets.US_ASCII).trim().toLowerCase();
         for (Found o : found) if (o.base.equals(f.base)) return;
         found.add(f);
         render();
@@ -360,8 +377,15 @@ public class MainActivity extends Activity {
         Found f = new Found();
         f.name = base.replace("https://", "");
         f.base = base;
+        f.sha = pinOf(s);
         f.hash = hashOf(s); // QR do projetor: #pair=... ou #signup=... segue para o painel
         open(f);
+    }
+
+    /** Impressao do certificado que veio no QR da tela do projetor (inicio do SHA-256). */
+    static String pinOf(String s) {
+        Matcher m = Pattern.compile("[?&]pin=([0-9a-f]{32})(?![0-9a-f])").matcher(s);
+        return m.find() ? m.group(1) : null;
     }
 
     /** "#pair=..." ou "#signup=..." de um link lido no QR (so caracteres seguros). */

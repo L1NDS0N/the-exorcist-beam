@@ -74,15 +74,21 @@ func TestEnviaCifradoComVAPIDEApagaExpirada(t *testing.T) {
 	}
 	st := NewStore(filepath.Join(t.TempDir(), "subs.json"))
 	st.Add(sub)
-	n := Broadcast(context.Background(), v, st, srv.Client(), Notification{Title: "Quente", Body: "86 °C"})
+	n := Broadcast(context.Background(), v, st, srv.Client(), Notification{Title: "Quente", Body: "86 °C"}, nil)
 	if n != 1 || !strings.Contains(string(decrypt(t, ua, auth, got)), `"title":"Quente"`) {
 		t.Fatal("nao decifrou", n)
 	}
 	if !strings.HasPrefix(authz, "vapid t=") || !strings.Contains(authz, "k="+v.Public()) {
 		t.Fatal(authz)
 	}
+	got = nil
+	sub.User = "bia"
+	st.Add(sub)
+	if n := Broadcast(context.Background(), v, st, srv.Client(), Notification{Title: "x"}, func(u string) bool { return u == "bia" }); n != 0 || got != nil || len(st.All()) != 1 {
+		t.Fatal("conta bloqueada nao recebe, mas segue inscrita", n)
+	}
 	gone = true
-	Broadcast(context.Background(), v, st, srv.Client(), Notification{Title: "x"})
+	Broadcast(context.Background(), v, st, srv.Client(), Notification{Title: "x"}, nil)
 	if len(st.All()) != 0 {
 		t.Fatal("inscricao expirada deveria ser apagada")
 	}

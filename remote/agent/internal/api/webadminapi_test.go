@@ -46,11 +46,21 @@ func TestWebAdminUsuarios(t *testing.T) {
 	if c := do(h, "POST", "/api/admin/users/ana/block", `{"blocked":true}`).Code; c != 400 {
 		t.Fatalf("bloquear root: %d", c)
 	}
+	ctok, _ := s.Auth.Login("caio", "segredo3", "Firefox")
+	req = httptest.NewRequest("POST", "/api/admin/users/caio/block", strings.NewReader(`{"blocked":true}`))
+	req.AddCookie(&http.Cookie{Name: cookieName, Value: ctok})
+	rec = httptest.NewRecorder()
+	if h.ServeHTTP(rec, req); rec.Code != 400 || s.Auth.IsBlocked("caio") {
+		t.Fatalf("admin bloqueou a si mesmo: %d", rec.Code)
+	}
 	if c := do(h, "POST", "/api/admin/users/bia/block", `{"blocked":true}`).Code; c != 204 {
 		t.Fatalf("bloquear: %d", c)
 	}
 	if _, ok := s.Auth.Check(btok); ok {
 		t.Fatal("bloqueio deveria derrubar a sessao")
+	}
+	if !s.Auth.IsBlocked("bia") {
+		t.Fatal("conta bloqueada nao pode receber notificacao")
 	}
 	do(h, "POST", "/api/admin/users/bia/block", `{"blocked":false}`)
 	s.Auth.Login("bia", "segredo2", "Chrome")

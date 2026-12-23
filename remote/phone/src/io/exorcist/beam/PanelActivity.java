@@ -32,7 +32,7 @@ import java.util.List;
 
 /**
  * Painel do projetor num WebView. HTTPS com certificado proprio: aceito so se o SHA-256 bater com o
- * fixado (mesmo armazenamento do espelho) ou, no primeiro uso, com o anunciado no mDNS (ou TOFU).
+ * fixado (mesmo armazenamento do espelho) ou, no primeiro uso, com o do QR do projetor; sem QR, a pessoa confere o codigo.
  * O botao "Espelhar" do painel chama window.ExorcistBeam.mirror(base, ticket) e o espelho nativo comeca.
  */
 public class PanelActivity extends Activity {
@@ -41,7 +41,9 @@ public class PanelActivity extends Activity {
     private String base, origin, pinKey, announced;
     private ValueCallback<Uri[]> fileCb;
     private PermissionRequest pendingPerm;
-    private String mBase, mTicket;
+    private String mBase, mTicket, linkTicket;
+    private boolean failed;
+    private List<SslErrorHandler> asking; // conexoes esperando a pessoa conferir o codigo
     private Notice notice;
 
     @Override protected void onCreate(Bundle b) {
@@ -73,8 +75,7 @@ public class PanelActivity extends Activity {
         String hash = getIntent().getStringExtra("hash"); // QR lido na tela inicial (#pair= / #signup=)
         if (hash != null && !hash.matches("#(pair|signup)=[A-Za-z0-9_-]+")) hash = null;
         if (b != null) web.restoreState(b); else web.loadUrl(base + "/" + (hash == null ? "" : hash));
-        String t = getIntent().getStringExtra("ticket"); // veio do link do navegador
-        if (t != null) startMirror(base, t);
+        linkTicket = getIntent().getStringExtra("ticket"); // veio do link do navegador: espelha quando o painel abrir
     }
 
     @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); web.saveState(o); }
@@ -102,6 +103,32 @@ public class PanelActivity extends Activity {
 
     private boolean ours(String url) { return url != null && (url.equals(origin) || url.startsWith(origin + "/")); }
 
+    /** Primeira conexao sem QR: a pessoa compara o codigo com o do app no projetor. Cancelar e o padrao. */
+    private void askTrust(SslErrorHandler h, String fp) {
+        if (asking != null) { asking.add(h); return; }
+        asking = new ArrayList<>();
+        asking.add(h);
+        String code = fp.substring(0, 16).toUpperCase().replaceAll("(.{4})(?=.)", "$1 ");
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("É o seu projetor?")
+            .setMessage("Primeira conexão com " + pinKey + ".\n\nCódigo de segurança:\n" + code
+                    + "\n\nConfira se é igual ao do app The Exorcist Beam no projetor, em Servidor. Se não for, cancele.")
+            .setCancelable(false)
+            .setNegativeButton("Cancelar", (d, w) -> {
+                failed = true;
+                for (SslErrorHandler x : asking) x.cancel();
+                asking = null;
+                startActivity(new Intent(this, MainActivity.class).putExtra("pick", true));
+                finish();
+            })
+            .setPositiveButton("É igual, conectar", (d, w) -> {
+                getSharedPreferences("pins", MODE_PRIVATE).edit().putString(pinKey, fp).apply();
+                for (SslErrorHandler x : asking) x.proceed();
+                asking = null;
+            })
+            .show();
+    }
+
     private void external(Uri u) {
         try { startActivity(new Intent(Intent.ACTION_VIEW, u).addCategory(Intent.CATEGORY_BROWSABLE)); }
         catch (ActivityNotFoundException e) { notice.warn("Sem navegador para abrir o link"); }
@@ -113,19 +140,28 @@ public class PanelActivity extends Activity {
             if (ours(u)) return false;
             if ("exorcistbeam".equals(r.getUrl().getScheme())) { // painel antigo, sem a ponte
                 Uri q = r.getUrl();
-                if (q.getQueryParameter("base") != null && q.getQueryParameter("t") != null) startMirror(q.getQueryParameter("base"), q.getQueryParameter("t"));
+                if (ours(q.getQueryParameter("base")) && q.getQueryParameter("t") != null) startMirror(q.getQueryParameter("base"), q.getQueryParameter("t"));
                 return true;
             }
             if (u.startsWith("intent:")) {
                 try {
                     Intent it = Intent.parseUri(u, Intent.URI_INTENT_SCHEME);
                     Uri d = it.getData();
-                    if (d != null && "exorcistbeam".equals(d.getScheme()) && d.getQueryParameter("t") != null) { startMirror(d.getQueryParameter("base"), d.getQueryParameter("t")); return true; }
+                    if (d != null && "exorcistbeam".equals(d.getScheme()) && ours(d.getQueryParameter("base")) && d.getQueryParameter("t") != null) { startMirror(d.getQueryParameter("base"), d.getQueryParameter("t")); return true; }
                 } catch (java.net.URISyntaxException ignored) { }
                 return true;
             }
             external(r.getUrl()); // Google, GitHub etc. vao para o navegador
             return true;
+        }
+
+        @Override public void onReceivedError(WebView v, WebResourceRequest r, android.webkit.WebResourceError e) { if (r.isForMainFrame()) failed = true; }
+
+        @Override public void onPageFinished(WebView v, String url) {
+            if (linkTicket == null || failed || asking != null || !ours(url)) return;
+            String t = linkTicket;
+            linkTicket = null;
+            startMirror(base, t);
         }
 
         @Override public void onReceivedSslError(WebView v, SslErrorHandler h, SslError e) {
@@ -135,11 +171,13 @@ public class PanelActivity extends Activity {
             try { fp = Panel.sha256(c); } catch (java.security.cert.CertificateException x) { h.cancel(); return; }
             SharedPreferences pins = getSharedPreferences("pins", MODE_PRIVATE);
             String old = pins.getString(pinKey, null);
-            String want = old != null ? old : announced;
-            if (want == null || want.equals(fp)) {
+            if (old == null && announced == null) { askTrust(h, fp); return; }
+            // announced = inicio do SHA-256 lido no QR da tela do projetor
+            if (old != null ? old.equals(fp) : fp.startsWith(announced)) {
                 if (old == null) pins.edit().putString(pinKey, fp).apply();
                 h.proceed();
             } else {
+                failed = true;
                 h.cancel();
                 v.loadData("<body style='background:#111;color:#eee;font-family:sans-serif;padding:24px'><h3>Certificado do projetor diferente do esperado</h3>"
                         + "<p>Por segurança o painel não foi aberto. Se você reinstalou o agente no projetor, apague os dados do app e entre de novo.</p></body>", "text/html", "utf-8");

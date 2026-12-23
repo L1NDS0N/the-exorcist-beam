@@ -269,10 +269,14 @@ type Action struct {
 }
 
 // Broadcast envia para todas as inscricoes (apaga as expiradas). Devolve quantas receberam.
-func Broadcast(ctx context.Context, v *VAPID, st *Store, hc *http.Client, n Notification) int {
+// skip (opcional) pula as contas que nao devem receber agora, sem perder a inscricao delas.
+func Broadcast(ctx context.Context, v *VAPID, st *Store, hc *http.Client, n Notification, skip func(user string) bool) int {
 	b, _ := json.Marshal(n)
 	ok := 0
 	for _, sub := range st.All() {
+		if skip != nil && skip(sub.User) {
+			continue
+		}
 		err := v.Send(ctx, hc, sub, b, 3600)
 		if errors.Is(err, ErrGone) {
 			st.Remove(sub.Endpoint)

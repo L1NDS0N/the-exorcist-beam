@@ -293,6 +293,9 @@ public class MainActivity extends Activity {
                     JSONObject s = new JSONObject(b);
                     note(list, "No ar  ·  versão " + s.optString("version") + "  ·  ligado há " + uptime(s.optLong("uptimeSec")));
                     note(list, "Porta " + s.optString("port") + "  ·  HTTPS " + (s.optBoolean("https") ? "ligado" : "desligado"));
+                    String pin = s.optString("pin");
+                    if (pin.length() >= 16) note(list, "Código de segurança: " + pin.substring(0, 16).toUpperCase().replaceAll("(.{4})(?=.)", "$1 ")
+                            + "  ·  confira no celular ao conectar pela primeira vez");
                     int want = s.optInt("wantPort");
                     if (want != 0 && !String.valueOf(want).equals(s.optString("port")))
                         note(list, "A porta " + want + " não abriu; o servidor voltou para a " + s.optString("port") + ".");

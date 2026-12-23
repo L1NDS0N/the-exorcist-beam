@@ -16,6 +16,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/disk"
 )
 
 var (
@@ -123,6 +125,11 @@ func installSplits(ctx context.Context, run Runner, dir string, parts []*zip.Fil
 	var total uint64
 	for _, f := range parts {
 		total += f.UncompressedSize64
+	}
+	installMu.Lock()
+	defer installMu.Unlock()
+	if int64(total) > disk.Room(dir) {
+		return errNoRoom
 	}
 	out, err := pmOK(run(ctx, "pm", "install-create", "-r", "-S", strconv.FormatUint(total, 10)))
 	if err != nil {
