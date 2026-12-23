@@ -218,6 +218,16 @@ p { margin: 0; }
 .home-remote .dpad { --d: min(230px, 62vw); box-shadow: 0 0 0 1px var(--line); }
 .home-more { display: flex; flex-direction: column; gap: 14px; }
 .home-more .more { margin-top: 0; }
+.scenes { gap: 10px; }
+.scene-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px; }
+.scene-row button { flex-direction: column; gap: 4px; min-height: 64px; padding: 8px 4px; font-size: 13px; }
+.scene-emoji { font-size: 22px; line-height: 1; }
+.scene-edit { margin-left: auto; width: 40px; height: 40px; padding: 0; background: transparent; color: var(--muted); }
+.scene-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.scene-emojis { display: flex; flex-wrap: wrap; gap: 6px; }
+.scene-emojis button { width: 44px; height: 44px; padding: 0; font-size: 20px; }
+.scene-emojis button[aria-pressed="true"] { background: var(--pink-bg); }
+.scene-foot { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
 .apps-row.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); overflow: visible; padding: 0; }
 .apps-row.grid .app-tap { padding: 10px 4px; min-height: 84px; justify-content: center; }
 .apps-row.grid .app-tap img { width: 48px; height: 48px; }

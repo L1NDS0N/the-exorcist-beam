@@ -21,5 +21,13 @@ export function reachable(n: number, walls: Cell[], from: Cell, steps: number): 
   return seen
 }
 
+/**
+ * Onde um ladrão pode estar, só com o que todos já viram: quantas casas ele pode ter andado desde a
+ * última vez que apareceu. `moved` = quantos passos os ladrões já deram na partida.
+ */
+export function mayBe(n: number, walls: Cell[], seen: { x: number; y: number; turn: number }, moved: number): Set<string> {
+  return reachable(n, walls, [seen.x, seen.y], Math.max(0, moved - seen.turn))
+}
+
 /** Turnos até o ladrão aparecer de novo no telão. */
 export const untilReveal = (turn: number, every: number) => (every - (turn % every)) % every || every

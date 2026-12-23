@@ -401,7 +401,27 @@ button.oc-card:disabled { opacity: .45; }
 .dt-log { font-size: .9em; }
 /* Fuga pelo Bairro */
 .fg-board { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 4px; width: 100%; max-width: 420px; align-self: center; }
-.fg-board.tv { max-width: min(64vh, 90vw); gap: 6px; }
+.fg-board.tv { width: min(68vh, 42vw); max-width: none; gap: 5px; }
+.fg-tv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2vw; align-items: center; justify-content: center; }
+.fg-map { position: relative; }
+.fg-news { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; background: rgba(0, 0, 0, .55); border-radius: 12px; font-size: 1.1em; }
+.fg-side { display: flex; flex-direction: column; gap: 1.6vh; min-width: 0; text-align: left; }
+.fg-side section { background: #111; color: #fff; border-radius: 12px; padding: 1.2vh 1vw; }
+.fg-now { display: flex; align-items: center; gap: .6em; border-left: .4em solid #6fb6ff; }
+.fg-side .fg-now.thief { border-color: #ff8f5f; }
+.fg-now h2 { margin: 0; font-size: 1.3em; line-height: 1.1; }
+.fg-now p { margin: .2em 0 0; font-size: .75em; }
+.fg-big { font-size: 2.2em; line-height: 1; }
+.fg-count { display: flex; align-items: center; gap: .5em; }
+.fg-count b { font-size: 2.6em; line-height: 1; color: #ffd23f; }
+.fg-turn { display: flex; flex-direction: column; gap: .3em; font-size: .85em; }
+.fg-turn progress { width: 100%; accent-color: #ffd23f; }
+.fg-legend { display: grid; grid-template-columns: 1fr 1fr; gap: .3em .8em; margin: 0; padding: .4em .6em; list-style: none; font-size: .72em; background: #111; color: #fff; border-radius: 12px; }
+.fg-legend i { display: inline-block; width: 1.4em; height: 1.4em; line-height: 1.4em; text-align: center; font-style: normal; vertical-align: middle; }
+.fg-cell.maybe, .fg-legend .maybe { background: repeating-linear-gradient(45deg, #ff8f5f 0 6px, #ffb48f 6px 12px); border-radius: 6px; }
+.fg-board.tv .fg-cop { position: relative; display: grid; font-size: .62em; }
+.fg-board.tv .fg-cop i { position: absolute; right: -.5em; bottom: -.4em; font-style: normal; font-size: .9em; }
+.fg-board.tv .fg-cell small { position: absolute; left: 50%; bottom: 3%; transform: translateX(-50%); white-space: nowrap; font-size: .36em; background: #111; color: #fff; padding: .15em .3em; border-radius: 4px; }
 .fg-cell { aspect-ratio: 1; padding: 0; min-width: 0; border-radius: 8px; background: var(--surface-3); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px; font-size: 1.1em; position: relative; }
 .fg-board.tv .fg-cell { font-size: 1.8em; border: 3px solid #111; }
 .fg-cell:disabled { opacity: 1; cursor: default; }
@@ -410,7 +430,9 @@ button.oc-card:disabled { opacity: .45; }
 .fg-cell.chosen { outline: 3px solid #ffd23f; }
 .fg-cell small { display: block; font-size: .45em; line-height: 1; font-weight: 700; }
 .fg-seen { opacity: .85; }
-.fg-seen.caught { opacity: 1; }
+.fg-seen.caught, .fg-seen.fresh { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) { .fg-seen.fresh { animation: fg-pop .5s ease-in-out infinite alternate; } }
+@keyframes fg-pop { to { transform: scale(1.25); } }
 .fm-role.fg-ladrao { border-color: #ff8f5f; }
 .fm-role.fg-policia { border-color: #6fb6ff; }
 

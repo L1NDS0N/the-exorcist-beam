@@ -1,4 +1,5 @@
 import { NowMini } from '../components/NowPlaying'
+import { Scenes } from '../components/Scenes'
 import { Tiles } from '../components/Tiles'
 import { AppsRow, DPad, IrPowerButton, KeyHints, MainKeys, MoreKeys, type Handlers } from '../components/Remote'
 
@@ -13,7 +14,7 @@ export function Home(p: { on: Handlers; onMirror: () => void }) {
         <IrPowerButton />
       </section>
       <div class="home-apps"><AppsRow grid /></div>
-      <div class="home-more"><MoreKeys on={p.on} /><KeyHints /></div>
+      <div class="home-more"><Scenes /><MoreKeys on={p.on} /><KeyHints /></div>
       <div class="home-stats"><Tiles /></div>
     </div>
   )

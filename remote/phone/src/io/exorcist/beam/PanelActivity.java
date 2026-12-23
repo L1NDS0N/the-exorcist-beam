@@ -10,6 +10,7 @@ import android.media.projection.MediaProjectionManager;
 import android.net.Uri;
 import android.net.http.SslError;
 import android.os.Bundle;
+import android.speech.RecognizerIntent;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.webkit.CookieManager;
@@ -35,7 +36,7 @@ import java.util.List;
  * O botao "Espelhar" do painel chama window.ExorcistBeam.mirror(base, ticket) e o espelho nativo comeca.
  */
 public class PanelActivity extends Activity {
-    private static final int REQ_FILE = 1, REQ_CAPTURE = 2, REQ_PERM = 3, REQ_AUDIO = 4, REQ_QR = 5;
+    private static final int REQ_FILE = 1, REQ_CAPTURE = 2, REQ_PERM = 3, REQ_AUDIO = 4, REQ_QR = 5, REQ_VOICE = 6;
     private WebView web;
     private String base, origin, pinKey, announced;
     private ValueCallback<Uri[]> fileCb;
@@ -246,6 +247,24 @@ public class PanelActivity extends Activity {
         @JavascriptInterface public void scanQr() {
             runOnUiThread(() -> { if (ours(web.getUrl())) startActivityForResult(new Intent(PanelActivity.this, QrActivity.class), REQ_QR); });
         }
+
+        /** Comando de voz: janela de ditado do Android; o texto volta em window.onBeamVoice(texto), "" = cancelou, null = sem ditado. */
+        @JavascriptInterface public void listen() {
+            runOnUiThread(() -> {
+                if (!ours(web.getUrl())) return;
+                try {
+                    startActivityForResult(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "pt-BR")
+                            .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+                            .putExtra(RecognizerIntent.EXTRA_PROMPT, "\"abrir Prime\", \"volume 30\", \"pausar\"…"), REQ_VOICE);
+                } catch (ActivityNotFoundException e) { voice(null); }
+            });
+        }
+    }
+
+    private void voice(String t) {
+        web.evaluateJavascript("window.onBeamVoice&&window.onBeamVoice(" + (t == null ? "null" : JSONObject.quote(t)) + ")", null);
     }
 
     private void startMirror(String b, String t) {
@@ -281,6 +300,9 @@ public class PanelActivity extends Activity {
         if (req == REQ_QR) {
             String t = res == RESULT_OK && data != null ? data.getStringExtra("SCAN_RESULT") : null;
             if (t != null) web.evaluateJavascript("window.onBeamQr&&window.onBeamQr(" + JSONObject.quote(t) + ")", null);
+        } else if (req == REQ_VOICE) {
+            List<String> r = res == RESULT_OK && data != null ? data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS) : null;
+            voice(r == null || r.isEmpty() ? "" : r.get(0));
         } else if (req == REQ_FILE) {
             if (fileCb != null) fileCb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));
             fileCb = null;
