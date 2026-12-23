@@ -39,38 +39,41 @@ export async function refreshMe() {
 export type PairRef = { secret?: string; code?: string }
 export type DeviceInfo = { id: string; agent: string; created: string; lastSeen: string }
 
-export type PairOption =
-  | { kind: 'device'; user: UserInfo }
-  | { kind: 'google' }
-  | { kind: 'qr'; user: UserInfo }
-  | { kind: 'password' }
-  | { kind: 'signup' }
+/** Resposta do login: entrou, espera Autorizar no projetor, ou falta o QR/codigo (aparelho novo). */
+export type LoginResult = { kind: 'ok' } | { kind: 'approval'; id: string } | { kind: 'pair' }
+
+/** Traduz a resposta HTTP do login (204 / 202 / 428). Outros codigos viram erro. */
+export async function loginResult(r: Response): Promise<LoginResult> {
+  if (r.status === 204) return { kind: 'ok' }
+  if (r.status === 202) return { kind: 'approval', id: (await r.json()).id }
+  if (r.status === 428) return { kind: 'pair' }
+  throw new Error((await r.text()).trim() || `HTTP ${r.status}`)
+}
+
+/** Conta lembrada neste aparelho (ja passou pelo QR aqui): so essas aparecem na tela de entrada. */
+export type DeviceAccount = { name: string; display?: string; picture?: string; google?: boolean; password?: boolean }
 
 /**
- * Opcoes depois de ler o QR, na ordem: conta deste aparelho > Google > contas comuns
- * com QR > outra conta (senha) > criar conta. Administradores nunca aparecem na lista
- * sem senha (o agente ja os filtra; aqui e a segunda barreira).
+ * Opcoes da tela de entrada: as contas deste aparelho (nunca outras) e "Outra conta", em que a
+ * pessoa digita o nome. Contas so com Google nao pedem senha (vao pelo Google).
  */
-export function pairOptions(o: { device?: UserInfo | null; users: UserInfo[]; google: boolean; signup: boolean }): PairOption[] {
-  const out: PairOption[] = []
-  if (o.device) out.push({ kind: 'device', user: o.device })
-  if (o.google) out.push({ kind: 'google' })
-  for (const u of o.users) if (u.role !== 'admin' && u.qr && u.name !== o.device?.name) out.push({ kind: 'qr', user: u })
-  out.push({ kind: 'password' })
-  if (o.signup) out.push({ kind: 'signup' })
-  return out
+export function entryOptions(accounts: DeviceAccount[]): ({ kind: 'account'; account: DeviceAccount } | { kind: 'other' })[] {
+  return [...accounts.map((account) => ({ kind: 'account' as const, account })), { kind: 'other' as const }]
 }
 
 export const authApi = {
   /** Com a aprovacao de logins ligada, devolve o ID do pedido em vez de ja entrar. */
-  login: (name: string, password: string) => call<{ id: string } | undefined>('POST', '/api/auth/login', { name, password }),
+  /** Nome + senha; com ref, leva junto o QR/codigo do projetor (2o fator). */
+  login: async (name: string, password: string, ref: PairRef = {}) =>
+    loginResult(await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...ref, name, password }) })),
+  googlePair: (id: string, ref: PairRef) => call<void>('POST', `/api/auth/google/${id}/pair`, ref),
+  deviceAccounts: () => call<DeviceAccount[]>('GET', '/api/auth/device'),
+  forgetDevice: (name: string) => call<void>('DELETE', `/api/auth/device/${encodeURIComponent(name)}`),
   loginStatus: (id: string) => call<{ status: string }>('GET', `/api/auth/login/${id}`),
   googleStart: () => call<{ id: string; code: string; url: string }>('POST', '/api/auth/google/start'),
   googleStatus: (id: string) => call<{ status: string; message?: string; name?: string; picture?: string }>('GET', `/api/auth/google/${id}`),
   logout: () => call<void>('POST', '/api/auth/logout'),
   pairStart: () => call<{ expiresAt: string }>('POST', '/api/auth/pair/start'),
-  pairUsers: (p: PairRef) => call<{ users: UserInfo[]; setup: boolean; device?: UserInfo | null }>('POST', '/api/auth/pair/users', p),
-  pairClaim: (p: PairRef, name: string, password = '') => call<void>('POST', '/api/auth/pair/claim', { ...p, name, password }),
   users: () => call<UserInfo[]>('GET', '/api/users'),
   addUser: (u: { name: string; password: string; role: Role; qr: boolean }) => call<void>('POST', '/api/users', u),
   updateUser: (name: string, role: Role, qr: boolean) => call<void>('PATCH', `/api/users/${encodeURIComponent(name)}`, { role, qr }),

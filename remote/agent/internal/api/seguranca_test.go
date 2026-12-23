@@ -37,7 +37,7 @@ func TestSenhaCertaNaoGastaTentativa(t *testing.T) {
 	s, _, _ := newTest(t)
 	h := s.Handler()
 	for i := range 8 {
-		if c := anon(h, "POST", "/api/auth/login", `{"name":"ana","password":"segredo1"}`).Code; c != 204 {
+		if c := anon(h, "POST", "/api/auth/login", `{"name":"ana","password":"segredo1"}`).Code; c != 428 { // senha conferida; falta o QR
 			t.Fatalf("login %d: %d", i+1, c)
 		}
 	}

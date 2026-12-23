@@ -1,5 +1,6 @@
 import { Match, Show, Switch, createSignal, onCleanup } from 'solid-js'
 import { authApi, refreshMe } from '../lib/auth'
+import { PresenceStep } from './PresenceStep'
 
 type St = { status: string; message?: string; name?: string; picture?: string }
 
@@ -37,7 +38,12 @@ export function GoogleLogin(p: { onBack: () => void }) {
   const copy = async () => {
     try { await navigator.clipboard.writeText(code()!.code); setCopied(true) } catch { /* sem area de transferencia (http) */ }
   }
-  const done = () => !['starting', 'pending', 'approval', 'waiting'].includes(st().status)
+  const done = () => !['starting', 'pending', 'approval', 'waiting', 'pair'].includes(st().status)
+  const [perr, setPerr] = createSignal('')
+  const pair = async (r: { secret?: string; code?: string }) => {
+    setPerr('')
+    try { await authApi.googlePair(code()!.id, r); setSt({ ...st(), status: 'ok' }); await refreshMe() } catch (e) { setPerr((e as Error).message) }
+  }
   return (
     <div class="google-login" data-testid="google-login">
       <Switch>
@@ -55,6 +61,12 @@ export function GoogleLogin(p: { onBack: () => void }) {
         </Match>
         <Match when={st().status === 'waiting'}>
           <p>Ninguém respondeu no projetor. O pedido continua valendo: abra o The Exorcist Beam no projetor, aba Usuários.</p>
+        </Match>
+        <Match when={st().status === 'pair'}>
+          <Show when={st().picture}><img class="gpic" src={st().picture} alt="" referrerpolicy="no-referrer" /></Show>
+          <p><b>{st().name}</b>, falta só confirmar pelo projetor (aparelho novo).</p>
+          <PresenceStep onError={setPerr} onRef={pair} />
+          <Show when={perr()}><p class="danger" role="alert">{perr()}</p></Show>
         </Match>
         <Match when={st().status === 'ok'}><p>Entrando…</p></Match>
         <Match when={done()}><p class="error" data-testid="google-msg">{st().message || 'Não deu certo.'}</p></Match>

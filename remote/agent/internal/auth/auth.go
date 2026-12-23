@@ -45,7 +45,7 @@ var (
 	ErrLastAdmin  = errors.New("não é possível remover o último administrador")
 	ErrRoot       = errors.New("o root não pode ser excluído nem rebaixado")
 	ErrNeedsSetup = errors.New("crie o primeiro administrador")
-	ErrNeedPass   = errors.New("administrador precisa da senha ou do Google para entrar pelo QR")
+	ErrLogin      = errors.New("nome, senha ou código incorretos")
 	nameRe        = regexp.MustCompile(`^[\p{L}\p{N}._-]{2,32}$`)
 )
 
@@ -159,10 +159,10 @@ func New(path string, now func() time.Time) (*Store, error) {
 	migrated := false
 	for _, a := range d.Users {
 		s.acc[a.Name] = a
-		if a.Role == Admin && a.QR { // admin nunca entra pelo QR sem senha
+		if a.QR { // o QR virou 2o fator: ninguem mais entra so com ele
 			a.QR = false
 			migrated = true
-			log.Printf("auth: QR sem senha desligado para o administrador %q", a.Name)
+			log.Printf("auth: entrar so pelo QR desligado para %q (agora e senha + QR)", a.Name)
 		}
 	}
 	for k, v := range d.Devices {
@@ -236,7 +236,7 @@ func (s *Store) AddUser(name, pass string, role Role, qr bool) error {
 	if _, ok := s.acc[name]; ok {
 		return ErrExists
 	}
-	s.acc[name] = &account{Name: name, Role: role, QR: qr && role != Admin, Salt: salt, Hash: h, Created: s.now()}
+	s.acc[name] = &account{Name: name, Role: role, QR: false, Salt: salt, Hash: h, Created: s.now()}
 	return s.saveLocked()
 }
 
@@ -281,7 +281,7 @@ func (s *Store) Update(name string, role Role, qr bool) error {
 	if role != Admin && role != User {
 		return errors.New("papel inválido")
 	}
-	a.Role, a.QR = role, qr && role != Admin
+	a.Role, a.QR = role, false
 	return s.saveLocked()
 }
 
@@ -453,113 +453,126 @@ func (s *Store) checkPairLocked(secret, code string) bool {
 	return false
 }
 
-// PairUsers lista quem pode entrar pelo QR sem senha (exige QR valido, sem consumir).
-// Administradores nunca aparecem. device e a conta lembrada neste aparelho (cookie).
-func (s *Store) PairUsers(secret, code, deviceTok string) (users []UserInfo, setup bool, device *UserInfo, err error) {
+// CheckPair consome o QR/codigo da tela: e a prova de presenca (2o fator). Codigo errado gasta tentativa.
+func (s *Store) CheckPair(secret, code string) bool {
 	s.mu.Lock()
-	ok := s.checkPairLocked(secret, code)
-	setup = len(s.acc) == 0
-	s.mu.Unlock()
-	if !ok {
-		return nil, false, nil, ErrPairing
+	defer s.mu.Unlock()
+	if !s.checkPairLocked(secret, code) {
+		return false
 	}
-	for _, u := range s.Users() {
-		if u.QR && u.Role != Admin {
-			users = append(users, u)
-		}
-	}
-	if name, ok := s.DeviceUser(deviceTok); ok {
-		s.mu.Lock()
-		if a := s.acc[name]; a != nil && !a.Blocked {
-			i := a.info()
-			device = &i
-		}
-		s.mu.Unlock()
-	}
-	return users, setup, device, nil
+	s.pair = nil
+	return true
 }
 
-// ClaimPairing consome o QR e abre sessao. Sem usuarios (primeiro uso), cria o
-// administrador com pass. Depois, entra sem senha so a conta comum com QR ligado
-// ou a conta lembrada neste aparelho; as demais precisam da senha. Administrador
-// sem aparelho lembrado sempre precisa da senha (ou do Google, fora do QR).
-func (s *Store) ClaimPairing(secret, code, name, pass, deviceTok, agent string) (string, error) {
-	s.mu.Lock()
-	if !s.checkPairLocked(secret, code) {
+// ClaimPairing: senha + QR/codigo -> sessao. Sem usuarios (primeiro uso), cria o administrador
+// com pass. O QR sozinho nunca abre sessao (#2FA): sempre pede a senha da conta. Qualquer falha
+// devolve o mesmo ErrLogin, para nao revelar se a conta existe.
+func (s *Store) ClaimPairing(secret, code, name, pass, agent string) (string, error) {
+	if s.NeedsSetup() {
+		s.mu.Lock()
+		ok := s.checkPairLocked(secret, code) // senha fraca nao gasta o QR
 		s.mu.Unlock()
-		return "", ErrPairing
-	}
-	setup := len(s.acc) == 0
-	a, exists := s.acc[name]
-	var admin, qr bool
-	if exists {
-		admin, qr = a.Role == Admin, a.QR
-	}
-	s.mu.Unlock()
-
-	if setup {
+		if !ok {
+			return "", ErrPairing
+		}
 		if err := s.AddUser(name, pass, Admin, false); err != nil {
 			return "", err
 		}
-	} else {
-		if !exists {
-			return "", ErrPairing
-		}
-		dev, remembered := s.DeviceUser(deviceTok)
-		if !(remembered && dev == name) && (admin || !qr) {
-			if pass == "" {
-				if admin {
-					return "", ErrNeedPass
-				}
-				return "", ErrPairing
-			}
-			if err := s.Authenticate(name, pass); err != nil {
-				return "", err
-			}
-		}
+		s.CancelPairing()
+		return s.newSession(name, agent, "qr")
 	}
-	s.CancelPairing()
+	if err := s.Authenticate(name, pass); err != nil {
+		if errors.Is(err, ErrBlocked) {
+			return "", err
+		}
+		return "", ErrLogin
+	}
+	if !s.CheckPair(secret, code) {
+		return "", ErrLogin
+	}
 	return s.newSession(name, agent, "qr")
 }
 
-// RememberDevice cria o token de "lembrar este aparelho" para a conta.
-func (s *Store) RememberDevice(name, agent string) (string, error) {
+// deviceKey: um aparelho (token no cookie) guarda varias contas, uma entrada por conta.
+func deviceKey(tok, name string) string { return tokenKey(tok) + "|" + name }
+
+// RememberDevice lembra a conta neste aparelho (que ja passou pelo QR). tok vazio cria um aparelho novo.
+func (s *Store) RememberDevice(tok, name, agent string) (string, error) {
 	if len(agent) > 120 {
 		agent = agent[:120]
 	}
-	tok := randToken(32)
+	if tok == "" {
+		tok = randToken(32)
+	}
 	now := s.now()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.acc[name] == nil {
 		return "", ErrNotFound
 	}
-	s.dev[tokenKey(tok)] = &Device{User: name, Agent: agent, Created: now, LastSeen: now}
+	k := deviceKey(tok, name)
+	if d := s.dev[k]; d != nil {
+		d.LastSeen = now
+	} else {
+		s.dev[k] = &Device{User: name, Agent: agent, Created: now, LastSeen: now}
+	}
 	return tok, s.saveLocked()
 }
 
-// DeviceUser diz de quem e o aparelho lembrado (vencido ou revogado = ninguem).
-func (s *Store) DeviceUser(tok string) (string, bool) {
-	if tok == "" {
-		return "", false
+// DeviceHas diz se a conta ja passou pelo QR neste aparelho (nos ultimos 180 dias).
+func (s *Store) DeviceHas(tok, name string) bool {
+	if tok == "" || name == "" {
+		return false
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	k := tokenKey(tok)
-	d, ok := s.dev[k]
-	if !ok {
-		return "", false
+	k := deviceKey(tok, name)
+	d := s.dev[k]
+	if d == nil {
+		return false
 	}
-	now := s.now()
-	if now.Sub(d.LastSeen) > DeviceTTL || s.acc[d.User] == nil {
+	if s.now().Sub(d.LastSeen) > DeviceTTL || s.acc[name] == nil {
 		delete(s.dev, k)
-		return "", false
+		return false
 	}
-	if now.Sub(d.LastSeen) > time.Hour {
-		d.LastSeen = now
+	return true
+}
+
+// DeviceUsers lista so as contas lembradas neste aparelho ("contas deste aparelho").
+func (s *Store) DeviceUsers(tok string) []UserInfo {
+	out := []UserInfo{}
+	if tok == "" {
+		return out
+	}
+	pre := tokenKey(tok) + "|"
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for k, d := range s.dev {
+		if !strings.HasPrefix(k, pre) {
+			continue
+		}
+		a := s.acc[d.User]
+		if a == nil || a.Blocked || s.now().Sub(d.LastSeen) > DeviceTTL {
+			continue
+		}
+		i := a.info()
+		out = append(out, UserInfo{Name: i.Name, Display: i.Display, Picture: i.Picture, Google: i.Google, Password: i.Password})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+	return out
+}
+
+// ForgetOnDevice tira a conta da lista deste aparelho.
+func (s *Store) ForgetOnDevice(tok, name string) {
+	if tok == "" {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, ok := s.dev[deviceKey(tok, name)]; ok {
+		delete(s.dev, deviceKey(tok, name))
 		_ = s.saveLocked()
 	}
-	return d.User, true
 }
 
 // Devices lista os aparelhos lembrados da conta (mais recente primeiro).

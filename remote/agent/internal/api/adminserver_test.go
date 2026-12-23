@@ -22,9 +22,22 @@ import (
 const loginAna = `{"name":"ana","password":"segredo1"}`
 
 // askLogin pede para entrar com senha e devolve o ID do pedido.
-func askLogin(t *testing.T, h http.Handler) string {
+// anaQR: login da ana com o QR/codigo da tela junto (aparelho novo precisa dos dois fatores).
+func anaQR(s *Server) string {
+	return `{"name":"ana","password":"segredo1","secret":"` + s.Auth.StartPairing().Secret + `"}`
+}
+
+// askLogin: aparelho lembrado (ja passou pelo QR), entao a senha cai na aprovacao do projetor.
+func askLogin(t *testing.T, s *Server, h http.Handler) string {
 	t.Helper()
-	rec := anon(h, "POST", "/api/auth/login", loginAna)
+	dt, err := s.Auth.RememberDevice("", "ana", "teste")
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := httptest.NewRequest("POST", "/api/auth/login", strings.NewReader(loginAna))
+	req.AddCookie(&http.Cookie{Name: s.deviceName(), Value: dt})
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
 	var b struct{ ID string }
 	json.Unmarshal(rec.Body.Bytes(), &b)
 	if rec.Code != http.StatusAccepted || b.ID == "" || len(rec.Result().Cookies()) != 0 {
@@ -66,7 +79,7 @@ func TestLoginEsperaOProjetor(t *testing.T) {
 		t.Fatal("senha errada nao pode abrir aviso no projetor", c, len(asked))
 	}
 
-	id := askLogin(t, h)
+	id := askLogin(t, s, h)
 	st, ck := loginResult(h, id)
 	if st != gOK || len(ck) != 2 { // sessao + aparelho lembrado
 		t.Fatal("autorizar no aviso", st, ck)
@@ -79,7 +92,7 @@ func TestLoginEsperaOProjetor(t *testing.T) {
 	}
 
 	answer(0, nil)
-	if st, ck := loginResult(h, askLogin(t, h)); st != gDenied || len(ck) != 0 {
+	if st, ck := loginResult(h, askLogin(t, s, h)); st != gDenied || len(ck) != 0 {
 		t.Fatal("negar", st, ck)
 	}
 	<-asked
@@ -87,7 +100,7 @@ func TestLoginEsperaOProjetor(t *testing.T) {
 	// sem resposta, ou sem conseguir abrir o aviso: fica pendente e o app decide depois
 	for _, e := range []error{nil, errors.New("sem APK")} {
 		answer(-1, e)
-		id = askLogin(t, h)
+		id = askLogin(t, s, h)
 		<-asked
 		if st, _ := loginResult(h, id); st != gApproval {
 			t.Fatal("ignorado deveria ficar pendente", st)
@@ -109,7 +122,7 @@ func TestLoginEsperaOProjetor(t *testing.T) {
 	}
 
 	// senha trocada: pedido antigo nao vale mais, nem ja autorizado
-	id = askLogin(t, h)
+	id = askLogin(t, s, h)
 	anon(local, "POST", "/admin/logins/"+id, `{"ok":true}`)
 	anon(local, "POST", "/admin/root/password", `{"password":"segredo1"}`)
 	if st, _ := loginResult(h, id); st != "404" {
@@ -118,7 +131,7 @@ func TestLoginEsperaOProjetor(t *testing.T) {
 
 	// desligado no app: entra direto
 	anon(local, "POST", "/admin/server", `{"approveLogins":false}`)
-	if c := anon(h, "POST", "/api/auth/login", loginAna).Code; c != 204 {
+	if c := anon(h, "POST", "/api/auth/login", anaQR(s)).Code; c != 204 {
 		t.Fatal("aprovacao desligada", c)
 	}
 }
@@ -161,12 +174,12 @@ func TestGoogleIgnoradoFicaPendente(t *testing.T) {
 		var b struct{ Status string }
 		json.Unmarshal(anon(h, "GET", "/api/auth/google/"+st.ID, "").Body.Bytes(), &b)
 		seen[b.Status] = true
-		if b.Status == gOK {
+		if b.Status == gOK || b.Status == gPair {
 			break
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
-	if !seen[gWaiting] || !seen[gOK] {
+	if !seen[gWaiting] || !seen[gPair] {
 		t.Fatal("esperava pendente e depois autorizado", seen)
 	}
 }
@@ -256,7 +269,7 @@ func TestCookieSemHTTPSTemOutroNome(t *testing.T) {
 	h := s.Handler()
 	for tls, name := range map[bool]string{true: cookieName, false: plainCookie} {
 		s.TLS = tls
-		ck := anon(h, "POST", "/api/auth/login", loginAna).Result().Cookies()
+		ck := anon(h, "POST", "/api/auth/login", anaQR(s)).Result().Cookies()
 		if len(ck) != 2 || ck[0].Name != name || ck[0].Secure != tls {
 			t.Fatalf("tls=%v: %+v", tls, ck)
 		}

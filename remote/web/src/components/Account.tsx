@@ -64,16 +64,12 @@ export function UsersCard() {
   let nName!: HTMLInputElement, nPass!: HTMLInputElement, nRole!: HTMLSelectElement
   return (
     <section class="card">
-      <CardHead title='Usuários' info='Com "QR" marcado, a pessoa entra sem senha escaneando o QR na tela do projetor. Administradores nunca entram pelo QR sem senha ou Google.' />
+      <CardHead title='Usuários' info='Para entrar, a pessoa digita o nome da conta e a senha (ou usa o Google) e confirma com o QR ou código mostrado no projetor. Aparelhos onde a conta já entrou pulam o QR por 180 dias.' />
       <For each={users()}>
         {(u) => (
           <div class="kv">
             <span>{u.name} <span class="muted">· {u.role === 'admin' ? 'admin' : 'usuário'}</span></span>
             <span style={{ display: 'flex', gap: '8px', 'align-items': 'center' }}>
-              <Show when={u.role !== 'admin'}><label class="muted" style={{ display: 'flex', gap: '6px', 'align-items': 'center', 'font-size': '12px' }}>
-                QR <input type="checkbox" checked={u.qr} aria-label={`${u.name} pode entrar pelo QR`}
-                  onChange={(e) => act(() => authApi.updateUser(u.name, u.role, e.currentTarget.checked), 'Atualizado')} />
-              </label></Show>
               <Show when={u.name !== me()?.name}>
                 <button class="danger" onClick={() => confirm(`Remover ${u.name}?`) && act(() => authApi.deleteUser(u.name), 'Removido')}>Remover</button>
               </Show>
@@ -83,7 +79,7 @@ export function UsersCard() {
       </For>
       <form class="opts" onSubmit={(e) => {
         e.preventDefault()
-        act(async () => { await authApi.addUser({ name: nName.value.trim(), password: nPass.value, role: nRole.value as Role, qr: true }); nName.value = nPass.value = '' }, 'Usuário criado')
+        act(async () => { await authApi.addUser({ name: nName.value.trim(), password: nPass.value, role: nRole.value as Role, qr: false }); nName.value = nPass.value = '' }, 'Usuário criado')
       }}>
         <input ref={nName} placeholder="Nome" aria-label="Nome do novo usuário" required />
         <input ref={nPass} type="password" placeholder="Senha (mín. 6)" aria-label="Senha do novo usuário" autocomplete="new-password" required />

@@ -1,6 +1,10 @@
 package api
 
 import (
+	"fmt"
+	"time"
+
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/auth"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
@@ -27,14 +31,14 @@ func TestRotasExigemLogin(t *testing.T) {
 func TestLoginCookieELimite(t *testing.T) {
 	s, _, _ := newTest(t)
 	h := s.Handler()
-	rec := anon(h, "POST", "/api/auth/login", `{"name":"ana","password":"segredo1"}`)
+	rec := anon(h, "POST", "/api/auth/login", anaQR(s))
 	if rec.Code != 204 || !strings.Contains(rec.Header().Get("Set-Cookie"), "HttpOnly") {
 		t.Fatalf("login: %d %q", rec.Code, rec.Header().Get("Set-Cookie"))
 	}
 	for i := 0; i < 5; i++ {
 		anon(h, "POST", "/api/auth/login", `{"name":"ana","password":"x"}`)
 	}
-	if c := anon(h, "POST", "/api/auth/login", `{"name":"ana","password":"segredo1"}`).Code; c != 429 {
+	if c := anon(h, "POST", "/api/auth/login", anaQR(s)).Code; c != 429 {
 		t.Fatalf("deveria limitar apos 5 falhas: %d", c)
 	}
 }
@@ -71,11 +75,11 @@ func TestParearPorCodigo(t *testing.T) {
 	if m == nil {
 		t.Fatalf("QR nao mostrado: %q", am)
 	}
-	rec := anon(h, "POST", "/api/auth/pair/users", `{"code":"`+m[1]+`"}`)
-	if rec.Code != 200 || strings.Contains(rec.Body.String(), `"ana"`) {
-		t.Fatalf("admin nao pode aparecer na lista do QR: %d %s", rec.Code, rec.Body)
+	// QR sozinho nao entra, nem lista contas
+	if b := anon(h, "POST", "/api/auth/pair/users", `{"code":"`+m[1]+`"}`).Body.String(); strings.Contains(b, "ana") {
+		t.Fatalf("pair/users ainda lista contas: %s", b)
 	}
-	rec = anon(h, "POST", "/api/auth/pair/claim", `{"code":"`+m[1]+`","name":"ana"}`)
+	rec := anon(h, "POST", "/api/auth/pair/claim", `{"code":"`+m[1]+`","name":"ana"}`)
 	if rec.Code == 204 {
 		t.Fatal("admin entrou pelo QR sem senha")
 	}
@@ -92,22 +96,83 @@ func TestParearPorCodigo(t *testing.T) {
 	if dev == nil || !dev.HttpOnly {
 		t.Fatal("aparelho nao lembrado")
 	}
-	// mesmo aparelho, novo QR: entra direto na mesma conta
-	p := s.Auth.StartPairing()
-	req := httptest.NewRequest("POST", "/api/auth/pair/users", strings.NewReader(`{"secret":"`+p.Secret+`"}`))
+	send := func(url, body string, c *http.Cookie) *httptest.ResponseRecorder {
+		req := httptest.NewRequest("POST", url, strings.NewReader(body))
+		if c != nil {
+			req.AddCookie(c)
+		}
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, req)
+		return w
+	}
+	// aparelho lembrado: pula so o QR, a senha continua obrigatoria
+	if w := send("/api/auth/login", `{"name":"ana","password":"errada"}`, dev); w.Code != 401 {
+		t.Fatalf("aparelho lembrado sem senha: %d", w.Code)
+	}
+	if w := send("/api/auth/login", `{"name":"ana","password":"segredo1"}`, dev); w.Code != 204 {
+		t.Fatalf("aparelho lembrado: %d %s", w.Code, w.Body)
+	}
+	// a lista do aparelho mostra so quem passou por ele
+	req := httptest.NewRequest("GET", "/api/auth/device", nil)
 	req.AddCookie(dev)
 	w := httptest.NewRecorder()
 	h.ServeHTTP(w, req)
-	if !strings.Contains(w.Body.String(), `"device":{"name":"ana"`) {
-		t.Fatalf("aparelho: %s", w.Body)
+	if !strings.Contains(w.Body.String(), `"name":"ana"`) {
+		t.Fatalf("contas do aparelho: %s", w.Body)
 	}
-	req = httptest.NewRequest("POST", "/api/auth/pair/claim", strings.NewReader(`{"secret":"`+p.Secret+`","name":"ana"}`))
-	req.AddCookie(dev)
-	w = httptest.NewRecorder()
+	if b := anon(h, "GET", "/api/auth/device", "").Body.String(); strings.TrimSpace(b) != "[]" {
+		t.Fatalf("aparelho desconhecido viu contas: %s", b)
+	}
+}
+
+// Admin num aparelho novo: senha certa nao basta (428), e erros nunca revelam se a conta existe.
+func TestLoginDoisFatores(t *testing.T) {
+	s, _, now := newTest(t)
+	h := s.Handler()
+	s.Auth.AddUser("bia", "segredo2", auth.User, true)
+	errada := anon(h, "POST", "/api/auth/login", `{"name":"ana","password":"errada"}`)
+	ninguem := anon(h, "POST", "/api/auth/login", `{"name":"ninguem","password":"errada"}`)
+	if errada.Code != 401 || ninguem.Code != 401 || errada.Body.String() != ninguem.Body.String() {
+		t.Fatalf("enumeracao: %d %q / %d %q", errada.Code, errada.Body, ninguem.Code, ninguem.Body)
+	}
+	for _, n := range []string{"ana", "bia"} {
+		pass := map[string]string{"ana": "segredo1", "bia": "segredo2"}[n]
+		rec := anon(h, "POST", "/api/auth/login", `{"name":"`+n+`","password":"`+pass+`"}`)
+		if rec.Code != 428 || len(rec.Result().Cookies()) > 0 {
+			t.Fatalf("%s entrou sem QR: %d", n, rec.Code)
+		}
+		p := s.Auth.StartPairing()
+		if c := anon(h, "POST", "/api/auth/login", `{"name":"`+n+`","password":"x`+pass+`","secret":"`+p.Secret+`"}`).Code; c != 401 {
+			t.Fatalf("%s: QR com senha errada: %d", n, c)
+		}
+		if c := anon(h, "POST", "/api/auth/login", `{"name":"`+n+`","password":"`+pass+`","code":"`+wrongCode(p.Code)+`"}`).Code; c != 401 {
+			t.Fatalf("%s: codigo errado: %d", n, c)
+		}
+		if c := anon(h, "POST", "/api/auth/login", `{"name":"`+n+`","password":"`+pass+`","code":"`+p.Code+`"}`).Code; c != 204 {
+			t.Fatalf("%s: senha + codigo: %d", n, c)
+		}
+		*now = now.Add(6 * time.Minute) // zera o limite por IP
+	}
+	// limite por conta, mesmo trocando de IP
+	for i := 0; i < 5; i++ {
+		req := httptest.NewRequest("POST", "/api/auth/login", strings.NewReader(`{"name":"bia","password":"errada"}`))
+		req.RemoteAddr = fmt.Sprintf("10.0.0.%d:1", i+10)
+		h.ServeHTTP(httptest.NewRecorder(), req)
+	}
+	req := httptest.NewRequest("POST", "/api/auth/login", strings.NewReader(`{"name":"bia","password":"segredo2"}`))
+	req.RemoteAddr = "10.0.0.99:1"
+	w := httptest.NewRecorder()
 	h.ServeHTTP(w, req)
-	if w.Code != 204 {
-		t.Fatalf("aparelho lembrado: %d %s", w.Code, w.Body)
+	if w.Code != 429 {
+		t.Fatalf("limite por conta: %d", w.Code)
 	}
+}
+
+func wrongCode(c string) string {
+	if c == "000000" {
+		return "111111"
+	}
+	return "000000"
 }
 
 func TestSoAdminGerenciaUsuarios(t *testing.T) {
