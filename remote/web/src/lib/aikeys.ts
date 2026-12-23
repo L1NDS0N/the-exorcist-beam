@@ -34,7 +34,18 @@ export type AIKey = {
   noRelay?: boolean
   /** Lembrado: o provedor bloqueia o navegador (CORS), então vai pelo projetor. */
   viaRelay?: boolean
+  /** Só modelos gratuitos (padrão ligado no OpenRouter). */
+  freeOnly?: boolean
+  /** Modelos com preço zero, vistos na última sincronização. */
+  freeModels?: string[]
 }
+
+/** O filtro "Só modelos gratuitos" está ligado para esta chave? */
+export const freeOn = (k: Pick<AIKey, 'provider' | 'freeOnly'>) => k.freeOnly ?? k.provider === 'openrouter'
+/** Modelo gratuito: id terminando em ":free" ou preço zero no /models. */
+export const isFree = (k: Pick<AIKey, 'freeModels'>, model: string) => /:free$/.test(model) || !!k.freeModels?.includes(model)
+/** Modelos que a chave pode usar (com o filtro de gratuitos aplicado). */
+export const modelsFor = (k: AIKey) => (freeOn(k) ? (k.models ?? []).filter((m) => isFree(k, m)) : k.models ?? [])
 
 export type AIStore = { keys: AIKey[]; strategy: Strategy; selected: 'auto' | string; rr: number }
 
@@ -81,7 +92,7 @@ export function saveStore(s: AIStore, store: Pick<Storage, 'setItem'> = globalTh
 }
 
 /** Chaves que podem ser usadas (ligadas, com modelo escolhido). */
-export const usable = (s: AIStore) => s.keys.filter((k) => k.enabled && k.model && baseOf(k))
+export const usable = (s: AIStore) => s.keys.filter((k) => k.enabled && k.model && baseOf(k) && (!freeOn(k) || isFree(k, k.model)))
 
 /**
  * Ordem de tentativa para uma chamada. Escolha fixa de chave: só ela.
@@ -110,7 +121,9 @@ export const shouldFallback = (status: number) => status === 0 || status === 401
 
 export class AIHttpError extends Error {
   status: number
-  constructor(status: number, msg: string) { super(msg); this.status = status }
+  /** Valor do cabeçalho Retry-After, se o provedor mandou. */
+  retryAfter?: string
+  constructor(status: number, msg: string, retryAfter?: string) { super(msg); this.status = status; this.retryAfter = retryAfter }
 }
 
 /**
@@ -131,6 +144,12 @@ export async function withRotation<T>(call: (cfg: AIConfig, k: AIKey) => Promise
     } catch (e) {
       last = e
       const status = e instanceof AIHttpError ? e.status : 0
+      // sem cota num modelo gratuito: tenta outros ":free" da mesma chave antes de desistir dela
+      if (status === 429 && freeOn(k)) {
+        for (const m of modelsFor(k).filter((x) => x !== k.model).slice(0, 2)) {
+          try { return await call({ ...toConfig(k), model: m }, k) } catch (e2) { last = e2; if (!(e2 instanceof AIHttpError && e2.status === 429)) break }
+        }
+      }
       const cur = loadStore(store)
       const ref = cur.keys.find((x) => x.id === k.id)
       if (ref) { ref.failedAt = now(); saveStore(cur, store) }
@@ -211,12 +230,14 @@ export async function pingModel(k: Pick<AIKey, 'provider' | 'baseUrl' | 'key' | 
 }
 
 /** Testa a chave e lista os modelos (GET /models, compatível com OpenAI). */
-export async function listModels(k: Pick<AIKey, 'provider' | 'baseUrl' | 'key' | 'noRelay' | 'viaRelay'>, fetchFn: typeof fetch = fetch, onVia?: (via: boolean) => void): Promise<string[]> {
+export async function listModels(k: Pick<AIKey, 'provider' | 'baseUrl' | 'key' | 'noRelay' | 'viaRelay'>, fetchFn: typeof fetch = fetch, onVia?: (via: boolean) => void, onFree?: (ids: string[]) => void): Promise<string[]> {
   const { r, viaRelay } = await aiFetch({ baseUrl: baseOf(k), key: k.key, noRelay: k.noRelay, viaRelay: k.viaRelay }, '/models', {}, fetchFn)
   onVia?.(viaRelay)
   if (r.status === 401 || r.status === 403) throw new AIHttpError(r.status, `Chave recusada pelo provedor (${r.status}): ${await errText(r)}`)
   if (!r.ok) throw new AIHttpError(r.status, `O provedor respondeu ${r.status}: ${await errText(r)}`)
-  const j = await r.json() as { data?: { id?: string; name?: string }[]; models?: { id?: string; name?: string }[] }
+  type M = { id?: string; name?: string; pricing?: { prompt?: string | number; completion?: string | number } }
+  const j = await r.json() as { data?: M[]; models?: M[] }
+  onFree?.((j.data ?? j.models ?? []).filter((m) => m.id && m.pricing && Number(m.pricing.prompt) === 0 && Number(m.pricing.completion) === 0).map((m) => m.id!))
   const ids = (j.data ?? j.models ?? []).map((m) => (m.id ?? m.name ?? '').replace(/^models\//, '')).filter(Boolean)
   return [...new Set(ids)].sort()
 }

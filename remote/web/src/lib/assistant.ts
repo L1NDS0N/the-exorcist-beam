@@ -71,17 +71,19 @@ export async function runTurn(opts: {
   maxSteps?: number
   /** Instruções de sistema; sem elas, as do assistente do painel. */
   system?: string
+  /** Temperatura do modelo (variedade das falas). */
+  temperature?: number
 }): Promise<Msg[]> {
   const { cfg, tools, callTool, events = {} } = opts
   const f = opts.fetchFn ?? fetch
   const msgs = [...opts.history]
   const toolSpec = tools.map((t) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.parameters } }))
   for (let step = 0; step < (opts.maxSteps ?? 8); step++) {
-    const body = { messages: [{ role: 'system', content: opts.system ?? systemPrompt }, ...msgs], tools: toolSpec }
+    const body = { messages: [{ role: 'system', content: opts.system ?? systemPrompt }, ...msgs], tools: toolSpec, ...(opts.temperature != null ? { temperature: opts.temperature } : {}) }
     const call = async (c: AIConfig) => {
       const { r, viaRelay } = await aiFetch(c, '/chat/completions', { method: 'POST', body: JSON.stringify({ model: c.model, ...body }) }, f)
       if (viaRelay && !c.viaRelay && c.id) rememberRelay(c.id, opts.store)
-      if (!r.ok) throw new AIHttpError(r.status, `Provedor de IA respondeu ${r.status}: ${(await r.text()).slice(0, 300)}`)
+      if (!r.ok) throw new AIHttpError(r.status, `Provedor de IA respondeu ${r.status}: ${(await r.text()).slice(0, 300)}`, r.headers.get('Retry-After') ?? undefined)
       return r.json()
     }
     const j = cfg ? await call(cfg) : await withRotation(call, opts.store ? { store: opts.store } : {})
