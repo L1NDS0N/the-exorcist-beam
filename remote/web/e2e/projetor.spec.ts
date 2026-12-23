@@ -7,8 +7,7 @@ const admin = (r: APIRequestContext, path: string, data: unknown) => r.post(`htt
 
 async function passwordLogin(page: Page) {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Já tenho conta' }).click()
-  await page.getByLabel('Nome').fill(ADMIN.name)
+  await page.getByRole('button', { name: ADMIN.name, exact: true }).click() // conta lembrada neste aparelho
   await page.getByLabel('Senha').fill(ADMIN.password)
   await page.getByRole('button', { name: 'Entrar', exact: true }).click()
 }

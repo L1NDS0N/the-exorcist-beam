@@ -684,7 +684,7 @@ input[type="search"]::-webkit-search-cancel-button { filter: invert(.7); }
 .g-rank tbody tr { border-top: 1px solid var(--line); }
 .g-rank small { color: var(--muted); }
 .g-rankchips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 6px; }
-.g-rankchips .chip { flex: none; min-height: 36px; padding: 0 12px; border-radius: 999px; background: var(--surface-2); font-size: 13px; white-space: nowrap; }
+.g-rankchips .chip { flex: none; min-height: 38px; padding: 0 12px; border-radius: 999px; background: var(--surface-2); font-size: 13px; white-space: nowrap; }
 .g-rankchips .chip[aria-selected="true"] { background: var(--lilac-bg); color: var(--lilac-fg); }
 .g-rankwho { display: inline-flex; align-items: center; gap: 6px; }
 .g-rankwho .avatar { width: 24px; height: 24px; font-size: 12px; }

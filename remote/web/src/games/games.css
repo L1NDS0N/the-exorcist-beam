@@ -693,6 +693,7 @@ form.g-manual:not(#_) input { flex: 1; min-width: 0; }
 .g-filter { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
 .g-search { width: 100%; }
 .g-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+@media (min-width: 960px) { .g-chips { flex-wrap: wrap; } }
 .g-chip { flex: none; min-height: 38px; padding: 6px 12px; border-radius: 999px; background: var(--surface-3); color: var(--text); font-size: 13px; white-space: nowrap; }
 .g-chip.on { background: var(--lilac-bg); color: var(--lilac-fg); }
 .g-cat { margin-top: 14px; }

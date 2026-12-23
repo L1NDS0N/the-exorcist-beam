@@ -87,7 +87,7 @@ function Accounts() {
       </section>
       <section class="card">
         <CardHead title="Novo usuário" info="Senha com no mínimo 6 caracteres. Administradores veem esta tela e mudam configurações." />
-        <form onSubmit={create} data-testid="new-user">
+        <form class="row" onSubmit={create} data-testid="new-user">
           <input ref={nName} placeholder="Nome" aria-label="Nome do novo usuário" autocomplete="off" required />
           <input ref={nPass} type="password" placeholder="Senha (mín. 6)" aria-label="Senha do novo usuário" autocomplete="new-password" minlength={6} required />
           <select ref={nRole} aria-label="Papel"><option value="user">Usuário</option><option value="admin">Administrador</option></select>
