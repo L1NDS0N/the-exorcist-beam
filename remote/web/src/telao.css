@@ -8,10 +8,15 @@
 .tv { --f-title: "Bangers", Impact, "Arial Black", sans-serif; --f-card: "Luckiest Guy", "Arial Black", Impact, sans-serif; --f-num: "Press Start 2P", ui-monospace, monospace; --ink: #111; --paper: #fff; --gold: #ffd23f; }
 
 /* palco: raios saindo do centro, nos dois tons do jogo */
-.tv-stage { position: relative; height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden;
+.tv-stage { position: relative; height: 100%; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto; overflow: hidden;
   background: repeating-conic-gradient(from 0deg at 50% 55%, var(--ray1) 0 7.5deg, var(--ray2) 7.5deg 15deg); }
 .tv-stage::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at 50% 55%, transparent 25%, rgba(0, 0, 0, .45) 95%); }
-.tv-stage > * { position: relative; z-index: 1; min-height: 0; }
+.tv-stage > * { position: relative; z-index: 1; min-height: 0; min-width: 0; }
+.tv-stage > .tv-top { grid-column: 1 / -1; }
+/* o jogo cabe no palco: fitStage reduz o zoom quando o conteúdo passa da área */
+.tv-fit { zoom: var(--fit, 1); height: calc(100% / var(--fit, 1)); display: flex; flex-direction: column; min-height: 0; }
+.tv-fit > * { flex: 1 1 auto; min-height: 0; }
+.tv-fit .tv-center { justify-content: safe center; }
 
 /* títulos amarelos em tarja preta torta; nomes em tarja preta */
 .tv-tarja { display: inline-block; margin: 0; padding: .05em .5em .1em; background: var(--ink); color: var(--gold); font-family: var(--f-title); font-weight: 400; letter-spacing: .04em; transform: rotate(-2deg); box-shadow: .12em .12em 0 rgba(0, 0, 0, .4); text-shadow: none; line-height: 1.1; }
@@ -132,7 +137,8 @@
 
 /* ---- #68: chat ao vivo e reações (só transform/opacity: leve no projetor) ---- */
 .tv-face.mini { width: 1.5em; height: 1.5em; } .tv-face.mini .tv-emoji { font-size: 1em; }
-.tv-chat { position: fixed; left: 1vw; bottom: 1.2vh; z-index: 20; display: flex; flex-direction: column; gap: .3em; width: min(34vw, 22em); margin: 0; padding: 0; list-style: none; font-size: clamp(12px, 1.6vw, 20px); pointer-events: none; }
+/* coluna própria à direita, abaixo do placar: não cobre o jogo */
+.tv-chat { grid-column: 2; grid-row: 2; align-self: stretch; z-index: 2; display: flex; flex-direction: column; justify-content: flex-end; gap: .3em; width: 22vw; box-sizing: border-box; overflow: hidden; margin: 0; padding: 1vh 1vw 6vh .5vw; list-style: none; font-size: clamp(12px, 1.6vw, 20px); pointer-events: none; }
 .tv-chat li { display: flex; align-items: flex-start; gap: .35em; padding: .25em .6em .25em .25em; background: var(--paper); color: var(--ink); border: .1em solid var(--ink); border-radius: .9em; box-shadow: .1em .1em 0 var(--ink); overflow-wrap: anywhere; animation: tv-chat-in .3s ease-out both; }
 .tv-chat li:not(:last-child) { opacity: .82; }
 .tv-chat li.ai { background: #e6ddff; }

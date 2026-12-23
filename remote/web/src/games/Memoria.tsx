@@ -2,7 +2,7 @@ import { For, Show, createSignal, onSettled } from 'solid-js'
 import type { RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import type { GameUI } from '.'
-import { Spot, Tarja } from '../components/games/Telao'
+import { Face, Spot } from '../components/games/Telao'
 import { AsyncButton } from '../components/AsyncButton'
 import { builtinThemes, memPick, memThemes } from '../lib/imagesets'
 
@@ -93,14 +93,20 @@ function Options(p: { start: (o: unknown) => void }) {
 function Board(p: P & { flip?: (i: number) => void; can?: boolean; big?: boolean }) {
   const v = () => view(p)
   return (
-    <div class={`jm-board ${p.big ? 'big' : ''}`} style={{ 'grid-template-columns': `repeat(${v().cols}, 1fr)` }} data-testid="jm-board">
+    <div class={`jm-fit ${p.big ? 'big' : ''}`}>
+    <div class={`jm-board ${p.big ? 'big' : ''}`} style={{ 'grid-template-columns': `repeat(${v().cols}, 1fr)`, '--jm-cols': v().cols, '--jm-rows': v().rows }} data-testid="jm-board">
       <For each={v().cards}>{(c, i) => {
         const shown = () => !!c.img
         const cls = () => `jm-card ${shown() ? 'up' : ''} ${c.owner ? 'done' : ''} ${c.up && v().phase === 'peek' ? 'miss' : ''}`
         const face = () => (
           <span class="jm-inner">
             <span class="jm-back" aria-hidden="true">?</span>
-            <span class="jm-face">{shown() ? <img src={c.img} alt={c.label ?? ''} loading="lazy" draggable={false} /> : null}</span>
+            <span class="jm-face">
+              {shown() ? <img src={c.img} alt={c.label ?? ''} loading="lazy" draggable={false} /> : null}
+              <Show when={c.owner ? p.room.players.find((x) => x.id === c.owner) : undefined}>
+                {(pl) => <span class="jm-who" data-testid={`jm-who-${i()}`}><Face player={pl()} /></span>}
+              </Show>
+            </span>
           </span>
         )
         return (
@@ -111,6 +117,7 @@ function Board(p: P & { flip?: (i: number) => void; can?: boolean; big?: boolean
           </Show>
         )
       }}</For>
+    </div>
     </div>
   )
 }
@@ -150,7 +157,8 @@ function Tv(p: P) {
         <Spot room={p.room} id={v().turn} stamp={v().streak > 0 ? 'PAR!' : undefined} tone="green" caption={v().streak > 0 ? 'joga de novo' : 'escolhendo'} />
       </Show>
       <div class="tv-center jm tv-jm">
-        <Tarja emoji="🎴" text={v().theme || 'Jogo da Memória'} testid="tv-jm-title" />
+        {/* o nome do jogo já está no cabeçalho: o tema vai numa linha discreta e a grade ganha a altura */}
+        <p class="jm-theme" data-testid="tv-jm-title">🎴 {v().theme || 'Jogo da Memória'}</p>
         <Board {...p} big />
         <Status {...p} />
         <Show when={v().mode === 'turnos'}>

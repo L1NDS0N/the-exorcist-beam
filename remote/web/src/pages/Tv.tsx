@@ -9,6 +9,7 @@ import { Icon } from '../components/Icon'
 import { Ranking, Timer } from '../components/games/Parts'
 import { Face, Tarja, TopBar } from '../components/games/Telao'
 import { TvChat, TvReactions } from '../components/games/TvSocial'
+import { fitStage } from '../lib/fitStage'
 import '../telao.css'
 
 /**
@@ -120,7 +121,7 @@ function Screen(p: { code: string; done: () => void }) {
                   <Tarja text={s()!.game?.name ?? ''} emoji={look().emoji} />
                   <Timer deadline={s()!.deadline} skew={link.skew()} />
                 </header>
-                <main><Chunk><Show when={gameUIs[s()!.game?.id ?? '']} keyed>{(u) => <u.Tv room={s()!} link={link} />}</Show></Chunk></main>
+                <main ref={fitStage}><div class="tv-fit"><Chunk><Show when={gameUIs[s()!.game?.id ?? '']} keyed>{(u) => <u.Tv room={s()!} link={link} />}</Show></Chunk></div></main>
               </div>
             </Match>
             <Match when={s()!.phase === 'over'}><TvOver link={link} /></Match>

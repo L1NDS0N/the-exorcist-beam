@@ -7,15 +7,30 @@ import { reducedMotion, soundPrefs } from '../../lib/sound'
 import { Icon } from '../Icon'
 import { Face } from './Telao'
 
+const RECENT = 90_000
+
 /** Chat ao vivo no telão (#68): as últimas mensagens, com rosto e nome, no canto. */
 export function TvChat(p: { room: RoomState }) {
   const who = (id: string) => p.room.players.find((x) => x.id === id)
   // reações já aparecem como aviso no telão; aqui só o texto (o histórico fica no celular)
-  const texts = () => (p.room.chat ?? []).filter((c) => !c.kind)
+  // só as recentes (contadas de quando chegaram aqui, sem depender do relógio do projetor);
+  // sem nenhuma recente a coluna some e o jogo usa a largura toda
+  const seen = new Map<number, number>()
+  const [now, setNow] = createSignal(Date.now())
+  const tick = setInterval(() => setNow(Date.now()), 5000)
+  onCleanup(() => clearInterval(tick))
+  const texts = () => {
+    const t = now()
+    return (p.room.chat ?? []).filter((c) => {
+      if (c.kind) return false
+      if (!seen.has(c.id)) seen.set(c.id, Date.now())
+      return t - seen.get(c.id)! < RECENT
+    }).slice(-6)
+  }
   return (
     <Show when={texts().length}>
       <ol class="tv-chat" data-testid="tv-chat" aria-live="polite">
-        <For each={texts().slice(-5)}>{(c) => (
+        <For each={texts()}>{(c) => (
           <li class={who(c.from)?.ai ? 'ai' : ''}>
             <Face player={who(c.from) ?? { name: '?' }} class="mini" />
             <span><b>{who(c.from)?.name ?? 'alguém'}</b> {c.text}</span>

@@ -296,6 +296,7 @@ type siView struct {
 	Round   int            `json:"round"`
 	Rounds  int            `json:"rounds"`
 	Image   siImage        `json:"image"`
+	Next    string         `json:"next,omitempty"` // foto da próxima rodada (o telão pré-carrega)
 	Letters []string       `json:"letters"`
 	Stopper string         `json:"stopper,omitempty"`
 	Filled  map[string]int `json:"filled,omitempty"`
@@ -308,6 +309,9 @@ type siView struct {
 
 func (g *stopimg) View(r *Room, p *Player) any {
 	v := siView{Phase: g.phase, Round: g.round, Rounds: g.opt.Rounds, Image: g.img, Letters: g.letters, Stopper: g.stopper, Cat: g.cat}
+	if g.round < g.opt.Rounds {
+		v.Next = g.opt.Images[g.round%len(g.opt.Images)].URL
+	}
 	switch g.phase {
 	case "write", "stop":
 		v.Filled = map[string]int{}
