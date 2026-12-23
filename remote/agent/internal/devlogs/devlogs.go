@@ -31,6 +31,7 @@ type Size struct {
 type Report struct {
 	Groups    []Size `json:"groups"`
 	Total     int64  `json:"total"`
+	App       []Size `json:"app"` // o que o proprio painel guarda: so informa, nao se apaga por aqui
 	DataFree  int64  `json:"dataFree"`
 	DataTotal int64  `json:"dataTotal"`
 }
@@ -38,7 +39,8 @@ type Report struct {
 // Store: os grupos e a particao onde estao.
 type Store struct {
 	Groups   []Group
-	DataPath string // para o espaco livre; "" = nao mede
+	App      func() []Size // dados do painel; nil = nao mede
+	DataPath string        // para o espaco livre; "" = nao mede
 }
 
 // AgentLog: o log do proprio agente (stdout redirecionado pelo APK).
@@ -55,6 +57,16 @@ func Android(logcatClear func(ctx context.Context)) *Store {
 		{ID: "anr", Label: "ANR (apps que congelaram)", Dir: "/data/anr"},
 		{ID: "dropbox", Label: "Dropbox do sistema", Dir: "/data/system/dropbox"},
 	}}
+}
+
+// AppData mede a pasta de dados do agente, separando o que e grande do resto.
+func AppData(dir string) []Size {
+	icons, media := treeSize(filepath.Join(dir, "apps")), treeSize(filepath.Join(dir, "media"))
+	return []Size{
+		{ID: "data", Label: "Contas, ajustes, placar e certificados", Bytes: max(0, treeSize(dir)-icons-media)},
+		{ID: "icons", Label: "Nomes e ícones dos apps", Bytes: icons},
+		{ID: "media", Label: "Arquivos na fila de mídia", Bytes: media},
+	}
 }
 
 // files: arquivos regulares do grupo (so o primeiro nivel; subpastas entram inteiras na soma).
@@ -87,12 +99,15 @@ func treeSize(p string) int64 {
 
 // Sizes mede todos os grupos. Pasta que nao existe conta 0.
 func (s *Store) Sizes() Report {
-	r := Report{Groups: []Size{}}
+	r := Report{Groups: []Size{}, App: []Size{}}
 	for _, g := range s.Groups {
 		var n int64
 		g.walk(func(_ string, _ os.DirEntry, size int64) { n += size })
 		r.Groups = append(r.Groups, Size{ID: g.ID, Label: g.Label, Bytes: n})
 		r.Total += n
+	}
+	if s.App != nil {
+		r.App = s.App()
 	}
 	if s.DataPath != "" {
 		r.DataFree, r.DataTotal = diskSpace(s.DataPath)

@@ -8,6 +8,7 @@ import (
 	"flag"
 	"fmt"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/blobs"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/disk"
 	"io"
 	"log"
 	"net"
@@ -108,7 +109,15 @@ func main() {
 		srv.Mirror = mirror.New(streamOf("screenrecord")) // encoder H.264 por hardware
 		srv.Logcat = streamOf("logcat")
 		devlogs.AppendStdout(devlogs.AgentLog)
+		if n := disk.Sweep(time.Now(), // tarefas cortadas pela tomada deixam arquivos para tras
+			disk.Leftover{Dir: "/data/local/tmp", Patterns: []string{"upload.apk", "beam-update.apk", "fdroid-*.apk", "splits-*"}},
+			disk.Leftover{Dir: alertDir, Patterns: []string{"alert-*.json", "alert-*.img", "popup.img"}},
+			disk.Leftover{Dir: *dataDir, Patterns: []string{"*.tmp"}},
+			disk.Leftover{Dir: *dataDir, Patterns: []string{"*.corrompido"}, Old: 30 * 24 * time.Hour}); n > 0 {
+			log.Printf("sobras apagadas: %d", n)
+		}
 		srv.DevLogs = devlogs.Android(func(ctx context.Context) { _, _ = runner.Run(ctx, "logcat", "-c") })
+		srv.DevLogs.App = func() []devlogs.Size { return devlogs.AppData(*dataDir) }
 		go func() { // o log do agente nao cresce sem limite
 			for {
 				if devlogs.Cap(devlogs.AgentLog, 5<<20) {

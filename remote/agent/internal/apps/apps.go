@@ -69,6 +69,9 @@ func (f *Flag) UnmarshalJSON(b []byte) error {
 	return nil
 }
 
+// forgotten: um uso isolado chega aqui depois de uns 3 meses.
+const forgotten = 0.01
+
 type use struct {
 	Score float64   `json:"score"`
 	At    time.Time `json:"at"`
@@ -111,6 +114,11 @@ func (u *Usage) Record(pkg string, w float64, now time.Time, minGap time.Duratio
 		return
 	}
 	u.m[pkg] = use{Score: decay(cur.Score, cur.At, now) + w, At: now}
+	for k, v := range u.m { // app esquecido ou desinstalado nao fica no arquivo para sempre
+		if decay(v.Score, v.At, now) < forgotten {
+			delete(u.m, k)
+		}
+	}
 	if u.path != "" {
 		b, _ := json.Marshal(u.m)
 		_ = disk.Write(u.path, b)

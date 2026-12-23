@@ -28,7 +28,7 @@ export function DevLogsCard() {
   }
   return (
     <section class="card" data-testid="devlogs">
-      <CardHead title="Logs do aparelho" info="O Android e o próprio painel gravam registros no armazenamento do projetor. Apagar libera espaço e não desliga nada; os logs voltam a ser escritos aos poucos. O log do painel se limita sozinho a 5 MB." />
+      <CardHead title="Armazenamento e logs" info="O Android e o próprio painel gravam registros no armazenamento do projetor. Apagar libera espaço e não desliga nada; os logs voltam a ser escritos aos poucos. O log do painel se limita sozinho a 5 MB. Os dados do painel aparecem só para você saber quanto ocupam: têm limite próprio e não são apagados aqui." />
       <Show when={data()} fallback={
         <div class="skeleton" aria-busy="true" aria-label="Carregando">
           <span class="sk sk-line" /><span class="sk sk-line" style={{ 'margin-top': '10px' }} /><span class="sk sk-line short" style={{ 'margin-top': '10px' }} />
@@ -47,6 +47,12 @@ export function DevLogsCard() {
               Total em logs: {bytes(d().total)}
               <Show when={d().dataTotal > 0}> · livre no armazenamento: {bytes(d().dataFree)} de {bytes(d().dataTotal)}</Show>
             </p>
+            <Show when={d().app?.length}>
+              <div data-testid="app-data">
+                <h3>Dados do painel</h3>
+                <For each={d().app!}>{(g) => <div class="kv"><span>{g.label}</span><span class="hint">{bytes(g.bytes)}</span></div>}</For>
+              </div>
+            </Show>
             <AsyncButton class="danger" testid="devlogs-clear" disabled={pick().length === 0} run={clear}>Apagar selecionados</AsyncButton>
           </>
         )}
