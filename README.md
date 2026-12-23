@@ -94,3 +94,8 @@ Como as peças se encaixam: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Releas
 <sub>HY300 · Magcubic HY300 · HY300 Pro · projetor HY300 · projetor chinês · projetor Android · Rockchip RK3326 · Android 11 · controle remoto web · controle remoto pelo celular · espelhar tela do projetor · screen mirroring · remover malware · remover vírus do projetor · debloat Android TV · ADB sem fio · root ADB · HY300 remote control · HY300 malware · HY300 debloat · projector web remote · Android TV remote app · self-hosted · open source</sub>
 
 <p align="center"><sub>Feito com 💜 e um pouco de água benta.</sub></p>
+
+## Créditos de arte
+
+- Arte dos cartões de jogos e emojis animados: [Noto Emoji](https://github.com/googlefonts/noto-emoji), Google, licença [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- Ícones: [Tabler Icons](https://tabler.io/icons), licença MIT.
