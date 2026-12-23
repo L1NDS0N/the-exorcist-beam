@@ -10,7 +10,7 @@ import { AsyncButton } from '../components/AsyncButton'
 import { CardHead } from '../components/CardHead'
 import { Icon } from '../components/Icon'
 import { Logo } from '../components/Logo'
-import { RoomInvite, Scoreboard, Timer } from '../components/games/Parts'
+import { InviteActions, InviteQR, Scoreboard, Timer } from '../components/games/Parts'
 import { AIPanel, RoomSocial, useAIPlayer } from '../components/games/Social'
 import { GameSheet, HolderPicker, HostJudge, ManualPlayers, SeatSwitcher } from '../components/games/Setup'
 import { blocker } from '../lib/setup'
@@ -87,6 +87,7 @@ function Table(p: { code: string; shell?: boolean }) {
   return (
     <div class={p.shell ? 'g-room' : 'g-phone g-room'}>
       <header class={p.shell ? 'card g-roombar' : 'top g-roombar'}>
+        <div class="g-roomleft">
         <h1>
           <span class="g-roomemoji" aria-hidden="true">{s()?.phase === 'playing' ? look().emoji : '🎲'}</span>
           Sala {p.code}
@@ -100,7 +101,9 @@ function Table(p: { code: string; shell?: boolean }) {
           <span class="info" tabindex={0} role="note" aria-label={INVITE_INFO} data-tip={INVITE_INFO}>i</span>
         </div>
         <Show when={s()?.phase === 'playing' && roleTip(s()!)}><p class="hint g-roomtip" data-testid="role-tip">💡 {roleTip(s()!)}</p></Show>
-        <Show when={!link.closed()}><RoomInvite code={p.code} tv={!!me()} /></Show>
+        <Show when={!link.closed()}><InviteActions code={p.code} tv={!!me()} /></Show>
+        </div>
+        <Show when={!link.closed()}><InviteQR code={p.code} /></Show>
       </header>
       <Show when={rules() && s()?.game}><GameSheet game={s()!.game!} room={s()!} readOnly onClose={() => setRules(false)} start={() => {}} /></Show>
       <Show when={!link.online() && !link.closed()}><div class="offline" role="status">Conectando…</div></Show>

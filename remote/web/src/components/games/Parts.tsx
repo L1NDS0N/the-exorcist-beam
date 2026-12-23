@@ -35,24 +35,31 @@ export function RoomQR(p: { code: string; bare?: boolean }) {
   return <Show when={qr()}>{(q) => <figure class="g-qr"><QRDraw rows={q().rows} /></figure>}</Show>
 }
 
-/** Convite no cabeçalho da sala: ações (copiar/compartilhar/telão) + QR com o link. No celular o QR é miniatura e amplia ao tocar. */
-export function RoomInvite(p: { code: string; tv?: boolean }) {
+/** Convite no cabeçalho (coluna esquerda): copiar, compartilhar, abrir o telão. */
+export function InviteActions(p: { code: string; tv?: boolean }) {
+  const qr = useRoomQR(() => p.code)
+  return (
+    <Show when={qr()}>{(q) => (
+      <div class="g-invactions">
+        <ShareButtons url={q().link} qr={q().rows} title={`Sala ${p.code}`} text={`Entre na sala ${p.code} para jogar comigo:`} />
+        <Show when={p.tv}><a class="g-link" href={`/tv?sala=${p.code}`} target="_blank">Abrir o telão neste navegador</a></Show>
+      </div>
+    )}</Show>
+  )
+}
+
+/** QR do convite (coluna direita); no celular é miniatura e amplia ao tocar. */
+export function InviteQR(p: { code: string }) {
   const qr = useRoomQR(() => p.code)
   const [big, setBig] = createSignal(false)
   return (
     <Show when={qr()}>{(q) => (
-      <>
-        <div class="g-invactions">
-          <ShareButtons url={q().link} qr={q().rows} title={`Sala ${p.code}`} text={`Entre na sala ${p.code} para jogar comigo:`} />
-          <Show when={p.tv}><a class="g-link" href={`/tv?sala=${p.code}`} target="_blank">Abrir o telão neste navegador</a></Show>
-        </div>
-        <figure class={`g-qr g-invqr${big() ? ' big' : ''}`} data-testid="room-qr">
-          <button class="g-qrbtn" aria-expanded={big() ? "true" : "false"} data-tip={big() ? 'Reduzir o QR' : 'Ampliar o QR'} aria-label={big() ? 'Reduzir o QR' : 'Ampliar o QR'} onClick={() => { setBig(!big()) }}>
-            <QRDraw rows={q().rows} />
-          </button>
-          <figcaption>{q().link}</figcaption>
-        </figure>
-      </>
+      <figure class={`g-invqr${big() ? ' big' : ''}`} data-testid="room-qr">
+        <button class="g-qrbtn" aria-expanded={big() ? 'true' : 'false'} data-tip={big() ? 'Reduzir o QR' : 'Ampliar o QR'} aria-label={big() ? 'Reduzir o QR' : 'Ampliar o QR'} onClick={() => { setBig(!big()) }}>
+          <QRDraw rows={q().rows} />
+        </button>
+        <figcaption title={q().link}>{q().link}</figcaption>
+      </figure>
     )}</Show>
   )
 }
