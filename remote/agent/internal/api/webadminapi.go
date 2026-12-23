@@ -33,7 +33,7 @@ func (s *Server) webAddUser(w http.ResponseWriter, r *http.Request) {
 	if b.Role != auth.Admin {
 		b.Role = auth.User
 	}
-	if err := s.Auth.AddUser(b.Name, b.Password, b.Role, false); err != nil {
+	if err := s.Auth.AddUser(b.Name, b.Password, b.Role, true); err != nil {
 		authErr(w, err)
 		return
 	}
