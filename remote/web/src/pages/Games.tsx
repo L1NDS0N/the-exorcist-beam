@@ -2,7 +2,9 @@ import { For, Show, createSignal, onSettled } from 'solid-js'
 import { CardHead } from '../components/CardHead'
 import { cleanCode, gamesApi, type GameDef, type Rank, type RoomInfo } from '../lib/games'
 import { notify } from '../lib/store'
+import { AsyncButton } from '../components/AsyncButton'
 import { Icon } from '../components/Icon'
+import { Skeleton } from '../components/Skeleton'
 import { ShareButtons } from '../components/ShareButtons'
 import { Ranking } from '../components/games/Parts'
 
@@ -11,22 +13,20 @@ const enter = (code: string) => { location.href = `/sala/${code}` }
 /** Aba Jogos: abrir ou entrar em uma sala, e o ranking da família. */
 export function Games() {
   const [data, setData] = createSignal<{ rooms: RoomInfo[]; ranking: Rank[]; games?: GameDef[] } | null>(null)
-  const [busy, setBusy] = createSignal(false)
-  onSettled(() => { gamesApi.list().then(setData).catch(() => notify('Não deu para abrir os jogos')) })
+  onSettled(() => { gamesApi.list().then(setData).catch(() => { notify('Não deu para abrir os jogos'); setData({ rooms: [], ranking: [] }) }) })
   const create = async () => {
-    setBusy(true)
-    try { enter((await gamesApi.create()).code) } catch (e) { notify((e as Error).message.trim()); setBusy(false) }
+    try { enter((await gamesApi.create()).code) } catch (e) { notify((e as Error).message.trim()) }
   }
   let box!: HTMLInputElement
   return (
     <>
       <section class="card">
         <CardHead title='Jogar em família' icon="dice" info='O projetor é o tabuleiro e cada celular é um controle. Quem não tem conta entra só com um apelido.' />
-        <button class="primary" disabled={busy()} onClick={create}>Abrir uma sala</button>
-        <form style={{ display: 'flex', gap: '8px' }} onSubmit={(e) => { e.preventDefault(); if (box.value.length === 4) enter(box.value) }}>
-          <input ref={box} placeholder="Código da sala" aria-label="Código da sala" autocomplete="off" autocapitalize="characters" style={{ flex: 1, 'min-width': 0 }}
+        <AsyncButton class="primary" run={create}>Abrir uma sala</AsyncButton>
+        <form class="link-row" onSubmit={(e) => { e.preventDefault(); if (box.value.length === 4) enter(box.value) }}>
+          <input ref={box} placeholder="Código da sala" aria-label="Código da sala" autocomplete="off" autocapitalize="characters"
             onInput={(e) => { e.currentTarget.value = cleanCode(e.currentTarget.value) }} />
-          <button type="submit" style={{ padding: '0 16px' }}>Entrar</button>
+          <button type="submit">Entrar</button>
         </form>
       </section>
       <Show when={data()?.rooms.length}>
@@ -45,7 +45,7 @@ export function Games() {
       </Show>
       <section class="card">
         <h2><Icon name="trophy" /> Ranking geral</h2>
-        <Ranking list={data()?.ranking ?? []} games={data()?.games ?? []} />
+        <Show when={data()} fallback={<Skeleton n={3} />}><Ranking list={data()!.ranking} games={data()!.games ?? []} /></Show>
       </section>
     </>
   )

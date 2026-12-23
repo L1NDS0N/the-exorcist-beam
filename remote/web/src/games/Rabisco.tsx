@@ -66,18 +66,18 @@ function Phone(p: P) {
           <strong class="g-word" data-testid="word">{v().word}</strong>
         </section>
         <For each={[`${v().lap}:${v().word}`]}>{() => <Board live={live} initial={v().strokes ?? []} />}</For>
-        <p class="hint" style={{ margin: 0 }}>{v().right.length} já acertaram · vale {v().worth} para quem acertar agora</p>
+        <p class="hint">{v().right.length} já acertaram · vale {v().worth} para quem acertar agora</p>
         <button class="g-skip" onClick={() => p.link.act('skip')}>{v().skips && !v().strokes?.length && !v().right.length ? `Trocar a palavra (${v().skips})` : 'Desistir desta palavra'}</button>
       </Match>
       <Match when={true}>
-        <p class="muted" style={{ margin: 0 }}>{nameOf(p, v().drawer)} está desenhando: olhe o telão!{v().theme ? ` · ${v().theme}` : ''}</p>
+        <p class="muted">{nameOf(p, v().drawer)} está desenhando: olhe o telão!{v().theme ? ` · ${v().theme}` : ''}</p>
         <strong class="rb-mask" aria-label={`${v().mask.replace(/[^_]/g, '').length} letras`}>{right() ? v().word : v().mask}</strong>
         <Show when={!right()} fallback={<p class="g-big" style={{ 'min-height': 'auto' }}><strong class="g-plus">Acertou!</strong></p>}>
           <form class="g-say" onSubmit={guess}>
             <input ref={(el) => { box = el }} aria-label="Seu palpite" placeholder="O que é o desenho?" maxlength={30} autocomplete="off" enterkeyhint="send" />
             <button class="primary" type="submit">Chutar</button>
           </form>
-          <p class="hint" style={{ margin: 0 }}>Vale {v().worth} pontos agora.</p>
+          <p class="hint">Vale {v().worth} pontos agora.</p>
         </Show>
         <Guesses {...p} />
         <Show when={p.room.control && !p.room.players.find((x) => x.id === v().drawer)?.online}>

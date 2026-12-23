@@ -9,6 +9,7 @@ import { Tabs, useTab, type TabItem } from '../components/Tabs'
 import { Logs } from './Logs'
 import { KillButton } from '../components/KillButton'
 import { CardHead } from '../components/CardHead'
+import { Skeleton } from '../components/Skeleton'
 import { coreText, sortProcs, type ProcSort } from '../lib/procs'
 
 const Bar = (p: { pct: number; color: string }) => (
@@ -36,7 +37,7 @@ export function Monitor() {
 
 function Performance() {
   return (
-    <Show when={statsOpen()} fallback={<div class="card"><h2>Monitor</h2><p class="hint" style={{ margin: 0 }}>Para deixar o projetor mais leve, nada é medido até você abrir.</p><StatsToggle /></div>}>
+    <Show when={statsOpen()} fallback={<div class="card"><h2>Monitor</h2><p class="hint">Para deixar o projetor mais leve, nada é medido até você abrir.</p><StatsToggle /></div>}>
       <StatsToggle />
       <MonitorOpen />
     </Show>
@@ -98,7 +99,7 @@ function MonitorOpen() {
       </section>
       <section class="card">
         <CardHead title="RAM por app" info="Própria (PSS) é a parte do app mais a fatia do que ele divide com os outros: é o que melhor mostra quem pesa. Total (RSS) conta tudo o que é dividido. Toque no título da coluna para ordenar." />
-        <Show when={procs().length} fallback={<span class="muted">Carregando…</span>}>
+        <Show when={procs().length} fallback={<Skeleton n={5} />}>
           <table class="procs" data-testid="processos">
             <thead><tr>
               <Th id="name" label="App" /><Th id="pss" label="Própria" tip="PSS" /><Th id="rss" label="Total" tip="RSS" />

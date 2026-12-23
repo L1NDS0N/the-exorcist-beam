@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
-import { ADMIN, ensureLogin } from './login'
+import { ADMIN, ensureLogin, loginAs } from './login'
 import { LOCAL_PORT } from '../playwright.config'
 
 // O que o app do projetor muda no servidor local (aba Servidor, #37) visto pelo painel.
@@ -44,7 +44,7 @@ test('modo só-leitura avisa quem não é o root', async ({ page }) => {
   await page.request.post('/api/users', { data: { ...user, role: 'user', qr: false } })
   await admin(page.request, 'server', { readOnly: true })
   await page.request.post('/api/auth/logout')
-  expect((await page.request.post('/api/auth/login', { data: user })).status()).toBe(204)
+  await loginAs(page, user)
   await page.goto('/')
   await page.getByRole('button', { name: 'Home', exact: true }).locator('visible=true').first().click()
   await expect(page.getByText(/Modo só-leitura/)).toBeVisible()
@@ -64,7 +64,7 @@ test('modo convidado mostra só controle, apps e mídia para quem não é admin'
   await expect(page.getByText('Modo convidado:')).toHaveCount(0)
 
   await page.request.post('/api/auth/logout')
-  expect((await page.request.post('/api/auth/login', { data: user })).status()).toBe(204)
+  await loginAs(page, user)
   await page.goto('/')
   await expect(page.getByText('Modo convidado:')).toBeVisible()
   await expect(nav.getByRole('button', { name: 'Jogos' })).toHaveCount(0)

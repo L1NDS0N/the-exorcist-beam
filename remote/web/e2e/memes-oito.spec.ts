@@ -6,7 +6,7 @@ test('Memes: legenda no celular, voto anônimo no telão e ponto para o mais vot
   test.setTimeout(90_000)
   await ensureLogin(page)
   const { tv, guests: [bia, caio], end } = await openTable(page, browser, contextOptions, ['Bia', 'Caio'])
-  await page.getByTestId('game-item').filter({ hasText: 'Memes' }).click()
+  await page.getByTestId('game-item').filter({ has: page.getByText('Memes', { exact: true }) }).click()
   await page.getByLabel('Rodadas').selectOption('1')
   await page.getByRole('button', { name: 'Começar' }).click()
 
@@ -37,7 +37,7 @@ test('Oito maluco: mão só no celular, mesa no telão e vez passando', async ({
   test.setTimeout(60_000)
   await ensureLogin(page)
   const { tv, guests: [bia], end } = await openTable(page, browser, contextOptions, ['Bia'])
-  await page.getByTestId('game-item').filter({ hasText: 'Oito maluco' }).click()
+  await page.getByTestId('game-item').filter({ has: page.getByText('Oito maluco', { exact: true }) }).click()
   await page.getByRole('button', { name: 'Começar' }).click()
 
   await expect(page.getByTestId('hand').getByRole('button')).toHaveCount(7)

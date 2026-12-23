@@ -6,7 +6,7 @@ test('Quem sou eu: palavra só no telão e para os outros, respostas, acertei/pa
   test.setTimeout(90_000)
   await ensureLogin(page)
   const { tv, guests: [bia], end } = await openTable(page, browser, contextOptions, ['Bia'])
-  await page.getByTestId('game-item').filter({ hasText: 'Quem sou eu' }).click()
+  await page.getByTestId('game-item').filter({ has: page.getByText('Quem sou eu?', { exact: true }) }).click()
   await page.getByLabel('Categoria').selectOption('animais')
   await page.getByLabel('Tempo por vez').selectOption('30')
   await page.getByRole('button', { name: 'Começar' }).click()

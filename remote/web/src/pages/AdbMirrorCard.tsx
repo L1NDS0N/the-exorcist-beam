@@ -1,7 +1,9 @@
 import { Match, Show, Switch, createSignal, onCleanup, onSettled } from 'solid-js'
 import { api, type AdbMirrorStatus } from '../lib/api'
 import { notify } from '../lib/store'
+import { CardHead } from '../components/CardHead'
 import { Icon } from '../components/Icon'
+import { Skeleton } from '../components/Skeleton'
 import { AsyncButton } from '../components/AsyncButton'
 
 /**
@@ -23,11 +25,8 @@ export function AdbMirrorCard() {
   return (
     <Show when={!off()}>
     <section class="card" data-testid="adb-mirror">
-      <div class="card-head">
-        <h2>Celular bloqueado no projetor</h2>
-        <span class="info" tabindex="0" aria-label="Sobre o espelho pela depuração sem fio" data-tip="Usa a Depuração por Wi-Fi do Android 11 ou mais novo. O celular abre uma tela virtual só para o projetor, com som, e ela continua funcionando com o celular bloqueado. É preciso ligar as Opções do desenvolvedor uma vez. Nada é instalado no celular, e o servidor de espelho some quando você para.">i</span>
-      </div>
-      <Show when={st()} fallback={<div class="skeleton"><span class="sk sk-line" /></div>}>
+      <CardHead title="Celular bloqueado no projetor" info="Usa a Depuração por Wi-Fi do Android 11 ou mais novo. O celular abre uma tela virtual só para o projetor, com som, e ela continua funcionando com o celular bloqueado. É preciso ligar as Opções do desenvolvedor uma vez. Nada é instalado no celular, e o servidor de espelho some quando você para." />
+      <Show when={st()} fallback={<Skeleton />}>
         {(s) => (
           <Switch>
             <Match when={s().state === 'pareando'}>
@@ -38,24 +37,24 @@ export function AdbMirrorCard() {
               </ol>
               <div class="share-live">
                 <span class="dot" />
-                <span style={{ flex: 1 }}>Esperando o celular ler o QR…</span>
+                <span class="grow">Esperando o celular ler o QR…</span>
                 <AsyncButton run={run(api.adbMirrorStop)}><Icon name="stop" /> Cancelar</AsyncButton>
               </div>
             </Match>
             <Match when={s().state === 'conectando' || s().state === 'espelhando'}>
               <div class="share-live">
                 <span class={s().state === 'espelhando' ? 'dot on' : 'dot'} />
-                <span style={{ flex: 1 }}>{s().state === 'espelhando' ? 'Celular ao vivo no projetor. Pode bloquear o celular.' : 'Conectando ao celular…'}</span>
+                <span class="grow">{s().state === 'espelhando' ? 'Celular ao vivo no projetor. Pode bloquear o celular.' : 'Conectando ao celular…'}</span>
                 <AsyncButton run={run(api.adbMirrorStop)} testid="adb-mirror-stop"><Icon name="stop" /> Parar</AsyncButton>
               </div>
             </Match>
             <Match when={!s().paired}>
-              <p class="hint" style={{ margin: 0 }}>Na primeira vez, pareie o celular com o projetor.</p>
+              <p class="hint">Na primeira vez, pareie o celular com o projetor.</p>
               <AsyncButton class="primary" run={run(api.adbMirrorPair)} testid="adb-mirror-pair"><Icon name="qrcode" /> Parear celular (QR no projetor)</AsyncButton>
             </Match>
             <Match when={true}>
-              <p class="hint" style={{ margin: 0 }}>Antes, ligue a <b>Depuração por Wi-Fi</b> no celular.</p>
-              <div style={{ display: 'flex', gap: '8px', 'flex-wrap': 'wrap' }}>
+              <p class="hint">Antes, ligue a <b>Depuração por Wi-Fi</b> no celular.</p>
+              <div class="row">
                 <AsyncButton class="primary" run={run(() => api.adbMirrorStart())} testid="adb-mirror-start"><Icon name="lock" /> Espelhar com o celular bloqueado</AsyncButton>
                 <AsyncButton run={run(api.adbMirrorPair)}><Icon name="qrcode" /> Parear de novo</AsyncButton>
                 <AsyncButton run={run(api.adbMirrorForget)}>Esquecer celular</AsyncButton>
@@ -64,7 +63,7 @@ export function AdbMirrorCard() {
           </Switch>
         )}
       </Show>
-      <Show when={!busy() && st()?.msg}><p class={st()?.state === 'erro' ? 'error' : 'hint'} style={{ margin: 0 }}>{st()?.msg}</p></Show>
+      <Show when={!busy() && st()?.msg}><p class={st()?.state === 'erro' ? 'error' : 'hint'}>{st()?.msg}</p></Show>
     </section>
     </Show>
   )

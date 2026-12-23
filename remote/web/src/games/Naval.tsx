@@ -6,6 +6,8 @@ import { cellQuad, cells, fits, occupied, pts, randomFleet, rotate, sectorPoint,
 import { Icon } from '../components/Icon'
 import type { GameUI } from '.'
 import { Spot, useAnswered } from '../components/games/Telao'
+import { Seg } from '../components/Seg'
+import { Spinner } from '../components/AsyncButton'
 
 type P = { room: RoomState; link: RoomLink }
 const view = (p: P) => p.room.view as NavalView
@@ -17,7 +19,7 @@ const res = { agua: 'Água', fogo: 'Fogo!', afundou: 'Afundou!' }
 export function Busy(p: { busy: boolean; disabled?: boolean; tip: string; class?: string; onClick: () => void; children: JSX.Element }) {
   return (
     <button class={`nv-btn ${p.class ?? ''}`} data-tip={p.tip} disabled={p.busy || p.disabled} aria-busy={String(p.busy) as 'true' | 'false'} onClick={() => p.onClick()}>
-      <Show when={p.busy}><span class="nv-spin"><Icon name="loader" /></span></Show>{p.children}
+      <Show when={p.busy}><Spinner /></Show>{p.children}
     </button>
   )
 }
@@ -127,7 +129,7 @@ function Place(p: P) {
     <>
       <section class="card">
         <h2><Icon name="ship" /> Posicione sua frota</h2>
-        <p class="hint" style={{ margin: 0 }}>Arraste um navio para mover; toque nele para girar. Só você vê este mapa.</p>
+        <p class="hint">Arraste um navio para mover; toque nele para girar. Só você vê este mapa.</p>
         <Grid w={v().w} h={v().h} grid={grid()} label="Sua frota" testid="nv-place" ghost={ghost()}
           onDown={(x, y) => {
             const i = ships().findIndex((s) => cells(s).some((c) => c[0] === x && c[1] === y))
@@ -193,14 +195,12 @@ function Battle(p: P) {
       <Show when={!duel()}>
         <Polygon {...p} target={target()?.id} pick={(id) => { if (foes().some((b) => b.id === id)) setPick(id) }} />
         <Show when={foes().length > 1}>
-          <div class="seg nv-targets" role="group" aria-label="Alvo" style={{ 'grid-template-columns': `repeat(${foes().length}, 1fr)` }}>
-            <For each={foes()}>{(b) => <button aria-pressed={String(b.id === target()?.id) as 'true' | 'false'} data-tip={`Mirar na frota de ${nameOf(p, b.id)}`} onClick={() => setPick(b.id)}>{nameOf(p, b.id)}</button>}</For>
-          </div>
+          <Seg label="Alvo" value={target()?.id ?? ''} onPick={setPick} items={foes().map((b) => [b.id, nameOf(p, b.id), `Mirar na frota de ${nameOf(p, b.id)}`])} />
         </Show>
       </Show>
       <Show when={target()}>{(t) => (
         <section class="card">
-          <h2><Icon name="target" /> Mar de {nameOf(p, t().id)} <small class="muted">· {t().afloat} navio(s)</small><Show when={shot.busy()}><span class="nv-spin"><Icon name="loader" /></span></Show></h2>
+          <h2><Icon name="target" /> Mar de {nameOf(p, t().id)} <small class="muted">· {t().afloat} navio(s)</small><Show when={shot.busy()}><Spinner /></Show></h2>
           <Grid w={v().w} h={v().h} grid={t().grid} label={`Mar de ${nameOf(p, t().id)}`} testid="nv-target" hot={hot(t().id)}
             aim={v().aim?.t === t().id ? v().aim : undefined} onCell={canShoot() ? fire : undefined} />
         </section>

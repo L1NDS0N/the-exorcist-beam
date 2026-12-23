@@ -209,7 +209,7 @@ function Lobby(p: { link: RoomLink }) {
         </ul>
         <Show when={s().control}><ManualPlayers link={p.link} /></Show>
       </section>
-      <Show when={!s().control}><section class="card g-card"><p class="muted" style={{ margin: 0 }}>⏳ Esperando o anfitrião escolher o jogo… Toque num jogo para ler as regras.</p></section></Show>
+      <Show when={!s().control}><section class="card g-card"><p class="muted">⏳ Esperando o anfitrião escolher o jogo… Toque num jogo para ler as regras.</p></section></Show>
       <GamePicker link={p.link} />
       <Show when={s().control}><AIPanel link={p.link} /></Show>
 

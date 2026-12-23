@@ -4,9 +4,9 @@ import type { RoomLink } from '../lib/room'
 import { loadConfig } from '../lib/assistant'
 import { narrate, type MestreView } from '../lib/mestre'
 import { notify } from '../lib/store'
-import { Icon } from '../components/Icon'
 import type { GameUI } from '.'
 import { Tarja, useAnswered } from '../components/games/Telao'
+import { Spinner } from '../components/AsyncButton'
 
 type P = { room: RoomState; link: RoomLink }
 const view = (p: P) => p.room.view as MestreView
@@ -74,7 +74,7 @@ function Phone(p: P) {
       <p class="hint">Capítulo {v().chapter} de {v().chapters} · {v().setting}</p>
       <Show when={v().story?.length}><section class="card"><Story {...p} /></section></Show>
       <Show when={v().phase === 'narrate'}>
-        <p class="nv-status"><Show when={busy()}><span class="nv-spin"><Icon name="loader" /></span> </Show>O mestre está narrando… 📜</p>
+        <p class="nv-status"><Show when={busy()}><Spinner /> </Show>O mestre está narrando… 📜</p>
         <Show when={p.room.control && !busy()}><Manual {...p} /></Show>
       </Show>
       <Show when={v().phase === 'act' && !me()?.ai}>

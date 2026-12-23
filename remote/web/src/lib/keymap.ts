@@ -28,6 +28,11 @@ export function isTypingTarget(el: Element | null): boolean {
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (el as HTMLElement).isContentEditable === true
 }
 
+/** Botão ou link alcançado com Tab: Enter e espaço são dele. Focado por clique, seguem indo para o projetor. */
+export function isKeyboardFocus(el: Element | null): boolean {
+  return !!el && /^(BUTTON|A|SUMMARY)$/.test(el.tagName) && el.matches(':focus-visible')
+}
+
 /** Converte um gesto de touchpad (deslocamento em px) em tecla. */
 export function gestureFor(dx: number, dy: number, threshold = 30): RemoteKey | null {
   if (Math.abs(dx) < threshold && Math.abs(dy) < threshold) return null

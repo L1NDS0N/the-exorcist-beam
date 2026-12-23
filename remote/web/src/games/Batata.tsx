@@ -58,7 +58,7 @@ function Options(p: { start: (o: unknown) => void }) {
           <label><input type="checkbox" checked={saved.cats.includes(id)} onChange={(e) => toggle(id, e.currentTarget.checked)} /> {title}</label>
         )}</For>
       </fieldset>
-      <p class="hint" style={{ margin: 0 }}>O telão sorteia categoria e letra ("Fruta com M"). Quem está com a batata responde no celular para passar adiante; ninguém sabe quando ela estoura. Resposta fora da lista passa com "?" e o anfitrião pode anular. Sem celular? O anfitrião toca em "Respondeu" pela pessoa da vez.</p>
+      <p class="hint">O telão sorteia categoria e letra ("Fruta com M"). Quem está com a batata responde no celular para passar adiante; ninguém sabe quando ela estoura. Resposta fora da lista passa com "?" e o anfitrião pode anular. Sem celular? O anfitrião toca em "Respondeu" pela pessoa da vez.</p>
       <AsyncButton class="primary" run={go} disabled={!o().cats.length}>Começar</AsyncButton>
     </div>
   )

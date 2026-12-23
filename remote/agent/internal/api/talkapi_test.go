@@ -146,3 +146,26 @@ func TestTalkPermissaoUmLocutorERepasse(t *testing.T) {
 		t.Fatalf("fluxo deveria terminar: %v", err)
 	}
 }
+
+// O painel so mostra "Falar no projetor" a quem pode: /api/auth/me diz sim ou nao, sem abrir a configuracao.
+func TestMeDizQuemPodeFalar(t *testing.T) {
+	s, _, _ := newTest(t)
+	s.Auth.AddUser("bia", "segredo2", auth.User, true)
+	bia, _ := s.Auth.Login("bia", "segredo2", "")
+	check := func(tok, want string) {
+		t.Helper()
+		req := httptest.NewRequest("GET", "/api/auth/me", nil)
+		req.AddCookie(&http.Cookie{Name: cookieName, Value: tok})
+		rec := httptest.NewRecorder()
+		s.Handler().ServeHTTP(rec, req)
+		if !strings.Contains(rec.Body.String(), want) {
+			t.Fatalf("esperava %s em %s", want, rec.Body)
+		}
+	}
+	check(testTok, `"talk":true`)
+	check(bia, `"talk":false`)
+	v := s.Config.Get()
+	v.Talk.Users = true
+	s.Config.Set(v)
+	check(bia, `"talk":true`)
+}

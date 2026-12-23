@@ -11,6 +11,7 @@ import { quizIndex } from '../../lib/quizdata'
 import { AsyncButton } from '../AsyncButton'
 import { Sheet } from '../Sheet'
 import { Icon } from '../Icon'
+import { Seg } from '../Seg'
 
 /** Listas que o navegador completa (o agente só diz o nome da lista). */
 const [quizCats, setQuizCats] = createSignal<[string, string][] | null>(null)
@@ -69,12 +70,12 @@ function Field(p: { o: GameOpt; v: OptValues; set: (k: string, v: unknown) => vo
       return (
         <div class="field">
           <span class="hint">{p.o.label}{p.o.help ? ` — ${p.o.help}` : ''}</span>
-          <div class="g-chips">
+          <div class="g-picked">
             <For each={(val() as string[]) ?? []}>{(c) => <button type="button" aria-label={`Tirar ${c}`} onClick={() => p.set(p.o.key, (val() as string[]).filter((x) => x !== c))}>{c} ×</button>}</For>
           </div>
-          <form style={{ display: 'flex', gap: '8px' }} onSubmit={(e) => { e.preventDefault(); addItem() }}>
-            <input value={draft()} onInput={(e) => setDraft(e.currentTarget.value)} placeholder="Novo item" aria-label={`Nova ${p.o.label.toLowerCase().replace(/s$/, '')}`} maxlength={24} autocomplete="off" style={{ flex: 1, 'min-width': 0 }} />
-            <button type="submit" style={{ padding: '0 14px' }}>Incluir</button>
+          <form class="link-row" onSubmit={(e) => { e.preventDefault(); addItem() }}>
+            <input value={draft()} onInput={(e) => setDraft(e.currentTarget.value)} placeholder="Novo item" aria-label={`Nova ${p.o.label.toLowerCase().replace(/s$/, '')}`} maxlength={24} autocomplete="off" />
+            <button type="submit">Incluir</button>
           </form>
         </div>
       )
@@ -120,7 +121,7 @@ export function OptionsForm(p: { game: GameDef; start: (o: OptValues) => Promise
       <span data-tip={why() || undefined} class="g-start-wrap">
         <AsyncButton class="primary" testid="start" run={go} disabled={!!why()}>Começar</AsyncButton>
       </span>
-      <Show when={why()}><p class="hint" style={{ margin: 0 }} role="status">{why()}</p></Show>
+      <Show when={why()}><p class="hint" role="status">{why()}</p></Show>
     </div>
   )
 }
@@ -151,8 +152,8 @@ export function GameSheet(p: {
   return (
     <Sheet title={`${lookOf(g().id).emoji} ${g().name}`} onClose={p.onClose}>
       <div class="g-sheet" data-testid="game-sheet">
-        <p style={{ margin: 0 }}>{g().about}</p>
-        <p class="hint" style={{ margin: 0 }}>👥 {playersRange(g())}</p>
+        <p>{g().about}</p>
+        <p class="hint">👥 {playersRange(g())}</p>
         <ModeBadges game={g()} />
         <Show when={g().rules?.length}>
           <h3>Regras</h3>
@@ -162,7 +163,7 @@ export function GameSheet(p: {
           <h3>Exemplo</h3>
           <ul class="g-rules"><For each={g().examples}>{(r) => <li>{r}</li>}</For></ul>
         </Show>
-        <Show when={!p.readOnly}><Show when={p.room.control} fallback={<p class="muted" style={{ margin: 0 }}>Só o anfitrião começa a partida.</p>}>
+        <Show when={!p.readOnly}><Show when={p.room.control} fallback={<p class="muted">Só o anfitrião começa a partida.</p>}>
           <Show when={g().options?.length || !p.custom} fallback={
             <Show when={!why()} fallback={<StartBlocked why={why()} />}>{p.custom!((o) => p.start(o)) as never}</Show>
           }>
@@ -178,7 +179,7 @@ function StartBlocked(p: { why: string }) {
   return (
     <>
       <span data-tip={p.why} class="g-start-wrap"><button class="primary" disabled data-testid="start">Começar</button></span>
-      <p class="hint" style={{ margin: 0 }} role="status">{p.why}</p>
+      <p class="hint" role="status">{p.why}</p>
     </>
   )
 }
@@ -243,14 +244,8 @@ export function SeatSwitcher(p: { room: RoomState; link: RoomLink; children: (ro
   return (
     <>
       <Show when={seats().length}>
-        <div class="seg g-seats" role="group" aria-label="Jogar por">
-          <button aria-pressed={String(!cur()) as 'true' | 'false'} onClick={() => choose('')}>📱 Eu</button>
-          <For each={seats()}>{(x) => (
-            <button aria-pressed={String(seat() === x.id) as 'true' | 'false'} onClick={() => choose(x.id)} data-testid="seat">
-              {nameOf(x.id)?.emoji ?? '🙂'} {nameOf(x.id)?.name}
-            </button>
-          )}</For>
-        </div>
+        <Seg class="g-seats" label="Jogar por" value={cur() ? seat() : ''} onPick={choose}
+          items={[['', '📱 Eu'], ...seats().map((x): [string, string] => [x.id, `${nameOf(x.id)?.emoji ?? '🙂'} ${nameOf(x.id)?.name}`])]} />
       </Show>
       <Show when={seatRoom()} fallback={p.children(p.room, p.link) as never}>{(r) => (
         <Show when={open()} fallback={
@@ -285,7 +280,7 @@ export function HostJudge(p: { link: RoomLink }) {
     <Show when={show()}>
       <details class="card g-card g-judge" data-testid="host-judge">
         <summary>⚖️ Anfitrião decide</summary>
-        <p class="hint" style={{ margin: 0 }}>Aceite ou recuse uma resposta, ou dê o ponto a quem chegou mais perto. Quem está sem celular é marcado aqui.</p>
+        <p class="hint">Aceite ou recuse uma resposta, ou dê o ponto a quem chegou mais perto. Quem está sem celular é marcado aqui.</p>
         <ul class="g-judge-list">
           <For each={s().players.filter((x) => !x.ai)}>{(x) => (
             <li>

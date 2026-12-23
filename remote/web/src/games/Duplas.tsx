@@ -66,7 +66,7 @@ function Phone(p: P) {
         <Show when={v().gained?.[me()]}>{(n) => <strong class="g-plus">+{n()}</strong>}</Show>
       </div>
     }>
-      <p class="muted" style={{ margin: 0 }}>Vez de <b>{teamName(p, v().team)}</b>{v().theme ? ` · ${v().theme}` : ''}{myTeam() >= 0 && myTeam() !== v().team ? ' · torça em silêncio 🤫' : ''}</p>
+      <p class="muted">Vez de <b>{teamName(p, v().team)}</b>{v().theme ? ` · ${v().theme}` : ''}{myTeam() >= 0 && myTeam() !== v().team ? ' · torça em silêncio 🤫' : ''}</p>
       <Show when={giver()}>
         <section class="card">
           <span class="hint">Só você vê</span>
@@ -83,7 +83,7 @@ function Phone(p: P) {
           <input ref={(el) => { box = el }} aria-label="Seu chute" placeholder={v().phase === 'guess' ? 'Seu chute' : 'Esperando a dica…'} maxlength={30} autocomplete="off" enterkeyhint="send" disabled={v().phase !== 'guess'} />
           <button class="primary" type="submit" disabled={v().phase !== 'guess'}>Chutar</button>
         </form>
-        <p class="hint" style={{ margin: 0 }}>Um chute por dica. Vale {v().worth} para cada um.</p>
+        <p class="hint">Um chute por dica. Vale {v().worth} para cada um.</p>
       </Show>
       <Board {...p} />
       <Show when={giver() || (p.room.control && !p.room.players.find((x) => x.id === v().giver)?.online)}>

@@ -5,6 +5,7 @@ import type { GameUI } from '.'
 import { Spot, Stamp, Tarja, useAnswered } from '../components/games/Telao'
 import { aiList, dicionarioAberto, repertorio, shuffled } from '../lib/repertorio'
 import { loadConfig } from '../lib/assistant'
+import { Spinner } from '../components/AsyncButton'
 
 type Kind = 'palavra' | 'fato' | 'manchete' | 'engracada' | 'verdades'
 type Card = { text: string; mine?: boolean; real?: boolean; votes?: number; authors?: string[] }
@@ -107,19 +108,19 @@ function Options(p: { start: (o: unknown) => void }) {
         <summary>Conteúdo extra ({o().custom.length})</summary>
         <form class="g-write" onSubmit={lookup}>
           <input aria-label="Palavra rara" placeholder="Palavra rara (busca no Dicionário Aberto)" value={word()} onInput={(e) => setWord(e.currentTarget.value)} />
-          <button type="submit" disabled={!!busy()}><Show when={busy() === 'dic'}><span class="spinner" /></Show> Buscar e adicionar</button>
+          <button type="submit" disabled={!!busy()}><Show when={busy() === 'dic'}><Spinner /></Show> Buscar e adicionar</button>
         </form>
         <Show when={loadConfig()}>
           <div class="g-two">
-            <button disabled={!!busy()} onClick={() => gen('manchete')}><Show when={busy() === 'manchete'}><span class="spinner" /></Show> Manchetes pela IA</button>
-            <button disabled={!!busy()} onClick={() => gen('engracada')}><Show when={busy() === 'engracada'}><span class="spinner" /></Show> Perguntas pela IA</button>
+            <button disabled={!!busy()} onClick={() => gen('manchete')}><Show when={busy() === 'manchete'}><Spinner /></Show> Manchetes pela IA</button>
+            <button disabled={!!busy()} onClick={() => gen('engracada')}><Show when={busy() === 'engracada'}><Spinner /></Show> Perguntas pela IA</button>
           </div>
         </Show>
         <Show when={o().custom.length}><button class="g-skip" onClick={() => setO((x) => ({ ...x, custom: [] }))}>Limpar conteúdo extra</button></Show>
         <Show when={msg()}><p class="hint">{msg()}</p></Show>
       </details>
-      <p class="hint" style={{ margin: 0 }}>Cada um escreve no próprio celular (ou revezando um celular). No telão as respostas aparecem sem nome; vote no celular. O anfitrião pode juntar respostas quase iguais e recusar quem copiou a verdadeira.</p>
-      <button class="primary" disabled={!o().kinds.length || !!busy()} onClick={go}><Show when={busy() === 'go'}><span class="spinner" /></Show> Começar</button>
+      <p class="hint">Cada um escreve no próprio celular (ou revezando um celular). No telão as respostas aparecem sem nome; vote no celular. O anfitrião pode juntar respostas quase iguais e recusar quem copiou a verdadeira.</p>
+      <button class="primary" disabled={!o().kinds.length || !!busy()} onClick={go}><Show when={busy() === 'go'}><Spinner /></Show> Começar</button>
     </div>
   )
 }
@@ -244,7 +245,7 @@ function Tv(p: P) {
               <b class="mm-n">{i() + 1}</b>
               <span>{c.text}</span>
               <Show when={v().phase === 'reveal'}>
-                <small class="mm-who">{c.real ? (v().kind === 'verdades' ? 'A MENTIRA' : 'VERDADEIRA') : (c.authors ?? []).map((a) => nameOf(p, a)).join(' + ')} · {c.votes ?? 0} {c.votes === 1 ? 'voto' : 'votos'}</small>
+                <small class="mm-by">{c.real ? (v().kind === 'verdades' ? 'A MENTIRA' : 'VERDADEIRA') : (c.authors ?? []).map((a) => nameOf(p, a)).join(' + ')} · {c.votes ?? 0} {c.votes === 1 ? 'voto' : 'votos'}</small>
                 <Show when={c.real}><Stamp text={v().kind === 'verdades' ? 'MENTIRA!' : 'VERDADE!'} tone={v().kind === 'verdades' ? 'red' : 'green'} /></Show>
               </Show>
             </li>

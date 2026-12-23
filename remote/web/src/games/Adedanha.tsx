@@ -79,7 +79,7 @@ function Vote(p: P) {
   return (
     <section class="card">
       <h2 data-testid="vote-cat">{v().categories[v().cat]} com {v().letter}</h2>
-      <p class="hint" style={{ margin: 0 }}>Toque nas respostas que não valem. Cai com mais da metade dos votos.</p>
+      <p class="hint">Toque nas respostas que não valem. Cai com mais da metade dos votos.</p>
       <For each={v().groups} keyed={(g) => g.key}>{(g) => (
         <button data-tip="Tocar para votar que esta resposta não vale" class={`g-answer ${g().voted ? 'no' : ''}`} disabled={g().mine} aria-pressed={String(!!g().voted) as 'true' | 'false'} data-testid="answer"
           onClick={() => p.link.act('reject', { key: g().key, on: !g().voted })}>

@@ -1,5 +1,7 @@
 import { For, Show, createSignal, onSettled } from 'solid-js'
+import { AsyncButton } from '../components/AsyncButton'
 import { CardHead } from '../components/CardHead'
+import { Skeleton } from '../components/Skeleton'
 import { api, type Threat } from '../lib/api'
 import { me } from '../lib/auth'
 import { notify } from '../lib/store'
@@ -41,8 +43,8 @@ export function Exorcism() {
     <>
       <section class="card exo-head">
         <CardHead title='Exorcismo' icon="ghost" info='Desativa (não apaga) apps documentados como malware no HY300. Tudo é reversível e não precisa de IA nem root.' />
-        <Show when={list()} fallback={<p class="muted">Examinando o projetor…</p>}>
-          <p data-testid="exo-summary" style={{ margin: 0 }}>
+        <Show when={list()} fallback={<Skeleton n={2} />}>
+          <p data-testid="exo-summary">
             {active().filter((t) => t.kind === 'malware').length
               ? <>⚠️ <b>{active().filter((t) => t.kind === 'malware').length}</b> fantasma(s) ativo(s) neste projetor.</>
               : <>✅ Nenhum malware conhecido ativo.</>}
@@ -59,12 +61,12 @@ export function Exorcism() {
                 <Show when={t.active} fallback={<span class="exo-off" data-tip="Desativado">✔</span>}>
                   <input type="checkbox" checked={pick().has(t.package)} disabled={!admin()} onChange={() => toggle(t.package)} aria-label={t.name} />
                 </Show>
-                <div style={{ flex: 1 }}>
+                <div class="grow">
                   <b>{t.name}</b> <span class="muted" style={{ 'font-size': '12px' }}>{t.package}</span>
                   <div class="hint">{t.why}</div>
                 </div>
                 <Show when={!t.active && admin()}>
-                  <button disabled={busy()} onClick={() => apply([t.package], false)}>Reativar</button>
+                  <AsyncButton disabled={busy()} run={() => apply([t.package], false)}>Reativar</AsyncButton>
                 </Show>
               </div>
             )}</For>
@@ -72,9 +74,9 @@ export function Exorcism() {
         </Show>
       )}</For>
       <Show when={admin()} fallback={<p class="muted">Só administradores podem exorcizar.</p>}>
-        <button class="primary exo-go" data-tip="Desativar os apps marcados (dá para reativar)" disabled={busy() || pick().size === 0} onClick={() => apply([...pick()], true)} data-testid="exo-go">
+        <AsyncButton class="primary exo-go" tip="Desativar os apps marcados (dá para reativar)" disabled={busy() || pick().size === 0} run={() => apply([...pick()], true)} testid="exo-go">
           👻 Exorcizar {pick().size ? `(${pick().size})` : ''}
-        </button>
+        </AsyncButton>
       </Show>
     </>
   )

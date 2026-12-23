@@ -58,7 +58,7 @@ export function InviteQR(p: { code: string }) {
         <button class="g-qrbtn" aria-expanded={big() ? 'true' : 'false'} data-tip={big() ? 'Reduzir o QR' : 'Ampliar o QR'} aria-label={big() ? 'Reduzir o QR' : 'Ampliar o QR'} onClick={() => { setBig(!big()) }}>
           <QRDraw rows={q().rows} />
         </button>
-        <figcaption title={q().link}>{q().link}</figcaption>
+        <figcaption>{q().link}</figcaption>
       </figure>
     )}</Show>
   )
@@ -94,7 +94,7 @@ export function Ranking(p: { list: Rank[]; games?: GameDef[] }) {
       .sort((a, b) => b.wins - a.wins || b.points - a.points || a.name.localeCompare(b.name))
   }
   return (
-    <Show when={p.list.length} fallback={<p class="hint" style={{ margin: 0 }}>O ranking aparece depois da primeira partida.</p>}>
+    <Show when={p.list.length} fallback={<p class="hint">O ranking aparece depois da primeira partida.</p>}>
       <Show when={played().length}>
         <div class="g-rankchips" role="tablist" aria-label="Filtrar por jogo">
           <button role="tab" class="chip" aria-selected={game() === '' ? 'true' : 'false'} onClick={() => setGame('')}>Todos os jogos</button>

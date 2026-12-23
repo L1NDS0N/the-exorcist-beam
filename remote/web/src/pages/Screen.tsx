@@ -1,6 +1,7 @@
 import { Match, Switch, lazy } from 'solid-js'
 import { Chunk } from '../components/Lazy'
-import { screenTab, setScreenTab as go } from '../lib/screen'
+import { screenTab, setScreenTab as go, type ScreenTab } from '../lib/screen'
+import { Tabs, type TabItem } from '../components/Tabs'
 import { guest } from '../lib/auth'
 
 const Mirror = lazy(() => import('./Mirror'), { export: 'Mirror' })
@@ -10,14 +11,10 @@ const ScreenMessage = lazy(() => import('./ScreenMessage'), { export: 'ScreenMes
 /** Tela: espelho ao vivo do projetor, enviar midia ou mandar uma mensagem (popup, #57). */
 export function Screen() {
   const tab = () => (guest() && screenTab() === 'msg' ? 'mirror' : screenTab())
-  const seg = (t: 'mirror' | 'media' | 'msg', label: string) => (
-    <button aria-pressed={String(tab() === t) as 'true' | 'false'} onClick={() => go(t)}>{label}</button>
-  )
+  const items = (): TabItem<ScreenTab>[] => [['mirror', 'Ao vivo'], ['media', 'Enviar mídia'], ...(guest() ? [] : [['msg', 'Mensagem'] as TabItem<ScreenTab>])]
   return (
     <>
-      <div class="seg" role="group" aria-label="Seção da tela">
-        {seg('mirror', 'Ao vivo')}{seg('media', 'Enviar mídia')}{guest() ? null : seg('msg', 'Mensagem')}
-      </div>
+      <Tabs label="Seção da tela" items={items()} value={tab()} onPick={go} />
       <Chunk on={tab()}><Switch>
         <Match when={tab() === 'mirror'}><Mirror /></Match>
         <Match when={tab() === 'media'}><Media /></Match>

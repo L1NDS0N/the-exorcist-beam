@@ -6,6 +6,7 @@ import type { GameUI } from '.'
 import { Spot, Tarja, useAnswered } from '../components/games/Telao'
 import { AsyncButton } from '../components/AsyncButton'
 import { aiAvailable, aiPairs, drawPairs, parsePairs } from '../lib/termometro'
+import { Seg } from '../components/Seg'
 
 type View = {
   phase: 'clue' | 'guess' | 'reveal'
@@ -51,10 +52,10 @@ function Options(p: { start: (o: unknown) => void }) {
   }
   return (
     <div class="g-options">
-      <div class="seg" role="group" aria-label="Como marcar">
-        <button type="button" aria-pressed={String(!o().team) as 'true' | 'false'} data-tip="Cada um arrasta o seu marcador no próprio celular" onClick={() => set({ team: false })}>Cada um o seu</button>
-        <button type="button" aria-pressed={String(o().team) as 'true' | 'false'} data-tip="Um marcador só para a sala: bom com um celular revezando" onClick={() => set({ team: true })}>Equipe (um marcador)</button>
-      </div>
+      <Seg label="Como marcar" value={!!o().team} onPick={(team) => set({ team })} items={[
+        [false, 'Cada um o seu', 'Cada um arrasta o seu marcador no próprio celular'],
+        [true, 'Equipe (um marcador)', 'Um marcador só para a sala: bom com um celular revezando'],
+      ]} />
       <div class="g-two">
         <label class="field">Voltas
           <select value={String(saved.laps)} onChange={(e) => set({ laps: Number(e.currentTarget.value) })}>
@@ -74,12 +75,12 @@ function Options(p: { start: (o: unknown) => void }) {
           </label>
           <AsyncButton run={gen}>Gerar réguas com IA</AsyncButton>
         </div>
-        <Show when={aiMsg()}><p class="hint" style={{ margin: 0 }}>{aiMsg()}</p></Show>
+        <Show when={aiMsg()}><p class="hint">{aiMsg()}</p></Show>
       </Show>
       <label class="field">Minhas réguas (opcional, uma por linha: “Frio | Quente”)
         <textarea rows="3" maxlength={1500} value={o().mine} onInput={(e) => set({ mine: e.currentTarget.value })} placeholder={'Nojento | Delicioso\nCoisa de criança | Coisa de idoso'} />
       </label>
-      <p class="hint" style={{ margin: 0 }}>Na sua vez, só você vê o ponto secreto na régua: dê uma dica em palavras (sem números). Os outros posicionam o marcador. Bem perto vale 4, perto 3, mais ou menos 2; quem deu a dica leva a média da sala.</p>
+      <p class="hint">Na sua vez, só você vê o ponto secreto na régua: dê uma dica em palavras (sem números). Os outros posicionam o marcador. Bem perto vale 4, perto 3, mais ou menos 2; quem deu a dica leva a média da sala.</p>
       <AsyncButton class="primary" run={go}>Começar</AsyncButton>
     </div>
   )
@@ -124,11 +125,11 @@ function Phone(p: P) {
   const clue = (e: Event) => { e.preventDefault(); if (box?.value.trim()) p.link.act('clue', box.value) }
   return (
     <div class="tm">
-      <p class="muted" style={{ margin: 0 }}>Régua {v().round} de {v().rounds} · dica de {giver() ? 'você' : nameOf(p, v().giver)}</p>
+      <p class="muted">Régua {v().round} de {v().rounds} · dica de {giver() ? 'você' : nameOf(p, v().giver)}</p>
       <Show when={v().phase === 'clue'}>
         <Show when={giver()} fallback={<><Scale a={v().a} b={v().b} /><p class="g-big muted">{nameOf(p, v().giver)} está pensando na dica…</p></>}>
           <Scale a={v().a} b={v().b} target={v().target} />
-          <p class="hint" style={{ margin: 0 }}>Só você vê o alvo. Diga ou escreva algo que fique nesse ponto entre <b>{v().a}</b> e <b>{v().b}</b>. Sem números!</p>
+          <p class="hint">Só você vê o alvo. Diga ou escreva algo que fique nesse ponto entre <b>{v().a}</b> e <b>{v().b}</b>. Sem números!</p>
           <form class="g-write" onSubmit={clue}>
             <input ref={box} maxlength={60} aria-label="Sua dica" placeholder="Sua dica (ex.: café passado)" autocomplete="off" />
             <button class="primary" type="submit">Mandar dica</button>

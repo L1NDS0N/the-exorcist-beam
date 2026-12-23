@@ -43,7 +43,7 @@ export function DevLogsCard() {
                   onChange={(e) => toggle(g.id, e.currentTarget.checked)} />
               </label>
             )}</For>
-            <p class="hint" style={{ margin: 0 }}>
+            <p class="hint">
               Total em logs: {bytes(d().total)}
               <Show when={d().dataTotal > 0}> · livre no armazenamento: {bytes(d().dataFree)} de {bytes(d().dataTotal)}</Show>
             </p>

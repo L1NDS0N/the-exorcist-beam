@@ -200,7 +200,7 @@ func (s *Server) setCookie(w http.ResponseWriter, tok string, maxAge int) {
 
 func (s *Server) me(w http.ResponseWriter, r *http.Request) {
 	if u, ok := s.Auth.Check(s.token(r)); ok {
-		writeJSON(w, map[string]any{"user": u, "guest": s.guestLimited(u)})
+		writeJSON(w, map[string]any{"user": u, "guest": s.guestLimited(u), "talk": s.canTalk(u)})
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")

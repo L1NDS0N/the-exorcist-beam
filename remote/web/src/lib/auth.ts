@@ -8,6 +8,8 @@ export const [me, setMe] = createSignal<UserInfo | null | undefined>(undefined)
 export const [needsSetup, setNeedsSetup] = createSignal(false)
 /** Modo convidado ligado no projetor e valendo para esta conta: só controle, apps e mídia. O agente barra o resto. */
 export const [guest, setGuest] = createSignal(false)
+/** Esta conta pode falar no projetor (administrador, ou liberado para todos na Config). O agente confere de novo. */
+export const [mayTalk, setMayTalk] = createSignal(false)
 /** O agente tem login com Google configurado. */
 export const [googleOn, setGoogleOn] = createSignal(false)
 
@@ -26,6 +28,7 @@ export async function refreshMe() {
   if (r.ok) {
     const b = await r.json()
     setGuest(!!b.guest)
+    setMayTalk(!!b.talk)
     setMe(b.user)
   } else {
     const b = await r.json().catch(() => ({}))
