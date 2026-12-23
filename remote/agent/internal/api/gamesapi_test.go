@@ -117,7 +117,7 @@ func TestJogosProjetarSoAnfitriao(t *testing.T) {
 	if rec.Code != 200 || !strings.Contains(rec.Body.String(), "/tv?sala=") {
 		t.Fatalf("projetar: %d %s", rec.Code, rec.Body)
 	}
-	if h := strings.Join(f.History(), "\n"); !strings.Contains(h, "android.intent.action.VIEW") || !strings.Contains(h, "/tv?sala=") {
+	if h := strings.Join(f.History(), "\n"); !strings.Contains(h, "io.hy300.painel/.TelaoActivity") || !strings.Contains(h, "/tv?sala=") {
 		t.Fatalf("nao abriu o telao: %s", h)
 	}
 }

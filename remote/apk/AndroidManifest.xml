@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="io.hy300.painel" android:versionCode="19" android:versionName="1.9">
+    package="io.hy300.painel" android:versionCode="20" android:versionName="2.0">
     <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="30" />
     <!-- Android 11: para enxergar os apps abriveis -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -76,6 +76,10 @@
         <!-- Player de midia enviada pelo painel. Mesma protecao por DUMP. -->
         <activity android:name=".PlayerActivity" android:exported="true" android:permission="android.permission.DUMP"
             android:launchMode="singleTask" android:configChanges="orientation|screenSize|keyboardHidden"
+            android:theme="@android:style/Theme.NoTitleBar.Fullscreen" />
+        <!-- Telao dos jogos (WebView proprio, sem depender do Chrome). Mesma protecao por DUMP. -->
+        <activity android:name=".TelaoActivity" android:exported="true" android:permission="android.permission.DUMP"
+            android:launchMode="singleTask" android:excludeFromRecents="true" android:configChanges="orientation|screenSize|keyboardHidden"
             android:theme="@android:style/Theme.NoTitleBar.Fullscreen" />
         <!-- Lista de apps (nome + icone) para o painel, sem abrir nada na tela. -->
         <receiver android:name=".AppsReceiver" android:exported="true" android:permission="android.permission.DUMP" />
