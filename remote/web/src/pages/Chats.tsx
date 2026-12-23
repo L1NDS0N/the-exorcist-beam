@@ -1,9 +1,10 @@
-import { For, Show, createEffect, createMemo, createSignal, onCleanup } from 'solid-js'
+import { For, Show, createEffect, createMemo, createSignal, lazy, onCleanup } from 'solid-js'
 import { Avatar } from '../components/Avatar'
 import { CardHead } from '../components/CardHead'
 import { ChatBubble } from '../components/ChatBubble'
 import { OnlineList } from '../components/Chat'
 import { Icon } from '../components/Icon'
+import { Chunk } from '../components/Lazy'
 import { me } from '../lib/auth'
 import { conversations, convOf, reactions } from '../lib/chat'
 import { clock } from '../lib/format'
@@ -11,11 +12,15 @@ import { liveOn, messages, onlineUsers, send, setOpenConv, unreadBy } from '../l
 import { profileApi, shown, type Person } from '../lib/profile'
 import { useSWR } from '../lib/swr'
 
+// a gaveta de reações (a mesma das salas de jogo) só baixa quando alguém abre
+const ChatReactPicker = lazy(() => import('../components/ChatReactPicker'), { export: 'ChatReactPicker' })
+
 /** Página de Chats: lista de conversas (global + privadas) e a conversa aberta. */
 export function Chats() {
   const ppl = useSWR<Person[]>('people', profileApi.people)
   const [conv, setConv] = createSignal<string | null>(matchMedia('(min-width: 960px)').matches ? '' : null) // null = só a lista (celular)
   const [started, setStarted] = createSignal<string[]>([])
+  const [picker, setPicker] = createSignal(false)
   const [tab, setTab] = createSignal<'convs' | 'online'>('convs')
   const my = () => me()?.name ?? ''
   const person = (name: string): Person => ppl.data()?.find((x) => x.name === name)
@@ -104,7 +109,11 @@ export function Chats() {
         </div>
         <div class="chat-react" role="group" aria-label="Reações rápidas">
           <For each={reactions}>{(r) => <button aria-label={r.label} data-tip={r.label} onClick={() => send('reaction', r.text, conv() || undefined)}>{r.text}</button>}</For>
+          <button aria-label="Mais reações: emojis, memes, GIFs e sons" data-tip="Mais reações" data-testid="react-open" onClick={() => setPicker(true)}><Icon name="mood" /></button>
         </div>
+        <Show when={picker()}>
+          <Chunk fallback={<div class="sheet skeleton" aria-busy="true" />}><ChatReactPicker to={conv() || undefined} onClose={() => setPicker(false)} /></Chunk>
+        </Show>
         <form onSubmit={submit} style={{ display: 'flex', gap: '8px' }}>
           <input ref={box} placeholder={conv() ? `Mensagem para ${label(conv()!)}` : 'Mensagem para todos'} aria-label="Mensagem" maxlength={500} autocomplete="off" enterkeyhint="send" style={{ flex: 1, 'min-width': 0 }} />
           <button type="submit" class="primary with-icon" style={{ padding: '0 16px' }}><Icon name="send" /> Enviar</button>
