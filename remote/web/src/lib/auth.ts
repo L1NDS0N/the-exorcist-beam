@@ -104,6 +104,7 @@ export const signupApi = {
   confirm: (p: { id?: string; code?: string; secret?: string }) => call<{ name: string }>('POST', '/api/auth/signup/confirm', p),
   cancel: (id: string) => call<void>('POST', '/api/auth/signup/cancel', { id }),
   log: () => call<{ enabled: boolean; log: { at: string; name: string; ip: string; mode: string; result: string }[] }>('GET', '/api/admin/signups'),
+  enable: (enabled: boolean) => call<void>('POST', '/api/admin/signups', { enabled }),
 }
 
 /** Le o segredo do QR de autocadastro (#signup=...) e limpa a barra de endereco. */

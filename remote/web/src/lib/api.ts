@@ -21,7 +21,7 @@ export type Settings = {
   idle: { enabled: boolean; minutes: number; warnSeconds: number; keepIfPlaying: boolean; keepIfPanel: boolean }
   duckdns: { domain: string; token?: string; hasToken: boolean }
   /** So leitura: muda no app do projetor. */
-  server?: { port: number; https: string; readOnly: boolean; approveLogins: boolean; selfSignup?: boolean }
+  server?: { port: number; https: string; readOnly: boolean; approveLogins: boolean }
   thermal: { enabled: boolean; limitC: number; noReplySeconds: number; reAlertDeltaC: number; reAlertMinutes: number; dnd: boolean }
   telemetry: { enabled: boolean; seconds: number; disk: boolean }
   /** Falar no projetor (#12): admins sempre; users libera os demais. */
