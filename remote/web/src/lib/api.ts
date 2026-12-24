@@ -58,7 +58,7 @@ export type Threat = { package: string; name: string; kind: 'malware' | 'vendor'
 export type ManagedApp = { package: string; label: string; system: boolean; enabled: boolean; locked: boolean }
 export type StoreHit = { package: string; name: string; summary: string; icon: string }
 
-export type CastItem = { id: string; name: string; kind: 'video' | 'audio' | 'image' | 'web' }
+export type CastItem = { id: string; name: string; kind: 'video' | 'audio' | 'image' | 'web'; /** só nos arquivos enviados */ file?: string }
 export type PlayerStatus = { title: string; kind: string; playing: boolean; position: number; duration: number; speed: number; boost: number; eq: number; presets: string[] }
 export type CastState = { queue: CastItem[]; current: number; status: PlayerStatus | null }
 
@@ -102,6 +102,7 @@ export const api = {
   castLink: (url: string, play: boolean) => req<CastItem>('POST', '/api/cast/link', { url, play }),
   castPlay: (id: string, step: number) => req<CastItem>('POST', '/api/cast/play', { id, step }),
   castControl: (cmd: string, v: string) => req<void>('POST', '/api/cast/control', { cmd, v }),
+  castMove: (id: string, to: number) => req<void>('POST', '/api/cast/move', { id, to }),
   castRemove: (id: string) => req<void>('DELETE', `/api/cast/${id}`),
   apps: () => req<AppInfo[]>('GET', '/api/apps'),
   openApp: (pkg: string) => req<void>('POST', `/api/apps/${encodeURIComponent(pkg)}/open`),
