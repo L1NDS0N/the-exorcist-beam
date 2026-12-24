@@ -9,12 +9,12 @@
  *   (licença livre, crédito em cada item), pelo jsDelivr com cache por versão.
  * O projetor recusa qualquer outro host (GameImageOK no agente).
  */
+import { dataURLs, firstJSON } from './repodata'
 import { shuffle } from './util'
 import { emojis, NOTO_CREDIT } from './emoji'
 import { allCountries, flagURL } from './quizdata'
 
-export const DATA = 'https://cdn.jsdelivr.net/gh/L1NDS0N/the-exorcist-beam@main/data/'
-const RAW = 'https://raw.githubusercontent.com/L1NDS0N/the-exorcist-beam/main/data/'
+export const [DATA, RAW] = dataURLs('')
 const KEY = 'hy300.imagesets.'
 export const POKE_CREDIT = 'Pokémon: arte oficial via PokeAPI/sprites; Pokémon © Nintendo, Game Freak, Creatures'
 export const MEAL_CREDIT = 'Fotos de pratos: TheMealDB (API aberta)'
@@ -35,12 +35,11 @@ function keep(k: string, v: unknown) {
 /** JSON de data/<path> (jsDelivr, depois raw do GitHub, depois o último guardado). */
 export async function dataFile<T>(path: string): Promise<T> {
   const base = localStorage.getItem('hy300.dataBase')
-  for (const b of base ? [base] : [DATA, RAW]) {
-    try {
-      const r = await fetch(b + path, { cache: 'no-cache' })
-      if (r.ok) { const j = await r.json(); keep(path, j); return j as T }
-    } catch { /* tenta a próxima */ }
-  }
+  try {
+    const j = await firstJSON(base ? [base] : [DATA, RAW], path, fetch, { cache: 'no-cache' })
+    keep(path, j)
+    return j as T
+  } catch { /* sem rede: o último guardado */ }
   const c = cached<T>(path)
   if (c) return c
   throw new Error('Sem rede para baixar as imagens')

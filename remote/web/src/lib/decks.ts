@@ -1,3 +1,4 @@
+import { dataURLs, firstJSON } from './repodata'
 import { shuffle } from './util'
 
 // Repertório estático dos jogos (#90): JSON versionados em data/decks/ do repositório,
@@ -9,11 +10,9 @@ import { shuffle } from './util'
 // chave do hash. Índice em stale-while-revalidate (responde do cache e atualiza por
 // trás). Sem rede e sem cache: lista vazia, e o agente usa o baralho embutido.
 
-export const CDN = 'https://cdn.jsdelivr.net/gh/L1NDS0N/the-exorcist-beam@main/data/decks/'
-export const RAW = 'https://raw.githubusercontent.com/L1NDS0N/the-exorcist-beam/main/data/decks/'
+export const [CDN, RAW] = dataURLs('decks/')
 const KEY = 'hy300.decks.'
 const FRESH = 6 * 3600_000 // índice: revalida depois disso
-const TIMEOUT = 10_000
 
 export type Entry = { w: string; d: 1 | 2 | 3; alt?: string[]; hint?: string; emoji?: string }
 export type DeckInfo = { id: string; title: string; games: string[]; path: string; count: number; levels: number[]; hash: string; note?: string }
@@ -23,19 +22,7 @@ export type Card = { word: string; theme: string; d: number; alt?: string[]; hin
 
 type Opts = { fetch?: typeof fetch; now?: number }
 
-async function get(path: string, f: typeof fetch): Promise<unknown> {
-  let last: unknown
-  for (const base of [CDN, RAW]) {
-    const ctl = new AbortController()
-    const t = setTimeout(() => ctl.abort(), TIMEOUT)
-    try {
-      const r = await f(base + path, { signal: ctl.signal })
-      if (r.ok) return await r.json()
-      last = new Error('HTTP ' + r.status)
-    } catch (e) { last = e } finally { clearTimeout(t) }
-  }
-  throw last
-}
+const get = (path: string, f: typeof fetch) => firstJSON([CDN, RAW], path, f)
 
 function read<T>(k: string): T | null {
   try { return JSON.parse(localStorage.getItem(KEY + k) ?? 'null') } catch { return null }

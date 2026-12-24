@@ -1,11 +1,11 @@
 // Réguas do Termômetro (#108): data/termometro/ do repositório pelo jsDelivr, com cache
 // pela versão no localStorage. O navegador do anfitrião sorteia algumas e manda ao agente
 // (a mensagem ao projetor é pequena). A IA do anfitrião pode inventar réguas novas.
+import { dataURLs, firstJSON } from './repodata'
 import { loadConfig, runTurn } from './assistant'
 import { shuffle } from './util'
 
-export const CDN = 'https://cdn.jsdelivr.net/gh/L1NDS0N/the-exorcist-beam@main/data/termometro/'
-export const RAW = 'https://raw.githubusercontent.com/L1NDS0N/the-exorcist-beam/main/data/termometro/'
+export const [CDN, RAW] = dataURLs('termometro/')
 const KEY = 'hy300.termometro'
 /** Quantas réguas vão ao agente por partida (cabe na mensagem de 4 KB). */
 export const SEND = 40
@@ -13,19 +13,7 @@ export const SEND = 40
 export type Pair = { a: string; b: string }
 type Opts = { fetch?: typeof fetch }
 
-async function get(path: string, f: typeof fetch): Promise<unknown> {
-  let last: unknown
-  for (const base of [CDN, RAW]) {
-    const ctl = new AbortController()
-    const t = setTimeout(() => ctl.abort(), 10_000)
-    try {
-      const r = await f(base + path, { signal: ctl.signal })
-      if (r.ok) return await r.json()
-      last = new Error('HTTP ' + r.status)
-    } catch (e) { last = e } finally { clearTimeout(t) }
-  }
-  throw last
-}
+const get = (path: string, f: typeof fetch) => firstJSON([CDN, RAW], path, f)
 
 /** Uma régua aceitável: dois lados curtos, sem números. */
 export function goodPair(a: unknown, b: unknown): Pair | null {
