@@ -121,7 +121,7 @@ function MonitorOpen() {
                 {(p) => (
                   <tr>
                     <td>{p().name}</td>
-                    <td>{p().pssMB ? `${Math.round(p().pssMB)} MB` : '—'}</td>
+                    <td>{p().pssMB ? `${Math.round(p().pssMB!)} MB` : '—'}</td>
                     <td>{Math.round(p().rssMB)} MB</td>
                     <Show when={me()?.role === 'admin'}><td><KillButton proc={p()} kill={api.killProc} done={load} /></td></Show>
                   </tr>
