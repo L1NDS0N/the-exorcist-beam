@@ -6,6 +6,7 @@ import { CardHead } from '../components/CardHead'
 import { Icon } from '../components/Icon'
 import { IconBtn } from '../components/IconBtn'
 import { CastPlayer } from '../components/CastPlayer'
+import { Skeleton } from '../components/Skeleton'
 import { SortList } from '../components/SortList'
 import type { IconName } from '../lib/icons'
 import { moveTo } from '../lib/sort'
@@ -42,10 +43,11 @@ function TalkCard() {
 export function Media() {
   const [st, setSt] = createSignal<CastState | null>(null)
   const [sending, setSending] = createSignal('')
+  const [ready, setReady] = createSignal(false) // a tela nasce pronta: o player não empurra o botão de falar depois
   let holdUntil = 0 // o player demora a gravar o estado: logo apos um comando, a leitura ainda e a antiga
   const load = () => api.cast().then((v) => { if (Date.now() >= holdUntil) setSt(v) }).catch(() => {})
   let timer = 0
-  onSettled(() => { load(); timer = window.setInterval(() => { if (document.visibilityState === 'visible') load() }, 2000) })
+  onSettled(() => { load().finally(() => setReady(true)); timer = window.setInterval(() => { if (document.visibilityState === 'visible') load() }, 2000) })
   onCleanup(() => clearInterval(timer))
   const ctl = async (cmd: string, v = '', patch: Partial<PlayerStatus> = {}) => {
     const cur = st()
@@ -84,7 +86,7 @@ export function Media() {
     holdUntil = 0; load()
   }
   return (
-    <>
+    <Show when={ready()} fallback={<section class="card"><Skeleton n={3} /></section>}>
       <Show when={s()}>
         {(p) => <CastPlayer s={p()} place={st()!.queue.length > 1 ? `${st()!.current + 1} de ${st()!.queue.length} na fila` : ''} ctl={ctl} step={(n) => api.castPlay('', n).then(load).catch((e) => notify((e as Error).message))} />}
       </Show>
@@ -120,6 +122,6 @@ export function Media() {
       </section>
 
       <Show when={!guest() && mayTalk()}><TalkCard /></Show>
-    </>
+    </Show>
   )
 }

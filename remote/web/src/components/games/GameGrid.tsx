@@ -4,6 +4,7 @@ import { blocker } from '../../lib/setup'
 import { aiPlays, artOf, categories, grouped, levelLabel, metaOf, type Category } from '../../lib/catalog'
 import type { IconName } from '../../lib/icons'
 import { Icon } from '../Icon'
+import '../../games/games.css'
 
 const modeInfo: Record<GameMode, { icon: IconName; tip: string }> = {
   own: { icon: 'phone', tip: 'Cada um no próprio celular' },
@@ -70,11 +71,11 @@ function GameCard(p: { game: GameDef; players?: Player[]; onOpen: () => void }) 
           <Show when={why()}><span class="g-status">{why()}</span></Show>
         </span>
       </button>
-      <span class="g-modes">
+      <Show when={p.players}><span class="g-modes">
         <For each={g().modes?.length ? g().modes : ['own' as GameMode]}>{(md) => (
           <button type="button" class="g-mode" tabindex="-1" data-tip={modeInfo[md].tip} aria-label={modeInfo[md].tip}><Icon name={modeInfo[md].icon} /></button>
         )}</For>
-      </span>
+      </span></Show>
     </div>
   )
 }
