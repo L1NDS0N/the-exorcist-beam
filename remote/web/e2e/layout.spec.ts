@@ -28,6 +28,7 @@ test('nenhum tooltip sai da tela nem repete o texto do botão', async ({ page })
   for (const [name, open] of screens) {
     await open(page)
     await expect(page.getByTestId('chunk-loading')).toHaveCount(0)
+    await expect(page.locator('main .skeleton')).toHaveCount(0) // a lista de elementos é por posição: só vale com a tela carregada
     for (const el of (await page.locator('[data-tip]:visible').all()).slice(0, 25)) {
       const text = ((await el.textContent()) ?? '').trim().toLowerCase()
       const say = ((await el.getAttribute('data-tip')) ?? '').trim()

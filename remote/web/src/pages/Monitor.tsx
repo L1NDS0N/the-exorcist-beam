@@ -92,11 +92,11 @@ function MonitorOpen() {
         <Bar pct={state()?.cpu ?? 0} color="var(--blue-bg)" />
         <Show when={state()?.cores?.length}>
           <div class="cores" data-testid="nucleos">
-            <For each={state()?.cores ?? []}>
+            <For each={state()?.cores ?? []} keyed={(c) => c.id}>
               {(c) => (
-                <div class={c.online ? undefined : 'off'} data-tip={c.maxMhz ? `Vai até ${(c.maxMhz / 1000).toFixed(2).replace('.', ',')} GHz` : undefined}>
-                  <span>Núcleo {c.id + 1}</span><span>{coreText(c)}</span>
-                  <Bar pct={c.pct} color="var(--blue-bg)" />
+                <div class={c().online ? undefined : 'off'} data-tip={c().maxMhz ? `Vai até ${(c().maxMhz / 1000).toFixed(2).replace('.', ',')} GHz` : undefined}>
+                  <span>Núcleo {c().id + 1}</span><span>{coreText(c())}</span>
+                  <Bar pct={c().pct} color="var(--blue-bg)" />
                 </div>
               )}
             </For>
@@ -116,13 +116,14 @@ function MonitorOpen() {
               <Show when={me()?.role === 'admin'}><th aria-label="Encerrar" /></Show>
             </tr></thead>
             <tbody>
-              <For each={sorted()}>
+              {/* pela chave: a leitura de 5 em 5 s não troca a linha que está sob o dedo ou com foco */}
+              <For each={sorted()} keyed={(p) => p.pid}>
                 {(p) => (
                   <tr>
-                    <td>{p.name}</td>
-                    <td>{p.pssMB ? `${Math.round(p.pssMB)} MB` : '—'}</td>
-                    <td>{Math.round(p.rssMB)} MB</td>
-                    <Show when={me()?.role === 'admin'}><td><KillButton proc={p} kill={api.killProc} done={load} /></td></Show>
+                    <td>{p().name}</td>
+                    <td>{p().pssMB ? `${Math.round(p().pssMB)} MB` : '—'}</td>
+                    <td>{Math.round(p().rssMB)} MB</td>
+                    <Show when={me()?.role === 'admin'}><td><KillButton proc={p()} kill={api.killProc} done={load} /></td></Show>
                   </tr>
                 )}
               </For>
