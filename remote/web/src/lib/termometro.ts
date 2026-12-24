@@ -2,7 +2,7 @@
 // pela versão no localStorage. O navegador do anfitrião sorteia algumas e manda ao agente
 // (a mensagem ao projetor é pequena). A IA do anfitrião pode inventar réguas novas.
 import { loadConfig, runTurn } from './assistant'
-import { shuffle } from './decks'
+import { shuffle } from './util'
 
 export const CDN = 'https://cdn.jsdelivr.net/gh/L1NDS0N/the-exorcist-beam@main/data/termometro/'
 export const RAW = 'https://raw.githubusercontent.com/L1NDS0N/the-exorcist-beam/main/data/termometro/'

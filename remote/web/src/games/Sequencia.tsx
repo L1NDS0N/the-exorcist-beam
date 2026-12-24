@@ -1,5 +1,5 @@
 import { For, Show, createEffect, createSignal, onCleanup } from 'solid-js'
-import type { RoomState } from '../lib/games'
+import { nameOf, type RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import { note, sfx, unlockSound } from '../lib/sound'
 import type { GameUI } from '.'
@@ -21,7 +21,6 @@ type View = {
 }
 type P = { room: RoomState; link: RoomLink }
 const view = (p: P) => p.room.view as View
-const nameOf = (p: P, id?: string) => p.room.players.find((x) => x.id === id)?.name ?? ''
 
 /** Os quatro botões: cor, forma e nota própria (semitons a partir do dó). */
 export const PADS = [

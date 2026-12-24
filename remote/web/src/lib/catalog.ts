@@ -3,6 +3,7 @@
  * A arte é o Noto Emoji parado (Google, CC BY 4.0), o mesmo do resto do painel;
  * se a imagem falhar, o cartão mostra o emoji em texto.
  */
+import { fold } from './util'
 import { lookOf, type GameDef } from './games'
 import { notoStill } from './noto'
 import { moveHints } from './aiplayer'
@@ -72,7 +73,6 @@ export const codepoints = (emoji: string) => [...emoji].map((c) => c.codePointAt
 /** Arte do cartão: Noto parado de 128 px. */
 export const artOf = (id: string) => notoStill(codepoints(lookOf(id).emoji))
 
-const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 /** Jogos agrupados por categoria (ordem da lista), filtrados por categoria e busca. */
 export function grouped(games: GameDef[], cat: Category | '', q: string) {
   const t = fold(q.trim())

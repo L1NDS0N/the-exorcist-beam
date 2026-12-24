@@ -1,3 +1,4 @@
+import { shuffle } from './util'
 import { aiFetch, withRotation, type AIConfig } from './aikeys'
 import { loadConfig } from './assistant'
 
@@ -111,12 +112,6 @@ export async function loadBank(fetchFn: typeof fetch = fetch, store: Store = loc
 const levelNum = { facil: 1, medio: 2, dificil: 3 } as const
 export const byLevel = (list: Trio[], level: Level) => (level ? list.filter((t) => t.d === levelNum[level]) : list)
 
-export function shuffled<T>(list: T[], rand = Math.random): T[] {
-  const a = [...list]
-  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] }
-  return a
-}
-
 export const aiSystem = `Você cria pistas para o jogo "Três Pistas" (português do Brasil, família, com crianças).
 Para cada palavra secreta, escreva 3 pistas em FRASE CURTA (até 12 palavras), em ordem de dificuldade:
 - Pista 1 (vale 10 pontos): propriedade abstrata, duplo sentido ou ambiguidade que sirva para MUITAS respostas diferentes. Deve enganar.
@@ -176,7 +171,7 @@ export async function aiTrios(words: string[], n: number, opts: { level?: Level;
 /** Lista da partida: IA (se pedida) completada pelo banco, sem repetir palavra. */
 export async function tripsFor(mode: 'banco' | 'ia', level: Level, rounds: number, fetchFn: typeof fetch = fetch): Promise<{ trios: Trio[]; ai: number }> {
   const bank = await loadBank(fetchFn)
-  const pool = shuffled(byLevel(bank, level).length >= 3 ? byLevel(bank, level) : bank)
+  const pool = shuffle(byLevel(bank, level).length >= 3 ? byLevel(bank, level) : bank)
   let ai: Trio[] = []
   if (mode === 'ia') ai = await aiTrios([], rounds + 2, { level, fetchFn }).catch(() => [])
   const seen = new Set(ai.map((t) => fold(t.w)))

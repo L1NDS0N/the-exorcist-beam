@@ -1,8 +1,9 @@
 import { For, Show, createEffect, createSignal, onCleanup } from 'solid-js'
-import type { RoomState } from '../lib/games'
+import { nameOf, type RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import { sfx } from '../lib/sound'
 import type { GameUI } from '.'
+import { Lives } from '../components/games/Parts'
 import { Spot, Tarja } from '../components/games/Telao'
 import { isWord, knownWords } from '../lib/letra'
 const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
@@ -24,22 +25,7 @@ type View = {
 }
 type P = { room: RoomState; link: RoomLink }
 const view = (p: P) => p.room.view as View
-const nameOf = (p: P, id?: string) => p.room.players.find((x) => x.id === id)?.name ?? ''
-const hearts = (n: number, max: number) => '❤️'.repeat(Math.max(0, n)) + '🖤'.repeat(Math.max(0, max - n))
 
-
-function Lives(p: P) {
-  const v = () => view(p)
-  return (
-    <ul class="bb-lives">
-      <For each={p.room.players}>{(x) => (
-        <li class={`${v().turn === x.id && v().phase === 'play' ? 'turn' : ''} ${(v().lives[x.id] ?? 0) <= 0 ? 'out' : ''}`}>
-          <span>{x.name}</span> <span aria-label={`${v().lives[x.id] ?? 0} vidas`}>{hearts(v().lives[x.id] ?? 0, v().max)}</span>
-        </li>
-      )}</For>
-    </ul>
-  )
-}
 
 function Frag(p: { text: string; big?: boolean }) {
   return (
@@ -130,7 +116,7 @@ function Phone(p: P) {
       <Show when={v().phase === 'lost'}>
         <p class="g-big">{v().loser === me() ? 'Você' : nameOf(p, v().loser)} perdeu uma vida: {v().reason}</p>
       </Show>
-      <Lives {...p} />
+      <Lives players={p.room.players} lives={view(p).lives} max={view(p).max} turn={view(p).phase === 'play' ? view(p).turn : undefined} />
     </div>
   )
 }
@@ -149,7 +135,7 @@ function Tv(p: P) {
         <Tarja emoji="🔡" text={title()} testid="tv-lt-title" />
         <Frag big text={v().phase === 'judge' && v().word ? v().word!.toUpperCase() : v().frag} />
         <p class="tv-worth">Quem fechar palavra de {v().min}+ letras perde uma vida</p>
-        <Lives {...p} />
+        <Lives players={p.room.players} lives={view(p).lives} max={view(p).max} turn={view(p).phase === 'play' ? view(p).turn : undefined} />
         <Show when={v().history?.length}>
           <ul class="bb-words"><For each={v().history}>{(w) => <li><b>{w}</b></li>}</For></ul>
         </Show>

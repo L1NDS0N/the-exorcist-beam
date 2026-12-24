@@ -1,5 +1,5 @@
 import { For, Match, Show, Switch, createSignal } from 'solid-js'
-import type { RoomState } from '../lib/games'
+import { nameOf, type RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import type { GameUI } from '.'
 import { fetchWords } from '../lib/wordsource'
@@ -25,7 +25,6 @@ export type GradeView = {
 }
 type P = { room: RoomState; link: RoomLink }
 const view = (p: P) => p.room.view as GradeView
-const nameOf = (p: P, id?: string) => p.room.players.find((x) => x.id === id)?.name ?? ''
 const tone = ['lilas', 'dourado', 'neutra', 'maldita']
 
 

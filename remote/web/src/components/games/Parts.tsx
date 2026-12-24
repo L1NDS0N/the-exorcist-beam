@@ -65,6 +65,21 @@ export function InviteQR(p: { code: string }) {
   )
 }
 
+const hearts = (n: number, max: number) => '❤️'.repeat(Math.max(0, n)) + '🖤'.repeat(Math.max(0, max - n))
+
+/** Vidas de cada pessoa, com a vez em destaque e quem saiu riscado. */
+export function Lives(p: { players: Player[]; lives: Record<string, number>; max: number; turn?: string }) {
+  return (
+    <ul class="bb-lives" data-testid="lives">
+      <For each={p.players}>{(x) => (
+        <li class={`${p.turn === x.id ? 'turn' : ''} ${(p.lives[x.id] ?? 0) <= 0 ? 'out' : ''}`}>
+          <span>{x.name}</span> <span aria-label={`${p.lives[x.id] ?? 0} vidas`}>{hearts(p.lives[x.id] ?? 0, p.max)}</span>
+        </li>
+      )}</For>
+    </ul>
+  )
+}
+
 /** Placar ao vivo: as linhas trocam de lugar com animação (só CSS). */
 export function Scoreboard(p: { players: Player[]; you?: string; mark?: string; markLabel?: string }) {
   const place = () => places(p.players)

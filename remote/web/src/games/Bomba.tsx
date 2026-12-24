@@ -1,8 +1,9 @@
 import { For, Show, createEffect } from 'solid-js'
-import type { RoomState } from '../lib/games'
+import { nameOf, type RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import { sfx } from '../lib/sound'
 import type { GameUI } from '.'
+import { Lives } from '../components/games/Parts'
 import { DictHint } from '../components/games/DictHint'
 import { Spot } from '../components/games/Telao'
 
@@ -19,21 +20,7 @@ type View = {
 }
 type P = { room: RoomState; link: RoomLink }
 const view = (p: P) => p.room.view as View
-const nameOf = (p: P, id?: string) => p.room.players.find((x) => x.id === id)?.name ?? ''
-const hearts = (n: number, max: number) => '❤️'.repeat(Math.max(0, n)) + '🖤'.repeat(Math.max(0, max - n))
 
-
-function Lives(p: P) {
-  return (
-    <ul class="bb-lives" data-testid="lives">
-      <For each={p.room.players}>{(x) => (
-        <li class={`${view(p).turn === x.id ? 'turn' : ''} ${(view(p).lives[x.id] ?? 0) <= 0 ? 'out' : ''}`}>
-          <span>{x.name}</span> <span aria-label={`${view(p).lives[x.id] ?? 0} vidas`}>{hearts(view(p).lives[x.id] ?? 0, view(p).max)}</span>
-        </li>
-      )}</For>
-    </ul>
-  )
-}
 
 function Phone(p: P) {
   const v = () => view(p)
@@ -59,7 +46,7 @@ function Phone(p: P) {
           </form>
         </Show>
       </section>
-      <Lives {...p} />
+      <Lives players={p.room.players} lives={view(p).lives} max={view(p).max} turn={view(p).turn} />
       <Show when={p.room.control && last()?.ok}>
         <button class="g-skip" onClick={() => p.link.act('veto')}>Não vale “{last()!.word}”</button>
         <DictHint word={last()!.word} show="missing" />
@@ -84,7 +71,7 @@ function Tv(p: P) {
           💥 Estourou na mão de <b>{nameOf(p, v().boomed)}</b>!
         </Show>
       </p>
-      <Lives {...p} />
+      <Lives players={p.room.players} lives={view(p).lives} max={view(p).max} turn={view(p).turn} />
       <ul class="bb-words">
         <For each={v().last ?? []}>{(w) => <li class={w.ok ? '' : 'no'}>{nameOf(p, w.who)}: <b>{w.word}</b></li>}</For>
       </ul>

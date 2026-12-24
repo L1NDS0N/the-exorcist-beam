@@ -9,6 +9,7 @@
  *   (licença livre, crédito em cada item), pelo jsDelivr com cache por versão.
  * O projetor recusa qualquer outro host (GameImageOK no agente).
  */
+import { shuffle } from './util'
 import { emojis, NOTO_CREDIT } from './emoji'
 import { allCountries, flagURL } from './quizdata'
 
@@ -43,12 +44,6 @@ export async function dataFile<T>(path: string): Promise<T> {
   const c = cached<T>(path)
   if (c) return c
   throw new Error('Sem rede para baixar as imagens')
-}
-
-export function shuffle<T>(xs: T[], rnd = Math.random): T[] {
-  const a = [...xs]
-  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] }
-  return a
 }
 
 // ---------- Jogo da Memória ----------

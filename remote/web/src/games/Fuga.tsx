@@ -1,5 +1,5 @@
 import { For, Show } from 'solid-js'
-import type { RoomState } from '../lib/games'
+import { nameOf, type RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import { mayBe, reachable, untilReveal, type Cell } from '../lib/fuga'
 import type { GameUI } from '.'
@@ -28,7 +28,6 @@ type View = {
 }
 type P = { room: RoomState; link: RoomLink }
 const view = (p: P) => p.room.view as View
-const nameOf = (p: P, id?: string) => p.room.players.find((x) => x.id === id)?.name ?? ''
 const playerOf = (p: P, id: string) => p.room.players.find((x) => x.id === id) ?? { name: '?' }
 const ago = (n: number) => (n <= 0 ? 'agora' : n === 1 ? 'há 1 turno' : `há ${n} turnos`)
 const initial = (p: P, id: string) => nameOf(p, id).slice(0, 2)

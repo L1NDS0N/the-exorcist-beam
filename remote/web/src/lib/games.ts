@@ -84,6 +84,9 @@ export type RoomState = {
   /** Ranking do jogo que acabou, nesta sala. */
   night?: NightRank[]
 }
+
+/** Nome de quem está na sala; vazio para quem já saiu. */
+export const nameOf = (p: { room: RoomState }, id?: string) => p.room.players.find((x) => x.id === id)?.name ?? ''
 export type RoomInfo = { code: string; host: string; players: number; game?: string }
 
 const room = (code: string) => `/api/games/room/${encodeURIComponent(code)}`

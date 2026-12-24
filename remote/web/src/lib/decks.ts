@@ -1,3 +1,5 @@
+import { shuffle } from './util'
+
 // Repertório estático dos jogos (#90): JSON versionados em data/decks/ do repositório,
 // servidos pelo jsDelivr (CDN do GitHub, com CORS). Não vão no binário do agente nem
 // no bundle do painel: o navegador do anfitrião busca na hora da partida, sorteia um
@@ -84,14 +86,6 @@ export async function deckEntries(id: string, o: Opts = {}): Promise<Entry[]> {
 }
 
 export const LEVEL: Record<string, number> = { facil: 1, medio: 2, dificil: 3 }
-
-export function shuffle<T>(list: T[]): T[] {
-  for (let i = list.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [list[i], list[j]] = [list[j], list[i]]
-  }
-  return list
-}
 
 /**
  * Sorteia o monte da partida: baralhos `ids` (vazio = todos do jogo), filtrados pela

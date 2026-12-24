@@ -1,4 +1,5 @@
-import { deckEntries, deckIndex, shuffle } from './decks'
+import { deckEntries, deckIndex } from './decks'
+import { shuffle } from './util'
 
 /**
  * Conferência de respostas pelo repertório (data/decks, #108). Quem confere é o
@@ -60,5 +61,5 @@ export async function stopImages(n: number, f: typeof fetch = fetch): Promise<St
     } catch { /* tenta o próximo */ }
   }
   if (!list.length) try { list = JSON.parse(localStorage.getItem(IMG_KEY) ?? '[]') } catch { /* sem cache */ }
-  return shuffle([...list]).slice(0, n)
+  return shuffle(list).slice(0, n)
 }
