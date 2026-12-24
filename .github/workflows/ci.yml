@@ -37,3 +37,10 @@ jobs:
         if: failure()
         working-directory: remote/web
         run: ls -tr test-results/*/error-context.md | head -3 | xargs -r -d "\n" cat # o mais antigo costuma ser a causa dos outros
+      - name: Telas em imagem (temporário)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: telas
+          path: remote/web/telas
+          retention-days: 1
