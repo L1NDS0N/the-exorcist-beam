@@ -4,6 +4,7 @@ import { me } from '../lib/auth'
 import { notify } from '../lib/store'
 import { useSWR } from '../lib/swr'
 import { CardHead } from '../components/CardHead'
+import { Empty } from '../components/Empty'
 import { Icon } from '../components/Icon'
 import { AsyncButton, Spinner } from '../components/AsyncButton'
 import { Tabs, useTab, type TabItem } from '../components/Tabs'
@@ -141,7 +142,7 @@ function Installed() {
 
       <Show when={apps.data()} fallback={<SkeletonGrid n={12} />}>
         <div class="app-grid">
-          <For each={list()} fallback={<p class="muted">Nenhum app aqui.</p>}>{(a) => (
+          <For each={list()} fallback={<Empty icon="apps" text="Nenhum app aqui" />}>{(a) => (
             <button class={open() === a.package ? 'app-tile on' : 'app-tile'} onClick={() => pick(a)} data-testid="managed-app"
               aria-label={`${a.label}, ${a.package}`}>
               <AppIcon pkg={a.package} size={44} />
@@ -187,7 +188,7 @@ function Store() {
       <Show when={!searching()} fallback={<SkeletonGrid n={6} />}>
         <Show when={hits()}>
           <div class="app-grid store">
-            <For each={hits()!} fallback={<p class="muted">Nada encontrado.</p>}>{(h) => (
+            <For each={hits()!} fallback={<Empty icon="search" text="Nada encontrado" hint="Tente outro nome" />}>{(h) => (
               <div class="app-tile" data-testid="store-hit">
                 <span class="app-ic" style={{ width: '44px', height: '44px' }}><img src={h.icon} alt="" width="44" height="44" loading="lazy" referrerpolicy="no-referrer" /></span>
                 <span class="app-name">{h.name}</span>

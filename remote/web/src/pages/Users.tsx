@@ -5,7 +5,9 @@ import { useSWR } from '../lib/swr'
 import { canBlock, canDelete, methodLabel, shortAgent, usersApi, when, type AdminUser } from '../lib/users'
 import { AsyncButton, Spinner } from '../components/AsyncButton'
 import { CardHead } from '../components/CardHead'
+import { Empty } from '../components/Empty'
 import { Icon } from '../components/Icon'
+import { Sheet } from '../components/Sheet'
 import { Skeleton } from '../components/Skeleton'
 import { Tabs, useTab, type TabItem } from '../components/Tabs'
 
@@ -32,6 +34,7 @@ const fail = (e: unknown) => notify((e as Error).message || 'Falhou')
 function Accounts() {
   const list = useSWR('admin.users', usersApi.list)
   let nName!: HTMLInputElement, nPass!: HTMLInputElement, nRole!: HTMLSelectElement
+  const [adding, setAdding] = createSignal(false)
   const [creating, setCreating] = createSignal(false)
   const act = async (f: () => Promise<unknown>, ok: string) => {
     try { await f(); notify(ok); await list.revalidate() } catch (e) { fail(e) }
@@ -46,14 +49,16 @@ function Accounts() {
     setCreating(true)
     await act(async () => {
       await usersApi.create({ name: nName.value.trim(), password: nPass.value, role: nRole.value as Role })
-      nName.value = nPass.value = ''
+      setAdding(false)
     }, 'Usuário criado')
     setCreating(false)
   }
   return (
     <>
       <section class="card">
-        <CardHead title="Contas" icon="users" info="O root (o administrador mais antigo) não pode ser excluído nem bloqueado. Bloquear derruba as sessões da pessoa e impede novos logins; desconectar só encerra as sessões abertas." />
+        <CardHead title="Contas" icon="users" info="O root (o administrador mais antigo) não pode ser excluído nem bloqueado. Bloquear derruba as sessões da pessoa e impede novos logins; desconectar só encerra as sessões abertas.">
+          <button class="with-icon" onClick={() => setAdding(true)}><Icon name="plus" /> Novo usuário</button>
+        </CardHead>
         <Show when={list.data()} fallback={<Skeleton n={3} testid="users-loading" />}>
           <div class="opts" data-testid="users-list">
             <For each={list.data()}>
@@ -84,17 +89,25 @@ function Accounts() {
           </div>
         </Show>
       </section>
-      <section class="card">
-        <CardHead title="Novo usuário" info="Senha com no mínimo 6 caracteres. Administradores veem esta tela e mudam configurações." />
-        <form class="row" onSubmit={create} data-testid="new-user">
-          <input ref={nName} placeholder="Nome" aria-label="Nome do novo usuário" autocomplete="off" required />
-          <input ref={nPass} type="password" placeholder="Senha (mín. 6)" aria-label="Senha do novo usuário" autocomplete="new-password" minlength={6} required />
-          <select ref={nRole} aria-label="Papel"><option value="user">Usuário</option><option value="admin">Administrador</option></select>
-          <button type="submit" class="with-icon" disabled={creating()} aria-busy={creating() ? 'true' : undefined}>
-            {creating() ? <Spinner /> : null}Criar usuário
-          </button>
-        </form>
-      </section>
+      <Show when={adding()}>
+        <Sheet title="Novo usuário" onClose={() => setAdding(false)}>
+          <form class="opts" onSubmit={create} data-testid="new-user">
+            <label class="field">Nome
+              <input ref={nName} aria-label="Nome do novo usuário" autocomplete="off" autofocus required />
+            </label>
+            <label class="field">Senha (mínimo 6 caracteres)
+              <input ref={nPass} type="password" aria-label="Senha do novo usuário" autocomplete="new-password" minlength={6} required />
+            </label>
+            <label class="field">Papel
+              <select ref={nRole} aria-label="Papel"><option value="user">Usuário</option><option value="admin">Administrador</option></select>
+            </label>
+            <p class="hint">Administradores veem esta tela e mudam configurações.</p>
+            <button type="submit" class="primary with-icon" disabled={creating()} aria-busy={creating() ? 'true' : undefined}>
+              {creating() ? <Spinner /> : null}Criar usuário
+            </button>
+          </form>
+        </Sheet>
+      </Show>
       <SelfSignup />
     </>
   )
@@ -122,7 +135,7 @@ function SelfSignup() {
           <input type="checkbox" checked={st.data()!.enabled} disabled={saving()} onChange={(e) => toggle(e.currentTarget)} data-testid="self-signup-toggle" />
         </label>
         <div class="opts">
-          <For each={[...st.data()!.log].reverse()} fallback={<p class="muted">Nenhum pedido ainda.</p>}>
+          <For each={[...st.data()!.log].reverse()} fallback={<Empty icon="users" text="Nenhum pedido ainda" />}>
             {(e) => <div class="kv"><span><strong>{e.name || '?'}</strong> <span class="muted">· {e.mode} · {e.ip}</span></span><span class="muted">{result[e.result] ?? e.result} · {when(e.at)}</span></div>}
           </For>
         </div>
@@ -144,7 +157,7 @@ function Online() {
           <AsyncButton tip="Atualizar" class="icon-btn" run={() => Promise.all([online.revalidate(), sessions.revalidate()])}><Icon name="loader" /></AsyncButton>
         </CardHead>
         <Show when={online.data()} fallback={<Skeleton n={2} testid="users-loading" />}>
-          <Show when={online.data()!.length} fallback={<p class="muted">Ninguém online.</p>}>
+          <Show when={online.data()!.length} fallback={<Empty icon="users" text="Ninguém online" />}>
             <For each={online.data()}>
               {(o) => <div class="kv"><span>{o.name} <span class="muted">· {o.device}</span></span><span class="muted">desde {when(o.since)}</span></div>}
             </For>
@@ -154,7 +167,7 @@ function Online() {
       <section class="card">
         <CardHead title="Sessões abertas" info="Cada navegador logado é uma sessão. Encerrar obriga a pessoa a entrar de novo naquele aparelho." />
         <Show when={sessions.data()} fallback={<Skeleton n={3} testid="users-loading" />}>
-          <Show when={sessions.data()!.length} fallback={<p class="muted">Nenhuma sessão.</p>}>
+          <Show when={sessions.data()!.length} fallback={<Empty icon="lock" text="Nenhuma sessão aberta" />}>
             <div class="opts" data-testid="sessions-list">
               <For each={sessions.data()}>
                 {(s) => (
@@ -181,7 +194,7 @@ function History() {
       <CardHead title="Histórico de acessos" info="Os últimos 100 logins (senha, QR ou Google), do mais recente para o mais antigo." />
       <input type="search" placeholder="Filtrar por usuário" aria-label="Filtrar por usuário" value={q()} onInput={(e) => setQ(e.currentTarget.value)} />
       <Show when={hist.data()} fallback={<Skeleton n={5} testid="users-loading" />}>
-        <Show when={rows().length} fallback={<p class="muted">Nenhum acesso.</p>}>
+        <Show when={rows().length} fallback={<Empty icon="clock" text={q() ? 'Nenhum acesso com esse nome' : 'Nenhum acesso ainda'} />}>
           <div class="opts" data-testid="history-list">
             <For each={rows()}>
               {(h) => (

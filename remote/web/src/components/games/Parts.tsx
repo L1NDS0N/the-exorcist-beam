@@ -3,6 +3,7 @@ import { For, Show, createEffect, createSignal, onCleanup } from 'solid-js'
 import { gamesApi, lookOf, places, secondsLeft, type GameDef, type Player, type Rank } from '../../lib/games'
 import { onlineUsers } from '../../lib/live'
 import { Avatar } from '../Avatar'
+import { Empty } from '../Empty'
 
 /** Contagem regressiva da rodada. */
 export function Timer(p: { deadline?: number; skew: number }) {
@@ -94,7 +95,7 @@ export function Ranking(p: { list: Rank[]; games?: GameDef[] }) {
       .sort((a, b) => b.wins - a.wins || b.points - a.points || a.name.localeCompare(b.name))
   }
   return (
-    <Show when={p.list.length} fallback={<p class="hint">O ranking aparece depois da primeira partida.</p>}>
+    <Show when={p.list.length} fallback={<Empty icon="trophy" text="Ninguém no ranking ainda" hint="Ele aparece depois da primeira partida" />}>
       <Show when={played().length}>
         <div class="g-rankchips" role="tablist" aria-label="Filtrar por jogo">
           <button role="tab" class="chip" aria-selected={game() === '' ? 'true' : 'false'} onClick={() => setGame('')}>Todos os jogos</button>

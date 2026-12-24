@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
+import { openPage } from './menu'
 import { ensureLogin } from './login'
 
 type Settings = { telemetry: { enabled: boolean; seconds: number; disk: boolean } }
@@ -9,7 +10,7 @@ const setTelemetry = async (page: Page, enabled: boolean) => {
   await page.request.put('/api/settings', { data: { ...v, telemetry: { enabled, seconds: 10, disk: false } } })
 }
 const openHistory = async (page: Page) => {
-  await page.getByRole('navigation', { name: 'Seções' }).locator('visible=true').getByRole('button', { name: 'Monitor' }).click()
+  await openPage(page, 'Monitor')
   await page.getByRole('group', { name: 'Seção do monitor' }).getByRole('button', { name: 'Histórico' }).click()
 }
 
@@ -104,7 +105,7 @@ test('histórico: importar, ler os gráficos, aproximar, exportar e apagar', asy
 })
 
 test('admin liga e ajusta a gravação em Config', async ({ page }) => {
-  await page.getByRole('navigation', { name: 'Seções' }).locator('visible=true').getByRole('button', { name: 'Config' }).click()
+  await openPage(page, 'Config')
   await page.getByRole('group', { name: 'Seção da configuração' }).getByRole('button', { name: 'Projetor', exact: true }).click()
   await page.getByRole('group', { name: 'Seção do projetor' }).getByRole('button', { name: 'Telemetria' }).click()
   const box = page.getByTestId('telemetry-enabled')

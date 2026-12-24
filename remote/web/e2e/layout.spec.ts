@@ -1,16 +1,16 @@
 import { expect, test, type Page } from '@playwright/test'
+import { openPage } from './menu'
 import { ensureLogin } from './login'
 
-const nav = (page: Page) => page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
 const tab = (page: Page, group: string, name: string) => page.getByRole('group', { name: group }).getByRole('button', { name, exact: true })
 
 // cada tela (e aba da Config) que a pessoa admin alcança pelo menu
 const screens: [string, (p: Page) => Promise<void>][] = [
   ...['Início', 'Espelho', 'Monitor', 'Apps', 'Jogos', 'Usuários'].map((n) =>
-    [n, (p: Page) => nav(p).getByRole('button', { name: n }).click()] as [string, (p: Page) => Promise<void>]),
+    [n, (p: Page) => openPage(p, n)] as [string, (p: Page) => Promise<void>]),
   ...['Controle', 'Projetor', 'Painel', 'Rede', 'Conta', 'IA'].map((n) =>
     [`Config > ${n}`, async (p: Page) => {
-      await nav(p).getByRole('button', { name: 'Config' }).click()
+      await openPage(p, 'Config')
       await tab(p, 'Seção da configuração', n).click()
     }] as [string, (p: Page) => Promise<void>]),
 ]
@@ -58,7 +58,7 @@ test('botões com altura de toque e nada estoura a largura da tela', async ({ pa
 
 test('botão flutuante do controle fica preso no canto direito', async ({ page, isMobile }) => {
   test.skip(!isMobile)
-  await nav(page).getByRole('button', { name: 'Monitor' }).click() // na Início o controle já está na tela
+  await openPage(page, 'Monitor') // na Início o controle já está na tela
   const b = (await page.getByRole('button', { name: 'Abrir controle' }).boundingBox())!
   const vp = page.viewportSize()!
   expect(Math.round(vp.width - b.x - b.width)).toBe(16)
@@ -66,20 +66,19 @@ test('botão flutuante do controle fica preso no canto direito', async ({ page, 
 })
 
 test('Config em abas e subabas, lembradas ao recarregar', async ({ page }) => {
-  const config = nav(page).getByRole('button', { name: 'Config' })
-  await config.click()
+  await openPage(page, 'Config')
   await expect(page.getByTestId('shortcuts-config')).toBeVisible()
   await tab(page, 'Seção da configuração', 'Projetor').click()
   await expect(page.getByTestId('idle-enabled')).toBeVisible()
   await expect(page.getByTestId('thermal-enabled')).toBeVisible()
   await expect(page.getByTestId('shortcuts-config')).toHaveCount(0)
   await page.reload()
-  await config.click()
+  await openPage(page, 'Config')
   await expect(page.getByTestId('thermal-enabled')).toBeVisible()
 })
 
 test('logs ao vivo: nível, app, texto, pausa e download', async ({ page }) => {
-  await nav(page).getByRole('button', { name: 'Monitor' }).click()
+  await openPage(page, 'Monitor')
   await tab(page, 'Seção do monitor', 'Logs').click()
   const logs = page.getByTestId('logs')
   const lines = logs.locator('.log-line')
@@ -104,5 +103,5 @@ test('logs ao vivo: nível, app, texto, pausa e download', async ({ page }) => {
   await expect.poll(() => lines.count()).toBeGreaterThan(n)
 
   await logs.getByLabel('Filtrar por tag ou texto').fill('não existe')
-  await expect(logs.getByText('Nenhuma linha com esses filtros.')).toBeVisible()
+  await expect(logs.getByText('Nenhuma linha com esses filtros')).toBeVisible()
 })

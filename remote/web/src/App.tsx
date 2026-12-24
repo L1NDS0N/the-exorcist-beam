@@ -19,7 +19,7 @@ import { screenTab, setScreenTab } from './lib/screen'
 import { NowMini } from './components/NowPlaying'
 import { Home } from './pages/Home'
 import { Chunk } from './components/Lazy'
-import { safePage, visiblePages as pagesFor } from './lib/roles'
+import { barPages, safePage, visiblePages as pagesFor } from './lib/roles'
 
 // Páginas sob demanda: o controle (Home) abre sem esperar o resto.
 const Screen = lazy(() => import('./pages/Screen'), { export: 'Screen' })
@@ -35,6 +35,7 @@ const Room = lazy(() => import('./pages/Room'), { export: 'Room' })
 const ControlSheet = lazy(() => import('./components/Sheets'), { export: 'ControlSheet' })
 const TextSheet = lazy(() => import('./components/Sheets'), { export: 'TextSheet' })
 const ScheduleSheet = lazy(() => import('./components/Sheets'), { export: 'ScheduleSheet' })
+const MoreSheet = lazy(() => import('./components/Sheets'), { export: 'MoreSheet' })
 const HelpSheet = lazy(() => import('./components/Sheets'), { export: 'HelpSheet' })
 /** Depois que o controle abriu, baixa as páginas principais em segundo plano (ficam no cache do SW para uso offline). */
 const preloadPages = () => {
@@ -44,10 +45,12 @@ const preloadPages = () => {
 }
 
 type Page = Parameters<typeof safePage>[0]
-type SheetName = 'control' | 'pad' | 'text' | 'schedule' | 'help' | null
+type SheetName = 'control' | 'pad' | 'text' | 'schedule' | 'help' | 'more' | null
 const isAdmin = () => me()?.role === 'admin'
 /** Menus por papel (lib/roles): gerência nem aparece para o usuário comum; Jogos, fora do modo convidado. */
 const visiblePages = () => pagesFor(isAdmin()).filter((p) => !(p.id === 'games' && guest()))
+
+const phoneBar = () => barPages(visiblePages())
 
 /** Papel, bloqueio e modo convidado podem ter mudado enquanto a aba estava escondida. */
 const onVisible = () => { if (document.visibilityState === 'visible') refreshMe().catch(() => {}) }
@@ -167,13 +170,18 @@ export default function App(p: { room?: string } = {}) {
         </Show>
 
         <nav class="nav" aria-label="Seções">
-          <For each={visiblePages()}>
+          <For each={phoneBar().bar}>
             {(p) => (
               <button aria-current={page() === p.id ? 'page' : undefined} onClick={() => setPage(p.id)}>
                 <Icon name={p.icon} /><span>{p.label}</span>
               </button>
             )}
           </For>
+          <Show when={phoneBar().more.length}>
+            <button aria-current={phoneBar().more.some((x) => x.id === page()) ? 'page' : undefined} aria-haspopup="dialog" onClick={() => setSheet('more')}>
+              <Icon name="dots" /><span>Mais</span>
+            </button>
+          </Show>
         </nav>
       </div>
 
@@ -187,6 +195,9 @@ export default function App(p: { room?: string } = {}) {
         </Show>
         <Show when={sheet() === 'text'}><TextSheet onClose={() => setSheet(null)} /></Show>
         <Show when={sheet() === 'schedule'}><ScheduleSheet onClose={() => setSheet(null)} /></Show>
+        <Show when={sheet() === 'more'}>
+          <MoreSheet pages={phoneBar().more} current={page()} onPage={(id) => { setSheet(null); setPage(id) }} onSchedule={guest() ? undefined : () => setSheet('schedule')} onClose={() => setSheet(null)} />
+        </Show>
         <Show when={sheet() === 'help'}><HelpSheet onClose={() => setSheet(null)} /></Show>
       </Chunk>
       <Show when={toast()}><div class="toast" role="status">{toast()}</div></Show>

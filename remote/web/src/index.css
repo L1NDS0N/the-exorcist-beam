@@ -126,6 +126,10 @@ p { margin: 0; }
 .opt { display: flex; align-items: center; gap: 10px; padding: 12px; text-align: left; }
 .opt .tick { margin-left: auto; visibility: hidden; }
 .opt.on .tick { visibility: visible; }
+.empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 12px; text-align: center; color: var(--muted); font-size: 13px; }
+.empty > .ic { font-size: 28px; }
+.empty button { margin-top: 6px; }
+.app-grid > .empty { grid-column: 1 / -1; }
 .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .grid3 button { min-height: 44px; padding: 10px 0; }
 .grid3 button.on { background: var(--pink-bg); color: var(--pink-fg); }

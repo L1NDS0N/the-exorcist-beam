@@ -6,6 +6,7 @@ import { useSWR } from '../lib/swr'
 import { EMOJIS, MAX_NAME, MAX_SCENES, OFF_TIMES, SOUNDS, defaultScenes, describe, runScene, saveScenes, scenes, type Scene } from '../lib/scenes'
 import { AsyncButton } from './AsyncButton'
 import { CardHead } from './CardHead'
+import { Empty } from './Empty'
 import { Icon } from './Icon'
 import { Sheet } from './Sheet'
 
@@ -25,7 +26,7 @@ export function Scenes() {
         <CardHead title="Cenas" info="Um toque ajusta volume, som, app, aviso na tela e a hora de apagar a luz. Ficam salvas só neste navegador.">
           <button class="scene-edit" data-tip="Editar cenas" aria-label="Editar cenas" onClick={() => setEditing(true)}><Icon name="settings" /></button>
         </CardHead>
-        <Show when={scenes().length} fallback={<p class="hint">Nenhuma cena. Toque na engrenagem para criar.</p>}>
+        <Show when={scenes().length} fallback={<Empty icon="sparkles" text="Nenhuma cena"><button onClick={() => setEditing(true)}>Criar cena</button></Empty>}>
           <div class="scene-row">
             <For each={scenes()}>{(s) => (
               <AsyncButton run={() => run(s)} testid={`scene-${s.id}`} tip={describe(s, admin()) || 'Cena vazia: edite para escolher o que ela faz'}><span class="scene-emoji" aria-hidden="true">{s.emoji}</span>{s.name}</AsyncButton>
