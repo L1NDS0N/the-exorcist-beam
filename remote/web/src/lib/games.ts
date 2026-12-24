@@ -158,6 +158,7 @@ export const gameLook: Record<string, Look> = {
   letra: { emoji: '🔡', color: '#f0a8ff', rays: ['#3b3b98', '#2c2c7a'] },
   memoria: { emoji: '🎴', color: '#8ce99a', rays: ['#2b6a4a', '#1f5038'] },
   quebracabeca: { emoji: '🧩', color: '#ffd43b', rays: ['#7a4a12', '#5c370d'] },
+  proibida: { emoji: '🤐', color: '#ff9f9f', rays: ['#8c2340', '#6b1a31'] },
   mentira: { emoji: '🤥', color: '#ffb3a1', rays: ['#8f2d1f', '#6e2217'] },
   quemfamilia: { emoji: '👪', color: '#ffd98a', rays: ['#a8562a', '#84421f'] },
 }

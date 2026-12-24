@@ -45,6 +45,7 @@ const meta: Record<string, Meta> = {
   infiltrado: { cat: 'blefe', min: 10, level: 2 },
   detetive: { cat: 'blefe', min: 15, level: 3 },
   fuga: { cat: 'blefe', min: 15, level: 3 },
+  proibida: { cat: 'blefe', min: 15, level: 2 },
   mentira: { cat: 'blefe', min: 10, level: 1 },
   fantasma: { cat: 'blefe', min: 10, level: 2 },
   mestre: { cat: 'blefe', min: 20, level: 2 },

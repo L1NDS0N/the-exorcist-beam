@@ -520,6 +520,7 @@ button.oc-card:disabled { opacity: .45; }
 .mm-words li { padding: .2em .7em; border-radius: 999px; background: var(--surface-3); box-shadow: 0 .1em 0 rgba(0, 0, 0, .3); }
 .mm-words li.hit { background: #2f9e44; color: #fff; }
 .mm-words li.miss { opacity: .7; text-decoration: line-through; }
+.mm-words li.fell { background: #a61e4d; color: #fff; }
 .mm-teams { display: flex; justify-content: center; gap: 1em; font-size: 1.3em; font-weight: 700; }
 .mm-teams span, .gd-team h3 { padding: .15em .8em; border-radius: 999px; box-shadow: 0 .12em 0 rgba(0, 0, 0, .4); }
 .lilas { --team: #9b6bff; }
