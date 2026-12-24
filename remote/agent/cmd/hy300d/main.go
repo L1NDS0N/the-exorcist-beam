@@ -217,7 +217,7 @@ func main() {
 		}
 		if bin, err := os.Executable(); err == nil {
 			srv.Update = &update.Updater{API: "https://api.github.com/repos/L1NDS0N/the-exorcist-beam", HTTP: &http.Client{}, Bin: bin}
-			go srv.WatchUpdates(context.Background())
+			srv.Auto = autoUpdate(srv, runner, bin, file("update.json"))
 			go srv.WatchWiFi(context.Background())
 		}
 	}
@@ -326,6 +326,10 @@ func main() {
 	log.Printf("hy300d %s escutando em %s (simulado=%v, https=%v)", version, *addr, *fake, srv.TLS)
 	// prazo so para o cabecalho e para conexao parada: envio de video e WebSocket duram o que precisarem
 	hs := &http.Server{Handler: srv.Handler(), ReadHeaderTimeout: 15 * time.Second, IdleTimeout: 2 * time.Minute}
+	if srv.Auto != nil {
+		_ = update.Up(srv.Auto.Bin) // a porta abriu: a troca de versao em curso nao precisa voltar
+		go srv.WatchUpdates(context.Background())
+	}
 	log.Fatal(hs.Serve(ln))
 }
 
@@ -550,6 +554,42 @@ func protect(srv *api.Server, runner device.Runner) {
 			}
 		}
 		time.Sleep(wait)
+	}
+}
+
+// stillFor: sem ninguem mexer por este tempo o projetor conta como parado para se atualizar.
+const stillFor = 10 * time.Minute
+
+// autoUpdate liga a atualizacao automatica (#37) aos sinais de uso do aparelho.
+func autoUpdate(srv *api.Server, runner device.Runner, bin, state string) *api.AutoUpdate {
+	dump := func(ctx context.Context, args ...string) (string, error) {
+		out, err := runner.Run(ctx, "dumpsys", args...)
+		return string(out), err
+	}
+	dark := func(ctx context.Context) bool { return blackOn(ctx, runner.Run) }
+	return &api.AutoUpdate{State: state, Bin: bin, Every: time.Minute, Dark: dark,
+		Idle: func(ctx context.Context) bool {
+			out, err := dump(ctx, "power")
+			awake, idle, ok := guard.ParsePower(out)
+			if err != nil || !ok || awake && idle < stillFor || time.Since(srv.PanelSeen()) < stillFor || len(srv.Games.List()) > 0 {
+				return false
+			}
+			if q, _ := srv.Cast.Queue(); len(q) > 0 { // reiniciar esvazia a fila, mesmo pausada
+				return false
+			}
+			if sig, err := media.Signal(func(a ...string) (string, error) { return dump(ctx, a...) }); err != nil || sig != "" {
+				return false
+			}
+			// instalar o app encerra o espelho do celular, que pode estar sem som
+			svc, err := dump(ctx, "activity", "services", "io.hy300.painel")
+			return err == nil && !strings.Contains(svc, ".MirrorService") && !strings.Contains(svc, ".TalkService")
+		},
+		Used: func(ctx context.Context) bool {
+			out, err := dump(ctx, "power")
+			awake, idle, ok := guard.ParsePower(out)
+			return err == nil && ok && awake && idle < 2*time.Minute && !dark(ctx)
+		},
+		Swap: func() error { return update.Swap(bin, devlogs.AgentLog, os.Getpid(), os.Args[1:]) },
 	}
 }
 

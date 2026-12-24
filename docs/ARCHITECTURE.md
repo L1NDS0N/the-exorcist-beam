@@ -80,6 +80,7 @@ Em `/data/local/tmp/hy300d-data`:
 | `telemetry.json` | Lote à espera dos navegadores, só com a opção ligada | Ponte até o navegador, que guarda o histórico | 256 KB e 48 h |
 | `games.json`, `games-palavras.bin` | Placar da família e palavras já sorteadas (só o hash) | Compartilhado entre as salas | 200 pessoas; 64 baralhos de 2.000 |
 | `adbwifi*`, `scrcpy-server.jar` | Chave e celular pareado do espelho sem fio | Quem conecta é o agente | Tamanho fixo |
+| `update.json` | Versão entrando sozinha, ou a que não subiu | O agente novo conclui a troca do anterior | Um registro |
 | `media/` | Mídia enviada para tocar | O player lê do disco | 50 itens e 300 MB sempre livres; some ao sair da fila e quando o agente sobe |
 
 **Só na RAM:** salas de jogo, histórico curto do chat, logs da aba Logs e a mídia mandada do próprio aparelho (1 minuto, 8 MB no total).
@@ -96,6 +97,7 @@ O agente chama o app quando algo precisa aparecer, e o app consulta o agente em 
 - **"Apagar a luz"** é uma tela preta (`BlackActivity`): neste aparelho, a suspensão de verdade às vezes não volta.
 - **Subir no boot** depende de uma Home invisível (`HomeActivity`), que liga o agente e passa para o launcher. O fabricante bloqueia o aviso normal de boot.
 - **Atualização** baixa a release, confere o `SHA256SUMS` e guarda a versão anterior em `hy300d.old`, para onde o app volta se a nova não subir.
+- **Atualização automática** (ligada por padrão, na aba Servidor): o agente procura release ao ligar e 1 vez por dia e instala quando o projetor está parado: 10 min sem toque nem painel aberto, nada tocando, sem sala de jogo, fila de mídia, fala ou espelho do celular. Um script de fora troca o binário e volta para o `hy300d.old` se o novo não abrir a porta em 60 s; essa versão não é tentada de novo. Depois vem o app, com a luz apagada outra vez se já estava, e as notas aparecem quando alguém voltar a usar. O aparelho nunca é reiniciado.
 
 ## Caminhos principais
 

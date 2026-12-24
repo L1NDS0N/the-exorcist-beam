@@ -68,6 +68,7 @@ type Server struct {
 	avail     *UpdateInfo             // versao nova achada pela verificacao automatica
 	Logs      *logbuf.Buffer          // ultimas linhas do log do agente
 	Update    Updater                 // atualizacao pela release do GitHub
+	Auto      *AutoUpdate             // instalar sozinho com o projetor parado; nil = so avisa
 	Store     Store                   // loja F-Droid; nil = desligada
 	TmpDir    string                  // onde gravar APKs antes do pm install
 	fcache    findCache
