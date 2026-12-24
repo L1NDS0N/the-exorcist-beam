@@ -58,7 +58,7 @@ export type Threat = { package: string; name: string; kind: 'malware' | 'vendor'
 export type ManagedApp = { package: string; label: string; system: boolean; enabled: boolean; locked: boolean }
 export type StoreHit = { package: string; name: string; summary: string; icon: string }
 
-export type CastItem = { id: string; name: string; kind: 'video' | 'audio' | 'image' | 'web'; /** só nos arquivos enviados */ file?: string }
+export type CastItem = { id: string; name: string; kind: 'video' | 'audio' | 'image' | 'web'; /** só nos arquivos enviados */ file?: string; thumb?: boolean }
 export type PlayerStatus = { title: string; kind: string; playing: boolean; position: number; duration: number; speed: number; boost: number; eq: number; presets: string[] }
 export type CastState = { queue: CastItem[]; current: number; status: PlayerStatus | null }
 
@@ -99,7 +99,9 @@ export const api = {
   async castUpload(f: File, play: boolean) {
     const r = await fetch(`/api/cast/upload?name=${encodeURIComponent(f.name)}${play ? '&play=1' : ''}`, { method: 'POST', body: f })
     if (!r.ok) throw new Error((await r.text()).trim() || `HTTP ${r.status}`)
+    return await r.json() as CastItem
   },
+  async castThumb(id: string, b: Blob) { await fetch(`/api/cast/${id}/photo`, { method: 'PUT', body: b }) },
   castLink: (url: string, play: boolean) => req<CastItem>('POST', '/api/cast/link', { url, play }),
   castPlay: (id: string, step: number) => req<CastItem>('POST', '/api/cast/play', { id, step }),
   castControl: (cmd: string, v: string) => req<void>('POST', '/api/cast/control', { cmd, v }),

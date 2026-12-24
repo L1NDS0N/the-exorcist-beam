@@ -1,6 +1,7 @@
 package api
 
 import (
+	"io"
 	"net/http"
 	"net/url"
 
@@ -100,6 +101,17 @@ func (s *Server) castRoutes(m *http.ServeMux) {
 		w.Header().Set("Cache-Control", "private, max-age=3600")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		http.ServeFile(w, r, file)
+	})
+	m.HandleFunc("PUT /api/cast/{id}/photo", func(w http.ResponseWriter, r *http.Request) {
+		b, err := io.ReadAll(http.MaxBytesReader(w, r.Body, cast.MaxThumb))
+		if err == nil {
+			err = c.SetThumb(r.PathValue("id"), b)
+		}
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
 	})
 	m.HandleFunc("DELETE /api/cast/{id}", func(w http.ResponseWriter, r *http.Request) {
 		c.Remove(r.PathValue("id"))

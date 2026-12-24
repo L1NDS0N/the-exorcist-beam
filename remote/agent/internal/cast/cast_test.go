@@ -1,7 +1,10 @@
 package cast
 
 import (
+	"bytes"
 	"context"
+	"image"
+	"image/jpeg"
 	"io"
 	"os"
 	"path/filepath"
@@ -169,5 +172,35 @@ func TestSoFotoEnviadaViraMiniatura(t *testing.T) {
 		if _, ok := c.Photo(id); ok {
 			t.Fatal("so foto enviada", id)
 		}
+	}
+}
+
+func TestMiniaturaDoVideo(t *testing.T) {
+	c := &Caster{Dir: t.TempDir(), MaxBytes: 1 << 20}
+	vid, _ := c.Upload("praia.mp4", strings.NewReader("x"))
+	link, _ := c.AddLink("https://exemplo.com/a.mp4", "")
+	pic := func(w, h int) []byte {
+		var b bytes.Buffer
+		jpeg.Encode(&b, image.NewGray(image.Rect(0, 0, w, h)), nil)
+		return b.Bytes()
+	}
+	for name, err := range map[string]error{
+		"nao e jpeg": c.SetThumb(vid.ID, []byte("<svg onload=x>")), "grande": c.SetThumb(vid.ID, pic(2000, 10)),
+		"link": c.SetThumb(link.ID, pic(160, 90)), "fora da fila": c.SetThumb("../x", pic(160, 90)),
+	} {
+		if err == nil {
+			t.Fatal("aceitou", name)
+		}
+	}
+	if err := c.SetThumb(vid.ID, pic(160, 90)); err != nil {
+		t.Fatal(err)
+	}
+	f, ok := c.Photo(vid.ID)
+	if q, _ := c.Queue(); !ok || !q[0].Thumb {
+		t.Fatal("a miniatura deveria aparecer na fila")
+	}
+	c.Remove(vid.ID)
+	if _, err := os.Stat(f); !os.IsNotExist(err) {
+		t.Fatal("a miniatura ficou no disco")
 	}
 }

@@ -10,6 +10,7 @@ import { Skeleton } from '../components/Skeleton'
 import { SortList } from '../components/SortList'
 import type { IconName } from '../lib/icons'
 import { moveTo } from '../lib/sort'
+import { thumbOf } from '../lib/thumb'
 import { canTalk, talkDown, talkLevel, talkMsg, talkState, talkUp } from '../lib/talk'
 
 const kindIcon = (k: string): IconName => (k === 'audio' ? 'volUp' : k === 'image' ? 'photo' : k === 'web' ? 'link' : 'play')
@@ -65,7 +66,10 @@ export function Media() {
     const fs = Array.from(file.files ?? [])
     for (const [i, f] of fs.entries()) {
       setSending(`${f.name} (${i + 1}/${fs.length})`)
-      try { await api.castUpload(f, i === 0 && !st()?.status) } catch (e) { notify((e as Error).message) }
+      try {
+        const it = await api.castUpload(f, i === 0 && !st()?.status)
+        thumbOf(f).then((b) => b && api.castThumb(it.id, b)).then(load).catch(() => {}) // sem miniatura, fica o ícone
+      } catch (e) { notify((e as Error).message) }
     }
     setSending(''); file.value = ''; load()
   }
@@ -97,8 +101,8 @@ export function Media() {
           <SortList<CastItem> class="queue" items={st()!.queue} id={(x) => x.id} name={(x) => x.name} onMove={reorder}
             rowClass={(x) => (x.id === st()!.queue[st()!.current]?.id ? 'q-item current' : 'q-item')} rowTestid="cast-item">{(x) => (
             <>
-              <Show when={x().kind === 'image' && x().file} fallback={<Icon name={kindIcon(x().kind)} />}>
-                <img class="q-thumb" src={`/api/cast/${x().id}/photo`} alt="" width="40" height="40" loading="lazy" decoding="async" />
+              <Show when={x().thumb || (x().kind === 'image' && x().file)} fallback={<Icon name={kindIcon(x().kind)} />}>
+                <img class="q-thumb" src={`/api/cast/${x().id}/photo${x().thumb ? '?mini' : ''}`} alt="" width="40" height="40" loading="lazy" decoding="async" />
               </Show>
               <span class="q-name">{x().name}</span>
               <IconBtn icon="play" tip={`Tocar ${x().name}`} onClick={() => api.castPlay(x().id, 0).then(load)} />
