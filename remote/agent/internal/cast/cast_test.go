@@ -123,3 +123,51 @@ func TestEnviosJuntosNaoEnchemODisco(t *testing.T) {
 		t.Fatalf("o primeiro devia terminar: %v", err)
 	}
 }
+
+func TestMoverNaFila(t *testing.T) {
+	c := &Caster{Dir: t.TempDir(), MaxBytes: 1 << 20, Run: func(context.Context, string, ...string) ([]byte, error) { return nil, nil }}
+	var ids []string
+	for _, n := range []string{"a", "b", "c", "d"} {
+		it, _ := c.AddLink("https://exemplo.com/"+n+".mp4", "")
+		ids = append(ids, it.ID)
+	}
+	c.Play(context.Background(), ids[1], 0)
+	order := func() string {
+		q, cur := c.Queue()
+		s := ""
+		for i, it := range q {
+			s += strings.TrimSuffix(it.Name, ".mp4")
+			if i == cur {
+				s += "*"
+			}
+		}
+		return s
+	}
+	for _, x := range []struct {
+		id   string
+		to   int
+		want string
+	}{{ids[3], 0, "dab*c"}, {ids[1], 3, "dacb*"}, {ids[0], 1, "dacb*"}} {
+		if err := c.Move(x.id, x.to); err != nil || order() != x.want {
+			t.Fatal(err, order(), "esperado", x.want)
+		}
+	}
+	if c.Move("nada", 0) == nil || c.Move(ids[0], 4) == nil || c.Move(ids[0], -1) == nil {
+		t.Fatal("aceitou posicao invalida")
+	}
+}
+
+func TestSoFotoEnviadaViraMiniatura(t *testing.T) {
+	c := &Caster{Dir: t.TempDir(), MaxBytes: 1 << 20}
+	img, _ := c.Upload("praia.jpg", strings.NewReader("x"))
+	vid, _ := c.Upload("praia.mp4", strings.NewReader("x"))
+	link, _ := c.AddLink("https://exemplo.com/a.jpg", "")
+	if _, ok := c.Photo(img.ID); !ok {
+		t.Fatal("foto enviada deveria abrir")
+	}
+	for _, id := range []string{vid.ID, link.ID, "../x"} {
+		if _, ok := c.Photo(id); ok {
+			t.Fatal("so foto enviada", id)
+		}
+	}
+}

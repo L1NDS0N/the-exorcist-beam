@@ -15,6 +15,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -182,6 +183,33 @@ func (c *Caster) Remove(id string) {
 			return
 		}
 	}
+}
+
+// Move leva o item para a posicao `to` da fila; o que esta tocando continua sendo o atual.
+func (c *Caster) Move(id string, to int) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	from := slices.IndexFunc(c.queue, func(it Item) bool { return it.ID == id })
+	if from < 0 || to < 0 || to >= len(c.queue) {
+		return errors.New("item fora da fila")
+	}
+	playing := c.queue[c.cur].ID
+	it := c.queue[from]
+	c.queue = slices.Insert(slices.Delete(c.queue, from, from+1), to, it)
+	c.cur = slices.IndexFunc(c.queue, func(it Item) bool { return it.ID == playing })
+	return nil
+}
+
+// Photo devolve o arquivo de uma foto enviada, para a miniatura da fila.
+func (c *Caster) Photo(id string) (string, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for _, it := range c.queue {
+		if it.ID == id && it.Kind == Image && it.File != "" {
+			return it.File, true
+		}
+	}
+	return "", false
 }
 
 // Play toca o item (id) ou anda na fila (step = +1/-1 quando id vazio).
