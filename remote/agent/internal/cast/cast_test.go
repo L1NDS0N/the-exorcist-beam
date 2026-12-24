@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestFilaCheiaNaoApagaOqueToca(t *testing.T) {
@@ -117,6 +118,14 @@ func TestEnviosJuntosNaoEnchemODisco(t *testing.T) {
 	go func() { _, err := c.Upload("a.mp4", ar); done <- err }()
 	if _, err := aw.Write(make([]byte, 4*mb)); err != nil { // o primeiro ja ocupou quase tudo e segue aberto
 		t.Fatal(err)
+	}
+	// Write volta quando o ultimo pedaco foi lido, um instante antes de ir ao disco: sem esperar,
+	// as vezes o recusado era o primeiro, e o segundo cabia
+	for i := 0; c.Room(c.Dir) > 2*mb; i++ {
+		if i > 500 {
+			t.Fatal("o primeiro envio nao chegou ao disco")
+		}
+		time.Sleep(10 * time.Millisecond)
 	}
 	if _, err := c.Upload("b.mp4", strings.NewReader(strings.Repeat("x", 4*mb))); err == nil || !strings.Contains(err.Error(), "sem espaço") {
 		t.Fatalf("o segundo envio devia parar: %v", err)
