@@ -4,9 +4,11 @@ import { notify } from '../lib/store'
 import { useSWR } from '../lib/swr'
 import { canBlock, canDelete, methodLabel, shortAgent, usersApi, when, type AdminUser } from '../lib/users'
 import { AsyncButton, Spinner } from '../components/AsyncButton'
+import { Avatar } from '../components/Avatar'
 import { CardHead } from '../components/CardHead'
 import { Empty } from '../components/Empty'
 import { Icon } from '../components/Icon'
+import { IconBtn } from '../components/IconBtn'
 import { Sheet } from '../components/Sheet'
 import { Skeleton } from '../components/Skeleton'
 import { Tabs, useTab, type TabItem } from '../components/Tabs'
@@ -35,6 +37,9 @@ function Accounts() {
   const list = useSWR('admin.users', usersApi.list)
   let nName!: HTMLInputElement, nPass!: HTMLInputElement, nRole!: HTMLSelectElement
   const [adding, setAdding] = createSignal(false)
+  const [menu, setMenu] = createSignal<string | null>(null)
+  const picked = () => list.data()?.find((u) => u.name === menu())
+  const canDisconnect = (u: AdminUser) => u.sessions > 0 && u.name !== me()?.name
   const [creating, setCreating] = createSignal(false)
   const act = async (f: () => Promise<unknown>, ok: string) => {
     try { await f(); notify(ok); await list.revalidate() } catch (e) { fail(e) }
@@ -63,32 +68,40 @@ function Accounts() {
           <div class="opts" data-testid="users-list">
             <For each={list.data()}>
               {(u) => (
-                <div class="kv" style={{ 'align-items': 'center', 'flex-wrap': 'wrap' }} data-testid={`user-${u.name}`}>
-                  <span>
-                    <strong>{u.name}</strong>{' '}
-                    <span class="muted">· {u.role === 'admin' ? 'admin' : 'usuário'}{u.root ? ' · root' : ''}{u.sessions ? ` · ${u.sessions} sessão(ões)` : ''}</span>
-                    <Show when={u.blocked}> <span class="pill off">bloqueado</span></Show>
+                <div class="user-row" data-testid={`user-${u.name}`}>
+                  <Avatar name={u.name} picture={u.picture} />
+                  <span class="grow">
+                    <strong>{u.name}</strong>
+                    <span class="hint">{u.role === 'admin' ? 'admin' : 'usuário'}{u.root ? ' · root' : ''}{u.sessions ? ` · ${u.sessions === 1 ? '1 sessão' : `${u.sessions} sessões`}` : ''}</span>
                   </span>
-                  <span class="app-btns">
-                    <Show when={u.sessions > 0 && u.name !== me()?.name}>
-                      <AsyncButton tip="Encerrar as sessões abertas" run={() => act(() => usersApi.disconnect(u.name), 'Desconectado')}>Desconectar</AsyncButton>
-                    </Show>
-                    <Show when={canBlock(u, me()?.name)}>
-                      <AsyncButton tip={u.blocked ? 'Permitir login de novo' : 'Impedir login e derrubar sessões'} testid={`block-${u.name}`}
-                        run={() => act(() => usersApi.block(u.name, !u.blocked), u.blocked ? 'Desbloqueado' : 'Bloqueado')}>
-                        {u.blocked ? 'Desbloquear' : 'Bloquear'}
-                      </AsyncButton>
-                    </Show>
-                    <Show when={canDelete(u, me()?.name)}>
-                      <AsyncButton class="danger" testid={`delete-${u.name}`} run={() => remove(u)}>Excluir</AsyncButton>
-                    </Show>
-                  </span>
+                  <Show when={u.blocked}><span class="pill off">bloqueado</span></Show>
+                  <Show when={canDisconnect(u) || canBlock(u, me()?.name) || canDelete(u, me()?.name)}>
+                    <IconBtn icon="dots" tip={`Opções de ${u.name}`} onClick={() => setMenu(u.name)} />
+                  </Show>
                 </div>
               )}
             </For>
           </div>
         </Show>
       </section>
+      <Show when={picked()}>{(u) => (
+        <Sheet title={u().name} onClose={() => setMenu(null)}>
+          <div class="opts">
+            <Show when={canDisconnect(u())}>
+              <AsyncButton tip="Encerrar as sessões abertas" run={() => act(() => usersApi.disconnect(u().name), 'Desconectado')}>Desconectar</AsyncButton>
+            </Show>
+            <Show when={canBlock(u(), me()?.name)}>
+              <AsyncButton tip={u().blocked ? 'Permitir login de novo' : 'Impedir login e derrubar sessões'} testid={`block-${u().name}`}
+                run={() => act(() => usersApi.block(u().name, !u().blocked), u().blocked ? 'Desbloqueado' : 'Bloqueado')}>
+                {u().blocked ? 'Desbloquear' : 'Bloquear'}
+              </AsyncButton>
+            </Show>
+            <Show when={canDelete(u(), me()?.name)}>
+              <AsyncButton class="danger" testid={`delete-${u().name}`} run={() => remove(u())}>Excluir</AsyncButton>
+            </Show>
+          </div>
+        </Sheet>
+      )}</Show>
       <Show when={adding()}>
         <Sheet title="Novo usuário" onClose={() => setAdding(false)}>
           <form class="opts" onSubmit={create} data-testid="new-user">

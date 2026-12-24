@@ -11,6 +11,7 @@ import { Tabs, useTab, type TabItem } from '../components/Tabs'
 import { Exorcism } from './Exorcism'
 import { Assistant } from './Assistant'
 import { Seg } from '../components/Seg'
+import { Sheet } from '../components/Sheet'
 
 type Tab = 'installed' | 'store' | 'exorcism' | 'assistant'
 
@@ -69,8 +70,10 @@ function Installed() {
     .filter((a) => (system() ? a.system : !a.system || !a.enabled))
     .filter((a) => !q() || `${a.label} ${a.package}`.toLowerCase().includes(q().toLowerCase())))
   const selected = () => apps.data()?.find((a) => a.package === open())
+  const launch = async (a: ManagedApp) => {
+    try { await api.openApp(a.package); notify(`Abrindo ${a.label}`) } catch (e) { notify((e as Error).message) }
+  }
   const pick = (a: ManagedApp) => {
-    if (open() === a.package) return setOpen(null)
     setOpen(a.package); setVer('')
     api.appVersion(a.package).then((v) => setVer(v.version)).catch(() => {})
   }
@@ -95,7 +98,7 @@ function Installed() {
       <section class="card">
         <div class="app-toolbar">
           <input type="search" placeholder="Buscar app" aria-label="Buscar app" value={q()} onInput={(e) => setQ(e.currentTarget.value)} />
-          <Seg label="Tipo de app" value={system()} onPick={setSystem} items={[
+          <Seg class="chips" label="Tipo de app" value={system()} onPick={setSystem} items={[
             [false, 'Meus apps', 'Apps que você instalou e os desativados'],
             [true, 'Sistema', 'Apps que vieram com o projetor'],
           ]} />
@@ -111,19 +114,14 @@ function Installed() {
 
       <Show when={selected()}>
         {(a) => (
-          <section class="card app-detail">
-            <div class="card-head">
+          <Sheet title={a().label} onClose={() => setOpen(null)}>
+            <div class="app-detail opts">
               <div class="app-detail-head">
                 <AppIcon pkg={a().package} size={48} />
-                <div>
-                  <h2>{a().label}</h2>
-                  <span class="hint">{a().package} · versão {ver() || '…'}{a().system ? ' · sistema' : ''}{a().locked ? ' · protegido' : ''}</span>
-                </div>
+                <span class="hint">{a().package}<br />versão {ver() || '…'}{a().system ? ' · sistema' : ''}{a().locked ? ' · protegido' : ''}</span>
               </div>
-              <button class="icon-btn" aria-label="Fechar detalhes" data-tip="Fechar detalhes" onClick={() => setOpen(null)}><Icon name="close" /></button>
-            </div>
-            <Show when={admin()} fallback={<span class="hint">Só administradores alteram apps.</span>}>
-              <div class="app-btns">
+              <Show when={a().enabled}><AsyncButton class="primary" run={() => launch(a())}>Abrir no projetor</AsyncButton></Show>
+              <Show when={admin()} fallback={<span class="hint">Só administradores alteram apps.</span>}>
                 <For each={actions}>{(x) => (
                   <Show when={!a().locked || x.id === 'stop' || x.id === 'cache'}>
                     <AsyncButton class={x.danger ? 'danger' : ''} tip={x.tip} run={() => run(a(), x.id, x.ask)}>{x.label}</AsyncButton>
@@ -134,20 +132,19 @@ function Installed() {
                     {a().enabled ? 'Desativar' : 'Reativar'}
                   </AsyncButton>
                 </Show>
-              </div>
-            </Show>
-          </section>
+              </Show>
+            </div>
+          </Sheet>
         )}
       </Show>
 
       <Show when={apps.data()} fallback={<SkeletonGrid n={12} />}>
-        <div class="app-grid">
+        <div class="app-grid mine">
           <For each={list()} fallback={<Empty icon="apps" text="Nenhum app aqui" />}>{(a) => (
-            <button class={open() === a.package ? 'app-tile on' : 'app-tile'} onClick={() => pick(a)} data-testid="managed-app"
+            <button class="app-tile" onClick={() => pick(a)} data-testid="managed-app"
               aria-label={`${a.label}, ${a.package}`}>
               <AppIcon pkg={a.package} size={44} />
               <span class="app-name">{a.label}</span>
-              <span class="app-pkg">{a.package}</span>
               <Show when={!a.enabled || a.locked}>
                 <span class={!a.enabled ? 'badge off' : 'badge'}>{!a.enabled ? 'desativado' : 'protegido'}</span>
               </Show>

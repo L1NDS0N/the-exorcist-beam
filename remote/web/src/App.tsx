@@ -4,7 +4,7 @@ import { isKeyboardFocus, isTypingTarget, shortcutFor } from './lib/keymap'
 import { countdown } from './lib/format'
 import { api } from './lib/api'
 import { guest, mayTalk, me, refreshMe } from './lib/auth'
-import { notify, online, press, scheduleRemaining, setState, startPolling, toast } from './lib/store'
+import { asideOn, notify, online, press, scheduleRemaining, setState, startPolling, toast, setAsideOn } from './lib/store'
 import { Ambient } from './components/Ambient'
 import { Icon } from './components/Icon'
 import { Logo } from './components/Logo'
@@ -81,6 +81,7 @@ export default function App(p: { room?: string } = {}) {
       return
     }
     const el = document.activeElement
+    if (el?.closest('[aria-modal="true"]')) return // janela aberta: as setas são dela, não do projetor
     if (isTypingTarget(el) || ((e.key === 'Enter' || e.key === ' ') && isKeyboardFocus(el))) return
     const s = shortcutFor(e)
     if (!s) return
@@ -132,7 +133,7 @@ export default function App(p: { room?: string } = {}) {
         <div class="offline" role="status">Sem conexão com o projetor. Tentando de novo… <IrPowerButton /></div>
       </Show>
       <Show when={guest()}><div class="guest-bar" role="note">Modo convidado: controle, apps e mídia liberados</div></Show>
-      <div class={page() === 'home' ? 'app no-aside' : 'app'}>
+      <div class={page() === 'home' || !asideOn() ? 'app no-aside' : 'app'}>
         <header class="top">
           <h1 class="brand-head"><Logo size={28} /> The Exorcist Beam</h1>
           <div style={{ display: 'flex', gap: '8px', 'align-items': 'center' }}>
@@ -141,6 +142,9 @@ export default function App(p: { room?: string } = {}) {
                 <Icon name="clock" /> {countdown(scheduleRemaining() ?? 0)}
                 <Show when={!guest()}><button data-tip="Cancelar programação" aria-label="Cancelar programação" onClick={cancelSchedule}><Icon name="close" /></button></Show>
               </span>
+            </Show>
+            <Show when={wide() && page() !== 'home'}>
+              <button class="icon-btn" aria-label="Controle ao lado" aria-pressed={asideOn() ? 'true' : 'false'} data-tip={asideOn() ? 'Esconder o controle' : 'Mostrar o controle'} onClick={() => setAsideOn(!asideOn())}><Icon name="sidebar" /></button>
             </Show>
             <ChatButton active={page() === 'chats'} onClick={() => setPage('chats')} />
             <UserMenu onProfile={() => setPage('profile')} />
@@ -160,7 +164,7 @@ export default function App(p: { room?: string } = {}) {
 
         <main class="main"><Chunk on={page() + room()}>{view()}</Chunk></main>
 
-        <Show when={wide() && page() !== 'home'}>
+        <Show when={wide() && asideOn() && page() !== 'home'}>
           <aside class="aside" aria-label="Controle">
             <Show when={!onLiveTab()}><NowMini onOpen={openMirror} /></Show>
             <Tiles />

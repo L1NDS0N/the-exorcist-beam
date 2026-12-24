@@ -58,18 +58,18 @@ test('digitar texto envia para o projetor', async ({ page, isMobile }) => {
   await expect.poll(async () => (await calls(page)).some((c) => c.includes('text the%sboys'))).toBe(true)
 })
 
-test('monitor lista temperatura e apps', async ({ page, isMobile }) => {
+test('monitor lista temperatura e apps', async ({ page }) => {
   await openPage(page, 'Monitor')
-  await expect(page.getByText('soc-thermal')).toHaveCount(0) // nada medido antes de abrir
-  await page.getByRole('main').getByTestId('stats-toggle').click()
-  await expect(page.getByText('soc-thermal')).toBeVisible()
+  await expect(page.getByText('soc-thermal')).toBeVisible() // abrir a aba já mede
   await expect(page.getByText(/flow/i).first()).toBeVisible()
-  void isMobile
+  await page.getByTestId('monitor-toggle').click()
+  await expect(page.getByText('soc-thermal')).toHaveCount(0)
+  await page.getByTestId('monitor-toggle').click()
+  await expect(page.getByText('soc-thermal')).toBeVisible()
 })
 
 test('monitor mostra os núcleos e ordena os apps por memória', async ({ page }) => {
   await openPage(page, 'Monitor')
-  await page.getByRole('main').getByTestId('stats-toggle').click()
   const cores = page.getByTestId('nucleos')
   await expect(cores).toContainText('Núcleo 1')
   await expect(cores).toContainText('1,51 GHz')
@@ -179,9 +179,12 @@ test('celular nao pede print fora da Inicio e trocar de tela reaproveita o ultim
 
 test('intervalo dos prints muda na propria Inicio', async ({ page }) => {
   const every = page.getByLabel('Intervalo dos prints')
+  const options = page.getByRole('button', { name: 'Opções da prévia' })
+  await options.click()
   await expect(every).toHaveValue('60')
   await every.selectOption('0')
   await page.reload()
+  await options.click()
   await expect(every).toHaveValue('0')
   await every.selectOption('60')
 })
@@ -297,15 +300,16 @@ test('apps: gerenciar (limpar cache, desinstalar) e instalar do F-Droid', async 
   const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
   await nav.getByRole('button', { name: 'Apps' }).click()
   await page.getByRole('button', { name: 'Instalados' }).click()
-  await page.getByTestId('managed-app').filter({ hasText: 'org.fdroid.fdroid' }).click()
+  await page.getByRole('button', { name: /org\.fdroid\.fdroid/ }).click()
   await page.getByRole('button', { name: 'Limpar cache' }).click()
   await expect.poll(async () => (await calls()).includes('cmd package clear --cache-only org.fdroid.fdroid')).toBe(true)
   await page.getByRole('button', { name: 'Desinstalar' }).click()
   await expect.poll(async () => (await calls()).includes('pm uninstall org.fdroid.fdroid')).toBe(true)
   // o proprio painel e protegido: sem botao de desinstalar
-  await page.getByTestId('managed-app').filter({ hasText: 'io.hy300.painel' }).click()
+  await page.getByRole('button', { name: /io\.hy300\.painel/ }).click()
   await expect(page.locator('.app-detail')).toContainText('protegido')
   await expect(page.locator('.app-detail').getByRole('button', { name: 'Desinstalar' })).toHaveCount(0)
+  await page.getByRole('dialog').getByRole('button', { name: 'Fechar' }).click()
 
   await page.getByRole('button', { name: 'Loja F-Droid' }).click()
   await page.getByTestId('store-q').fill('newpipe')
@@ -338,8 +342,21 @@ test('midia: envia arquivo e link, toca no player do projetor e controla', async
   await page.getByTestId('cast-file').setInputFiles({ name: 'ferias.mp4', mimeType: 'video/mp4', buffer: Buffer.alloc(2048, 1) })
   await expect(page.getByTestId('cast-item').filter({ hasText: 'ferias.mp4' }).first()).toBeVisible()
   await page.getByTestId('cast-link').fill('https://exemplo.com/live/canal.m3u8')
-  await page.getByRole('button', { name: 'Tocar', exact: true }).first().click()
+  await page.getByRole('button', { name: 'Tocar', exact: true }).last().click()
   await expect.poll(async () => (await calls()).some((c) => c.includes('PlayerActivity') && c.includes('canal.m3u8'))).toBe(true)
+  // a fila se reordena pela alça: seta do teclado ou arrastar
+  const last = async () => (await (await page.request.get('/api/cast')).json()).queue.at(-1).name
+  const grip = page.getByRole('button', { name: 'Mover canal.m3u8' }).last()
+  await grip.press('ArrowUp')
+  await expect.poll(last).toBe('ferias.mp4')
+  await expect(page.getByTestId('cast-item').last()).toContainText('ferias.mp4')
+  await grip.scrollIntoViewIfNeeded()
+  const [from, to] = [(await grip.boundingBox())!, (await page.getByTestId('cast-item').last().boundingBox())!]
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(from.x + from.width / 2, to.y + to.height, { steps: 5 })
+  await page.mouse.up()
+  await expect.poll(last).toBe('canal.m3u8')
   expect((await page.request.post('/api/cast/link', { data: { url: 'file:///etc/passwd' } })).status()).toBe(400)
   expect((await page.request.post('/api/cast/control', { data: { cmd: 'speed', v: '1.5' } })).status()).toBe(204)
   expect((await calls()).some((c) => c.includes('--es cmd speed --es v 1.5'))).toBe(true)
@@ -398,7 +415,6 @@ test('compartilhar tela: abre a tela no projetor e o video chega por WebRTC', as
   const calls = async () => (await (await page.request.get('/api/debug/calls')).json()) as string[]
   const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
   await nav.getByRole('button', { name: 'Espelho' }).click()
-  await page.getByRole('button', { name: 'Enviar mídia' }).click()
   await page.getByTestId('share-start').click()
   await expect.poll(async () => (await calls()).some((c) => c.includes('ShareActivity'))).toBe(true)
   // o "projetor": a pagina local que o ShareActivity abre

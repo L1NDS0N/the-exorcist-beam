@@ -220,21 +220,23 @@ function Lobby(p: { link: RoomLink }) {
 
 /** Jogos da sala (#104): todo cartão abre a ficha; só o anfitrião começa. */
 function GamePicker(p: { link: RoomLink }) {
-  const [open, setOpen] = createSignal<string | null>(null)
+  // veio da aba Jogos com um jogo escolhido: abre a ficha dele uma vez
+  const [open, setOpen] = createSignal<string | null>(new URLSearchParams(location.search).get('jogo'))
   const s = () => p.link.state()!
   const start = async (g: GameDef, options?: unknown) => {
     const ui = gameUIs[g.id]
     const o = g.options?.length && ui?.prepare ? await ui.prepare(options as Record<string, unknown>) : options
     p.link.send({ type: 'start', game: g.id, options: o })
-    setOpen(null)
+    close()
   }
+  const close = () => { setOpen(null); if (location.search) history.replaceState(null, '', location.pathname) }
   const current = () => s().games?.find((g) => g.id === open())
   return (
     <section class="card g-card">
       <CardHead title="Jogos" icon="dice" info="Toque num jogo para ver regras, modos e exemplos. O anfitrião escolhe as opções e começa; quem está sem celular conta no mínimo de jogadores." />
       <GameGrid games={s().games ?? []} players={s().players} onOpen={setOpen} />
       <Show when={current()} keyed>{(g) => (
-        <GameSheet game={g} room={s()} onClose={() => setOpen(null)} start={(o) => start(g, o)}
+        <GameSheet game={g} room={s()} onClose={close} start={(o) => start(g, o)}
           custom={gameUIs[g.id]?.Options ? (go) => { const O = gameUIs[g.id].Options!; return <Chunk><O start={go} /></Chunk> } : undefined} />
       )}</Show>
     </section>

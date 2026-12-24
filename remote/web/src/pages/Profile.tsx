@@ -75,13 +75,13 @@ export function Profile() {
               </Show>
             </Match>
           </Switch>
+          <Show when={tab() !== 'seguranca'}>
+            <div class="form-end">
+              <Show when={dirty()}><button onClick={() => { setDisplay(undefined); setPhoto(undefined) }}>Descartar</button></Show>
+              <AsyncButton class="primary" testid="save-profile" disabled={!dirty() || !!err()} run={save}>{dirty() ? 'Salvar' : 'Sem alterações'}</AsyncButton>
+            </div>
+          </Show>
         </div>
-        <Show when={tab() !== 'seguranca'}>
-          <div style={{ display: 'flex', gap: '8px', 'justify-content': 'flex-end' }}>
-            <Show when={dirty()}><button onClick={() => { setDisplay(undefined); setPhoto(undefined) }}>Descartar</button></Show>
-            <AsyncButton class="primary" testid="save-profile" disabled={!dirty() || !!err()} run={save}>Salvar</AsyncButton>
-          </div>
-        </Show>
       </section>
     </div>
   )

@@ -4,13 +4,14 @@ import { Spark } from './Spark'
 import { duration } from '../lib/format'
 import { Icon } from './Icon'
 
+export const showStats = (v: boolean) => {
+  setStatsOpen(v)
+  if (v) refreshState({ stats: true })
+}
+
 /** Abre/fecha as estatisticas em todas as telas (fechadas = o projetor nao mede nada). */
 export function StatsToggle() {
-  const toggle = () => {
-    const v = !statsOpen()
-    setStatsOpen(v)
-    if (v) refreshState({ stats: true })
-  }
+  const toggle = () => showStats(!statsOpen())
   return (
     <button class="stats-toggle" data-tip={statsOpen() ? undefined : 'Temperatura, processador e memória. Fechado, o projetor não mede nada.'} aria-expanded={String(statsOpen()) as 'true' | 'false'} onClick={toggle} data-testid="stats-toggle">
       <Icon name="activity" /> {statsOpen() ? 'Ocultar estatísticas' : 'Estatísticas'}

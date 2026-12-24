@@ -22,6 +22,7 @@ test('admin cria, bloqueia e exclui usuário pelo menu Usuários', async ({ page
   const row = page.getByTestId(`user-${NOVO}`)
   await expect(row).toBeVisible()
 
+  await row.getByRole('button', { name: `Opções de ${NOVO}` }).click()
   await page.getByTestId(`block-${NOVO}`).click()
   await expect(row).toContainText('bloqueado')
   expect((await page.request.post('/api/auth/login', { data: { name: NOVO, password: 'segredo9' } })).ok()).toBe(false)

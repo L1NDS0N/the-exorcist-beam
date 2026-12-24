@@ -1,13 +1,14 @@
-import { For, Match, Show, Switch, createSignal, lazy, onCleanup } from 'solid-js'
+import { For, Match, Show, Switch, createSignal, lazy, onCleanup, onSettled } from 'solid-js'
 import { api, type Proc } from '../lib/api'
 import { me } from '../lib/auth'
 import { Chunk } from '../components/Lazy'
-import { state, statsOpen } from '../lib/store'
-import { StatsToggle } from '../components/Tiles'
+import { setStatsOpen, state, statsOpen } from '../lib/store'
+import { showStats } from '../components/Tiles'
 import { duration } from '../lib/format'
 import { Tabs, useTab, type TabItem } from '../components/Tabs'
 import { Logs } from './Logs'
 import { KillButton } from '../components/KillButton'
+import { Icon } from '../components/Icon'
 import { CardHead } from '../components/CardHead'
 import { Skeleton } from '../components/Skeleton'
 import { coreText, sortProcs, type ProcSort } from '../lib/procs'
@@ -35,10 +36,19 @@ export function Monitor() {
   )
 }
 
+/** Abrir a aba já mede; ao sair, volta como estava (fechado = o projetor não mede nada). */
 function Performance() {
+  let started = false
+  onSettled(() => { if (!statsOpen()) { started = true; showStats(true) } })
+  onCleanup(() => { if (started && statsOpen()) setStatsOpen(false) })
+  const Toggle = () => (
+    <button class="stats-toggle" data-testid="monitor-toggle" onClick={() => { started = false; showStats(!statsOpen()) }}>
+      <Icon name={statsOpen() ? 'pause' : 'activity'} /> {statsOpen() ? 'Pausar medição' : 'Medir'}
+    </button>
+  )
   return (
-    <Show when={statsOpen()} fallback={<div class="card"><h2>Monitor</h2><p class="hint">Para deixar o projetor mais leve, nada é medido até você abrir.</p><StatsToggle /></div>}>
-      <StatsToggle />
+    <Show when={statsOpen()} fallback={<div class="card"><h2>Medição pausada</h2><p class="hint">Pausado, o projetor não mede nada e fica mais leve.</p><Toggle /></div>}>
+      <Toggle />
       <MonitorOpen />
     </Show>
   )

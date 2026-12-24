@@ -12,7 +12,7 @@ const modeInfo: Record<GameMode, { icon: IconName; tip: string }> = {
 }
 
 /** Jogos da sala por categoria, com filtro e busca. */
-export function GameGrid(p: { games: GameDef[]; players: Player[]; onOpen: (id: string) => void }) {
+export function GameGrid(p: { games: GameDef[]; /** sem a lista (fora da sala), os cartões não dizem quem falta */ players?: Player[]; onOpen: (id: string) => void }) {
   const [cat, setCat] = createSignal<Category | ''>('')
   const [q, setQ] = createSignal('')
   const present = () => categories.filter((c) => p.games.some((g) => metaOf(g.id).cat === c.id))
@@ -42,12 +42,12 @@ export function GameGrid(p: { games: GameDef[]; players: Player[]; onOpen: (id: 
 }
 
 /** Cartão de um jogo: arte, nome, resumo e selos de requisitos. */
-function GameCard(p: { game: GameDef; players: Player[]; onOpen: () => void }) {
+function GameCard(p: { game: GameDef; players?: Player[]; onOpen: () => void }) {
   const g = () => p.game
   const m = () => metaOf(g().id)
   const look = () => lookOf(g().id)
   const [broken, setBroken] = createSignal(false)
-  const why = () => blocker(g(), p.players)
+  const why = () => p.players && blocker(g(), p.players)
   const range = () => { const max = g().max || 12; return g().min === max ? `${max}` : `${g().min}–${g().max ? max : '12+'}` }
   return (
     <div class="g-game" style={{ '--accent': look().color, '--ray1': look().rays[0], '--ray2': look().rays[1] }}>
