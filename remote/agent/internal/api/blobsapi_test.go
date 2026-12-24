@@ -35,6 +35,9 @@ func TestMidiaDoAparelho(t *testing.T) {
 	if rec.Code != 200 || b.Kind != "img" {
 		t.Fatalf("envio: %d %s", rec.Code, rec.Body)
 	}
+	if c := do(h, "POST", "/api/blob", pic.String()).Code; c != 200 { // imagem e som da mesma mensagem
+		t.Fatalf("segundo envio seguido: %d", c)
+	}
 	if c := do(h, "POST", "/api/blob", pic.String()).Code; c != 429 {
 		t.Fatalf("intervalo: %d", c)
 	}
@@ -42,6 +45,12 @@ func TestMidiaDoAparelho(t *testing.T) {
 	g := anon(h, "GET", b.URL, "")
 	if g.Code != 200 || g.Header().Get("Content-Type") != "image/png" || g.Header().Get("Cache-Control") != "no-store" || g.Body.Len() != pic.Len() {
 		t.Fatalf("leitura: %d %v", g.Code, g.Header())
+	}
+	req := httptest.NewRequest("GET", b.URL, nil) // o Safari so toca audio de quem responde por partes
+	req.Header.Set("Range", "bytes=0-1")
+	part := httptest.NewRecorder()
+	if h.ServeHTTP(part, req); part.Code != 206 || part.Body.Len() != 2 {
+		t.Fatalf("por partes: %d %d bytes", part.Code, part.Body.Len())
 	}
 	l := httptest.NewRecorder()
 	if s.LocalHandler(nil).ServeHTTP(l, httptest.NewRequest("GET", b.URL, nil)); l.Code != 200 {

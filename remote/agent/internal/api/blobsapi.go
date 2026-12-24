@@ -1,10 +1,10 @@
 package api
 
 import (
+	"bytes"
 	"errors"
 	"io"
 	"net/http"
-	"strconv"
 	"time"
 
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/blobs"
@@ -79,6 +79,5 @@ func (s *Server) blobGet(w http.ResponseWriter, r *http.Request) {
 	h.Set("Content-Type", b.Mime)
 	h.Set("X-Content-Type-Options", "nosniff")
 	h.Set("Content-Security-Policy", "default-src 'none'; sandbox")
-	h.Set("Content-Length", strconv.Itoa(len(b.Data)))
-	_, _ = w.Write(b.Data)
+	http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(b.Data)) // Range: sem isso o iPhone nao toca o audio
 }
