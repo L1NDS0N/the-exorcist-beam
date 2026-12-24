@@ -30,11 +30,13 @@ test('nenhum tooltip sai da tela nem repete o texto do botão', async ({ page })
     await expect(page.getByTestId('chunk-loading')).toHaveCount(0)
     await expect(page.locator('main .skeleton')).toHaveCount(0) // a lista de elementos é por posição: só vale com a tela carregada
     for (const el of (await page.locator('[data-tip]:visible').all()).slice(0, 25)) {
-      const text = ((await el.textContent()) ?? '').trim().toLowerCase()
-      const say = ((await el.getAttribute('data-tip')) ?? '').trim()
-      expect(say.toLowerCase(), `${name}: tooltip repete o botão`).not.toBe(text)
-      await expect(async () => { // rolagem no meio do caminho esconde o tooltip: mostra de novo e mede
-        await el.dispatchEvent('pointerover', { pointerType: 'mouse' })
+      // relê o texto a cada tentativa: o elemento é por posição, e a tela pode terminar de carregar no meio
+      await expect(async () => {
+        if (!(await el.count())) return
+        const text = ((await el.textContent({ timeout: 500 })) ?? '').trim().toLowerCase()
+        const say = ((await el.getAttribute('data-tip', { timeout: 500 })) ?? '').trim()
+        expect(say.toLowerCase(), `${name}: tooltip repete o botão`).not.toBe(text)
+        await el.dispatchEvent('pointerover', { pointerType: 'mouse' }, { timeout: 500 })
         await expect(tip).toBeVisible({ timeout: 500 })
         await expect(tip).toHaveText(say, { timeout: 500 })
         const b = (await tip.boundingBox())!

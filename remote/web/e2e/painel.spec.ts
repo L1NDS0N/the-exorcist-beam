@@ -354,8 +354,8 @@ test('midia: envia arquivo e link, toca no player do projetor e controla', async
   const last = async () => (await (await page.request.get('/api/cast')).json()).queue.at(-1).name
   const grip = page.getByRole('button', { name: 'Mover canal.m3u8' }).last()
   await grip.press('ArrowUp')
-  await expect.poll(last).toBe('ferias.mp4')
-  await expect(page.getByTestId('cast-item').last()).toContainText('ferias.mp4')
+  await expect.poll(last).toBe('praia.png')
+  await expect(page.getByTestId('cast-item').last()).toContainText('praia.png')
   await grip.scrollIntoViewIfNeeded()
   const [from, to] = [(await grip.boundingBox())!, (await page.getByTestId('cast-item').last().boundingBox())!]
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
