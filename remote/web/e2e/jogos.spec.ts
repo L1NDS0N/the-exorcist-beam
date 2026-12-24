@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test'
 import { ensureLogin } from './login'
-import { stranger } from './sala'
+import { endRooms, stranger } from './sala'
 
 test.beforeEach(async ({ page }) => {
   page.on('dialog', (d) => d.accept())
   await ensureLogin(page)
   await page.goto('/')
+  await endRooms(page)
 })
 
 test('sala: abrir pela aba Jogos, convidado entra por apelido, telão acompanha e a sala encerra', async ({ page, browser, contextOptions }) => {
