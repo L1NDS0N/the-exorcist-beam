@@ -127,3 +127,5 @@ O E2E abre o agente simulado, então o painel precisa estar compilado antes. O C
 ## Falta medir no aparelho
 
 Limites de codec, captura de áudio interno, frequências e consumo do espelho em 720p e 1080p: issue #77.
+
+Com o projetor na rede, `adb -s <ip>:5555 shell sh < scripts/medir-hardware.sh > medidas.md` monta a tabela. O script só lê e grava a tela em `/dev/null`; não muda nada no aparelho.
