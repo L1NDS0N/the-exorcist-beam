@@ -1,5 +1,6 @@
-import { Match, Show, Switch, createSignal, onCleanup, onSettled } from 'solid-js'
+import { For, Match, Show, Switch, createSignal, onCleanup, onSettled } from 'solid-js'
 import { api, type AdbMirrorStatus } from '../lib/api'
+import { phoneAppName, phoneApps } from '../lib/phoneapps'
 import { notify } from '../lib/store'
 import { CardHead } from '../components/CardHead'
 import { Icon } from '../components/Icon'
@@ -20,6 +21,11 @@ export function AdbMirrorCard() {
   onCleanup(() => clearInterval(timer))
   const run = (f: () => Promise<AdbMirrorStatus>) => async () => {
     try { setSt(await f()) } catch (e) { notify((e as Error).message) }
+  }
+  const openApp = async (e: { currentTarget: HTMLSelectElement }) => {
+    const app = e.currentTarget.value
+    e.currentTarget.value = ''
+    try { await api.adbMirrorApp(app); notify(`Abrindo ${phoneAppName(app)}`) } catch (x) { notify((x as Error).message) }
   }
   const busy = () => st()?.state === 'pareando' || st()?.state === 'conectando' || st()?.state === 'espelhando'
   return (
@@ -47,6 +53,14 @@ export function AdbMirrorCard() {
                 <span class="grow">{s().state === 'espelhando' ? 'Celular ao vivo no projetor. Pode bloquear o celular.' : 'Conectando ao celular…'}</span>
                 <AsyncButton run={run(api.adbMirrorStop)} testid="adb-mirror-stop"><Icon name="stop" /> Parar</AsyncButton>
               </div>
+              <Show when={s().apps?.length}>
+                <label class="field">Abrir um app do celular
+                  <select value="" onChange={openApp}>
+                    <option value="" disabled>Escolha o app…</option>
+                    <For each={phoneApps(s().apps!)} keyed={(x) => x.id}>{(x) => <option value={x().id}>{x().name}</option>}</For>
+                  </select>
+                </label>
+              </Show>
             </Match>
             <Match when={!s().paired}>
               <p class="hint">Na primeira vez, pareie o celular com o projetor.</p>

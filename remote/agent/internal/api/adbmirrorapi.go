@@ -48,6 +48,19 @@ func (s *Server) adbMirrorRoutes(m *http.ServeMux) {
 		}
 		writeJSON(w, am.Status())
 	})
+	m.HandleFunc("POST /api/adbmirror/app", func(w http.ResponseWriter, r *http.Request) {
+		var b struct {
+			App string `json:"app"`
+		}
+		if !readJSON(w, r, &b) {
+			return
+		}
+		if err := am.OpenApp(b.App); err != nil {
+			http.Error(w, err.Error(), http.StatusConflict)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
 	m.HandleFunc("POST /api/adbmirror/stop", func(w http.ResponseWriter, _ *http.Request) {
 		am.Stop()
 		writeJSON(w, am.Status())
