@@ -66,7 +66,23 @@ test('botão flutuante do controle fica preso no canto direito', async ({ page, 
   expect(b.y + b.height).toBeLessThan(vp.height)
 })
 
-test('Config em abas e subabas, lembradas ao recarregar', async ({ page }) => {
+test('Config no celular: lista de seções, e o menu volta para ela', async ({ page, isMobile }) => {
+  test.skip(!isMobile)
+  await openPage(page, 'Config')
+  const list = page.getByRole('group', { name: 'Seção da configuração' })
+  await expect(list.getByRole('button')).toHaveCount(6)
+  await tab(page, 'Seção da configuração', 'Projetor').click()
+  await expect(page.getByTestId('idle-enabled')).toBeVisible()
+  await expect(list).toHaveCount(0)
+  await page.getByRole('button', { name: 'Voltar às configurações' }).click()
+  await tab(page, 'Seção da configuração', 'Controle').click()
+  await expect(page.getByTestId('shortcuts-config')).toBeVisible()
+  await openPage(page, 'Config')
+  await expect(list).toBeVisible()
+})
+
+test('Config em abas e subabas, lembradas ao recarregar', async ({ page, isMobile }) => {
+  test.skip(isMobile)
   await openPage(page, 'Config')
   await expect(page.getByTestId('shortcuts-config')).toBeVisible()
   await tab(page, 'Seção da configuração', 'Projetor').click()

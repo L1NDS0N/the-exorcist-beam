@@ -101,6 +101,7 @@ test('config de intervalo dos prints persiste', async ({ page }) => {
   await page.getByLabel('Intervalo dos prints').selectOption('300')
   await page.reload()
   await openPage(page, 'Config')
+  await configTab(page, 'Painel')
   await expect(page.getByLabel('Intervalo dos prints')).toHaveValue('300')
 })
 
@@ -241,6 +242,7 @@ test('fileira de apps abre o app e atalhos secundarios sao configuraveis', async
 
   const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
   await openPage(page, 'Config')
+  await configTab(page, 'Controle')
   await page.getByTestId('shortcuts-config').getByRole('checkbox', { name: 'HDMI' }).uncheck()
   await nav.getByRole('button', { name: 'Início' }).click()
   await expect(page.getByRole('button', { name: 'HDMI' }).locator('visible=true')).toHaveCount(0)
@@ -341,6 +343,10 @@ test('midia: envia arquivo e link, toca no player do projetor e controla', async
   await page.getByRole('button', { name: 'Enviar mídia' }).click()
   await page.getByTestId('cast-file').setInputFiles({ name: 'ferias.mp4', mimeType: 'video/mp4', buffer: Buffer.alloc(2048, 1) })
   await expect(page.getByTestId('cast-item').filter({ hasText: 'ferias.mp4' }).first()).toBeVisible()
+  // a miniatura é feita no navegador e aparece na fila
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
+  await page.getByTestId('cast-file').setInputFiles({ name: 'praia.png', mimeType: 'image/png', buffer: png })
+  await expect(page.getByTestId('cast-item').filter({ hasText: 'praia.png' }).last().locator('img')).toHaveAttribute('src', /\?mini$/)
   await page.getByTestId('cast-link').fill('https://exemplo.com/live/canal.m3u8')
   await page.getByRole('button', { name: 'Tocar', exact: true }).last().click()
   await expect.poll(async () => (await calls()).some((c) => c.includes('PlayerActivity') && c.includes('canal.m3u8'))).toBe(true)

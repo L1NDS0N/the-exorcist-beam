@@ -15,7 +15,7 @@ import { startLive } from './lib/live'
 import { listen } from './lib/voice'
 import { canTalk, talkDown, talkUp } from './lib/talk'
 import { startTelemetry } from './lib/telemetrydb'
-import { screenTab, setScreenTab } from './lib/screen'
+import { screenTab, setConfigOpen, setScreenTab, wide } from './lib/screen'
 import { NowMini } from './components/NowPlaying'
 import { Home } from './pages/Home'
 import { Chunk } from './components/Lazy'
@@ -56,7 +56,6 @@ const phoneBar = () => barPages(visiblePages())
 const onVisible = () => { if (document.visibilityState === 'visible') refreshMe().catch(() => {}) }
 
 /** PC: o controle lateral só existe (e só pede prints) em tela larga. */
-const wideQuery = window.matchMedia('(min-width: 960px)')
 
 /** room: código da sala quando aberta em /sala/CODIGO (fica dentro do painel, na aba Jogos). */
 export default function App(p: { room?: string } = {}) {
@@ -64,13 +63,12 @@ export default function App(p: { room?: string } = {}) {
   const [page, setPageRaw] = createSignal<Page>(p.room !== undefined ? 'games' : 'home')
   const setPage = (id: Page) => { // sair da sala pelo menu volta o endereço para o painel
     if (room()) { history.replaceState(null, '', '/'); setRoom('') }
+    setConfigOpen(false)
     setPageRaw(safePage(id, isAdmin()))
   }
   const [sheet, setSheet] = createSignal<SheetName>(null)
   const on: Handlers = { keyboard: () => setSheet('text'), touchpad: () => setSheet('pad'), schedule: () => setSheet('schedule') }
 
-  const [wide, setWide] = createSignal(wideQuery.matches)
-  const onWide = () => setWide(wideQuery.matches)
   const openMirror = () => { setScreenTab('mirror'); setPage('mirror') }
   /** No "Ao vivo" a tela grande já está na frente: a miniatura some e não pede print. */
   const onLiveTab = () => page() === 'mirror' && screenTab() === 'mirror'
@@ -97,14 +95,13 @@ export default function App(p: { room?: string } = {}) {
     window.addEventListener('keydown', onKey)
     window.addEventListener('keyup', onKeyUp)
     window.addEventListener('blur', talkUp)
-    wideQuery.addEventListener('change', onWide)
     document.addEventListener('visibilitychange', onVisible)
     preloadPages()
   })
   const stop = startPolling()
   const stopLive = startLive()
   const stopTelemetry = me()?.role === 'admin' ? startTelemetry() : () => {}
-  onCleanup(() => { stop(); stopLive(); stopTelemetry(); document.removeEventListener('visibilitychange', onVisible); window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKeyUp); window.removeEventListener('blur', talkUp); wideQuery.removeEventListener('change', onWide) })
+  onCleanup(() => { stop(); stopLive(); stopTelemetry(); document.removeEventListener('visibilitychange', onVisible); window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKeyUp); window.removeEventListener('blur', talkUp) })
 
   const cancelSchedule = async () => {
     await api.cancelSchedule().catch(() => {})

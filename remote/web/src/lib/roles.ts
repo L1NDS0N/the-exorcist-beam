@@ -29,6 +29,15 @@ export type ConfigTab = 'remote' | 'projector' | 'panel' | 'network' | 'account'
 const configTabs: [ConfigTab, string, boolean?][] = [
   ['remote', 'Controle'], ['projector', 'Projetor', true], ['panel', 'Painel'], ['network', 'Rede', true], ['account', 'Conta'], ['ai', 'IA', true],
 ]
+/** O que há em cada seção, para a lista da Config no celular. */
+export const configInfo: Record<ConfigTab, { icon: IconName; about: string }> = {
+  remote: { icon: 'gamepad', about: 'Atalhos do controle' },
+  projector: { icon: 'cast', about: 'Proteção, telemetria, voz, som e logs' },
+  panel: { icon: 'phone', about: 'Prévia, aparência, app e notificações' },
+  network: { icon: 'wifi', about: 'Endereço seguro' },
+  account: { icon: 'user', about: 'Sua conta e quem está online' },
+  ai: { icon: 'sparkles', about: 'Modelo e chave do assistente' },
+}
 export const visibleConfigTabs = (admin: boolean): [ConfigTab, string][] =>
   configTabs.filter(([, , a]) => admin || !a).map(([id, label]) => [id, label])
 

@@ -1,4 +1,4 @@
-import { Match, Show, Switch, createSignal } from 'solid-js'
+import { For, Match, Show, Switch, createSignal, onSettled } from 'solid-js'
 import { CardHead } from '../components/CardHead'
 import { api, type Settings } from '../lib/api'
 import { me } from '../lib/auth'
@@ -12,7 +12,9 @@ import { TelemetryConfig } from '../components/TelemetryConfig'
 import { DevLogsCard } from '../components/DevLogsCard'
 import { AssistantSettings } from '../components/AssistantSettings'
 import { PageSkeleton } from '../components/Lazy'
-import { visibleAccountTabs, visibleConfigTabs, type AccountTab, type ConfigTab as Tab } from '../lib/roles'
+import { configInfo, visibleAccountTabs, visibleConfigTabs, type AccountTab, type ConfigTab as Tab } from '../lib/roles'
+import { configOpen, setConfigOpen, wide } from '../lib/screen'
+import { Icon } from '../components/Icon'
 import { Tabs, useTab, type TabItem } from '../components/Tabs'
 import { ShotInterval } from '../components/ShotInterval'
 import { SoundProfile } from '../components/SoundProfile'
@@ -21,7 +23,7 @@ import { ambientOn, setAmbientOn } from '../lib/store'
 type ProjectorTab = 'heat' | 'telemetry' | 'talk' | 'sound' | 'logs'
 type P = { cfg: Settings; admin: boolean; save: (v: Settings) => void }
 
-/** Config em abas (#32); aba com grupos grandes ganha subabas. */
+/** Config em abas (#32) no PC e em lista de seções no celular (#35); aba com grupos grandes ganha subabas. */
 export function Config() {
   const [cfg, setCfg] = createSignal<Settings | null>(null)
   api.settings().then((v) => setCfg(v)).catch(() => {})
@@ -33,8 +35,10 @@ export function Config() {
   const items = (): TabItem<Tab>[] => visibleConfigTabs(admin())
   const [tab, go] = useTab<Tab>('hy300.configTab', items)
   return (
-    <>
-      <Tabs label="Seção da configuração" items={items()} value={tab()} onPick={go} />
+    <Show when={wide() || configOpen()} fallback={<Sections items={items()} onPick={(t) => { go(t); setConfigOpen(true) }} />}>
+      <Show when={wide()} fallback={<SectionHead title={items().find((i) => i[0] === tab())![1]} />}>
+        <Tabs label="Seção da configuração" items={items()} value={tab()} onPick={go} />
+      </Show>
       <Switch>
         <Match when={tab() === 'remote'}><ShortcutsConfig /></Match>
         <Match when={tab() === 'projector' && admin()}>
@@ -47,7 +51,36 @@ export function Config() {
         <Match when={tab() === 'account'}><AccountTabs admin={admin()} /></Match>
         <Match when={tab() === 'ai' && admin()}><AssistantSettings /></Match>
       </Switch>
-    </>
+    </Show>
+  )
+}
+
+function Sections(p: { items: TabItem<Tab>[]; onPick: (t: Tab) => void }) {
+  return (
+    <section class="card">
+      <h2>Configurações</h2>
+      <div class="conf-list" role="group" aria-label="Seção da configuração">
+        <For each={p.items}>{([id, label]) => (
+          <button class="conf-item" aria-label={label} aria-describedby={`conf-${id}`} onClick={() => p.onPick(id)}>
+            <Icon name={configInfo[id].icon} />
+            <span class="grow"><b>{label}</b><span class="hint" id={`conf-${id}`}>{configInfo[id].about}</span></span>
+            <Icon name="right" />
+          </button>
+        )}</For>
+      </div>
+    </section>
+  )
+}
+
+/** Dentro de uma seção no celular: volta para a lista. */
+function SectionHead(p: { title: string }) {
+  let back!: HTMLButtonElement
+  onSettled(() => { back.focus(); window.scrollTo(0, 0) }) // o item tocado sumiu: o foco vem para cá
+  return (
+    <div class="conf-head">
+      <button class="icon-btn" ref={back} aria-label="Voltar às configurações" data-tip="Voltar às configurações" onClick={() => setConfigOpen(false)}><Icon name="arrowLeft" /></button>
+      <h2>{p.title}</h2>
+    </div>
   )
 }
 

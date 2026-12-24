@@ -224,6 +224,12 @@ p { margin: 0; }
 .sort-list > .dragging { background: var(--surface-3); border-radius: 10px; }
 .sort-list .sort-grip { flex: none; width: 32px; height: 40px; min-height: 0; padding: 0; display: inline-grid; place-items: center; background: none; color: var(--muted); cursor: grab; touch-action: none; }
 .sort-list .dragging .sort-grip { cursor: grabbing; }
+.conf-list { display: flex; flex-direction: column; }
+.conf-item { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 0; background: none; text-align: left; border-radius: 0; }
+.conf-item + .conf-item { border-top: .5px solid var(--line); }
+.conf-item .grow { display: flex; flex-direction: column; }
+.conf-item > .ic { color: var(--muted); }
+.conf-head { display: flex; align-items: center; gap: 10px; }
 .user-row { display: flex; align-items: center; gap: 10px; min-height: 48px; }
 .user-row .avatar { width: 34px; height: 34px; }
 .user-row .grow { display: flex; flex-direction: column; min-width: 0; }
