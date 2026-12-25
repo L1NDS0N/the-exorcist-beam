@@ -24,23 +24,24 @@ test.beforeEach(async ({ page }) => {
 test('nenhum tooltip sai da tela nem repete o texto do botão', async ({ page }) => {
   test.slow()
   const vp = page.viewportSize()!
-  const tip = page.getByRole('tooltip')
   for (const [name, open] of screens) {
     await open(page)
     await expect(page.getByTestId('chunk-loading')).toHaveCount(0)
     await expect(page.locator('main .skeleton')).toHaveCount(0) // a lista de elementos é por posição: só vale com a tela carregada
     for (const el of (await page.locator('[data-tip]:visible').all()).slice(0, 25)) {
-      // relê o texto a cada tentativa: o elemento é por posição, e a tela pode terminar de carregar no meio
+      // relê a cada tentativa: o elemento é por posição, e a tela pode terminar de carregar no meio
       await expect(async () => {
         if (!(await el.count())) return
-        const text = ((await el.textContent({ timeout: 500 })) ?? '').trim().toLowerCase()
-        const say = ((await el.getAttribute('data-tip', { timeout: 500 })) ?? '').trim()
-        expect(say.toLowerCase(), `${name}: tooltip repete o botão`).not.toBe(text)
-        await el.dispatchEvent('pointerover', { pointerType: 'mouse' }, { timeout: 500 })
-        await expect(tip).toBeVisible({ timeout: 500 })
-        await expect(tip).toHaveText(say, { timeout: 500 })
-        const b = (await tip.boundingBox())!
-        expect(b.x >= 0 && b.y >= 0 && b.x + b.width <= vp.width && b.y + b.height <= vp.height, `${name}: "${say}" em ${JSON.stringify(b)}`).toBe(true)
+        // mostra e mede no mesmo passo: qualquer rolagem esconde o tooltip, e entre duas chamadas ele sumiria
+        const t = await el.evaluate((e) => {
+          e.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }))
+          const box = document.querySelector('[role="tooltip"]')!
+          const b = box.getBoundingClientRect()
+          return { text: (e.textContent ?? '').trim().toLowerCase(), say: (e.getAttribute('data-tip') ?? '').trim(), shown: box.textContent, x: b.x, y: b.y, w: b.width, h: b.height }
+        }, undefined, { timeout: 500 })
+        expect(t.say.toLowerCase(), `${name}: tooltip repete o botão`).not.toBe(t.text)
+        expect(t.shown).toBe(t.say)
+        expect(t.w > 0 && t.x >= 0 && t.y >= 0 && t.x + t.w <= vp.width && t.y + t.h <= vp.height, `${name}: ${JSON.stringify(t)}`).toBe(true)
       }).toPass({ timeout: 5000 })
     }
   }
