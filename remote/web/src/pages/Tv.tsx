@@ -8,8 +8,10 @@ import { Logo } from '../components/Logo'
 import { Icon } from '../components/Icon'
 import { Ranking, Timer } from '../components/games/Parts'
 import { Face, Tarja, TopBar } from '../components/games/Telao'
+import { TvParty, TvPartyLine } from '../components/games/Party'
 import { TvChat, TvReactions } from '../components/games/TvSocial'
 import { fitStage } from '../lib/fitStage'
+import { championText, standings } from '../lib/party'
 import '../telao.css'
 
 /**
@@ -120,6 +122,7 @@ function Screen(p: { code: string; done: () => void }) {
                 <header>
                   <Tarja text={s()!.game?.name ?? ''} emoji={look().emoji} />
                   <Timer deadline={s()!.deadline} skew={link.skew()} />
+                  <Show when={s()!.party}><TvPartyLine room={s()!} /></Show>
                 </header>
                 <main ref={fitStage}><div class="tv-fit"><Chunk><Show when={gameUIs[s()!.game?.id ?? '']} keyed>{(u) => <u.Tv room={s()!} link={link} />}</Show></Chunk></div></main>
               </div>
@@ -170,7 +173,9 @@ function TvLobby(p: { link: RoomLink }) {
           <li class="tv-seat" style={at(s().players.length)} aria-hidden="true"><span class="tv-face mid">＋</span><span class="tv-tag">ENTRE!</span></li>
         </ul>
       </section>
-      <Show when={s().ranking?.length}><aside class="tv-side"><h2>🏅 Ranking da família</h2><Ranking list={s().ranking!.slice(0, 5)} /></aside></Show>
+      <Show when={s().party} fallback={
+        <Show when={s().ranking?.length}><aside class="tv-side"><h2>🏅 Ranking da família</h2><Ranking list={s().ranking!.slice(0, 5)} /></aside></Show>
+      }><aside class="tv-side"><TvParty room={s()} /></aside></Show>
     </div>
   )
 }
@@ -178,33 +183,41 @@ function TvLobby(p: { link: RoomLink }) {
 function TvOver(p: { link: RoomLink }) {
   const s = () => p.link.state()!
   const won = () => s().players.filter((x) => s().winners?.includes(x.id)).map((x) => x.name)
-  const order = () => [...s().players].sort((a, b) => b.score - a.score)
+  // no fim da Noite de Jogos o pódio é o da noite inteira
+  const night = () => (s().party?.done ? standings(s().party!, s().players) : undefined)
+  // sempre os próprios jogadores da sala: objeto novo a cada estado refaria a animação do pódio
+  const order = () => night()?.map((r) => byId(r.id)!) ?? [...s().players].sort((a, b) => b.score - a.score)
+  const row = (id: string) => night()?.find((r) => r.id === id)
+  const points = (x: { id: string; score: number }) => (night() ? row(x.id)?.points ?? 0 : x.score)
   const podium = () => order().slice(0, 3)
   const byId = (id: string) => s().players.find((x) => x.id === id)
   const again = () => s().players.filter((x) => x.again)
   return (
-    <div class="tv-over">
+    <div class={night() ? 'tv-over night' : 'tv-over'}>
       <Show when={!reducedMotion()}>
         <div class="tv-confetti" aria-hidden="true"><For each={['🎉', '✨', '🎊', '⭐', '🎈', '🥳', '🎉', '✨']}>{(e, i) => <span style={{ '--i': String(i()) }}>{e}</span>}</For></div>
       </Show>
       <section class="tv-podium-wrap">
-        <Tarja text={won().length ? names(won()) : 'Ninguém pontuou'} emoji="🏆" testid="tv-winner" />
-        <p class="tv-sub">{lookOf(s().game?.id).emoji} {s().game?.name}</p>
+        <Show when={night()} fallback={<Tarja text={won().length ? names(won()) : 'Ninguém pontuou'} emoji="🏆" testid="tv-winner" />}>
+          {(n) => <Tarja text={championText(n())} emoji="👑" testid="tv-champion" />}
+        </Show>
+        <p class="tv-sub">{lookOf(s().game?.id).emoji} {s().game?.name}<Show when={night() && won().length && won().length < 3}>: {names(won())}</Show></p>
         <ol class="tv-podium">
           <For each={podium()}>{(x, i) => (
             <li class={`p${i() + 1}`}>
-              <Show when={i() === 0 && x.score > 0}><span class="tv-crown big" aria-hidden="true">👑</span></Show>
+              <Show when={i() === 0 && points(x) > 0}><span class="tv-crown big" aria-hidden="true">👑</span></Show>
               <Face player={x} class={i() === 0 ? 'big' : 'mid'} />
               <span class="tv-tag">{x.name}</span>
-              <div class="tv-step"><b>{i() + 1}º</b><span class="tv-pts">{x.score}</span></div>
+              <div class="tv-step"><b>{row(x.id)?.place ?? i() + 1}º</b><span class="tv-pts">{points(x)}</span></div>
             </li>
           )}</For>
         </ol>
-        <Show when={order().length > 3}>
+        <Show when={!night() && order().length > 3}>
           <ol class="tv-rest" start="4"><For each={order().slice(3)}>{(x) => <li><Face player={x} /> {x.name} <b class="tv-pts">{x.score}</b></li>}</For></ol>
         </Show>
       </section>
       <aside class="tv-side">
+        <Show when={s().party} fallback={<>
         <h2>🌙 {s().game?.name} hoje</h2>
         <table class="g-rank" data-testid="tv-night">
           <thead><tr><th scope="col">Jogador</th><th scope="col">Vitórias</th><th scope="col">Pontos</th></tr></thead>
@@ -219,6 +232,7 @@ function TvOver(p: { link: RoomLink }) {
           <For each={again()} fallback={<li class="muted">Toque em “Jogar de novo” no celular</li>}>{(x) => <li><Face player={x} /> {x.name}</li>}</For>
         </ul>
         <p class="tv-soon">Próxima partida em breve…</p>
+        </>}><TvParty room={s()} /></Show>
       </aside>
     </div>
   )

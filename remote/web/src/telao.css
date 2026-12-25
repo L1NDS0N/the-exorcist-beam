@@ -154,3 +154,19 @@
 .tv .qz-opts.tv li.right { background: #2f9e44; color: #fff; }
 .tv .esc-ladder li.now { background: var(--gold); color: var(--ink); }
 .tv .qz-img.tv img { border: .14em solid var(--ink); box-shadow: .15em .18em 0 var(--ink); }
+
+/* ---- Noite de Jogos ---- */
+.tv-party { width: 26vw; }
+.tv-party ol { list-style: none; margin: 0; padding: 0; font-size: .85em; }
+.tv-party li { display: flex; align-items: center; gap: .4em; padding: .15em 0; }
+.tv-party li > span:first-child { flex: none; width: 1.7em; }
+.tv-party-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tv-party li.gone { opacity: .45; }
+.tv-party li small { color: var(--gold); }
+.tv-party-more { font-size: .7em; opacity: .8; }
+.tv-party-next { display: flex; flex-direction: column; margin-top: .6em; padding-top: .4em; border-top: .1em solid var(--gold); }
+.tv-party-next small { font-size: .7em; }
+.tv-party-next b { color: var(--gold); overflow-wrap: anywhere; }
+.tv-over.night .tv-podium-wrap > .tv-tarja { font-size: 1.35em; text-align: center; }
+.tv-over .tv-side { position: relative; z-index: 1; } /* a chuva de confete passa por trás */
+.tv-party-line { min-width: 0; flex: 0 1 auto; padding: .15em .7em; border-radius: 999px; background: rgba(0, 0, 0, .6); color: #fff; font-size: .7em; }
