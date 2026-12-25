@@ -80,6 +80,7 @@ Em `/data/local/tmp/hy300d-data`:
 | `telemetry.json` | Lote à espera dos navegadores, só com a opção ligada | Ponte até o navegador, que guarda o histórico | 256 KB e 48 h |
 | `games.json`, `games-palavras.bin` | Placar da família e palavras já sorteadas (só o hash) | Compartilhado entre as salas | 200 pessoas; 64 baralhos de 2.000 |
 | `adbwifi*`, `scrcpy-server.jar` | Chave e celular pareado do espelho sem fio | Quem conecta é o agente | Tamanho fixo |
+| `license.json` | Licença de apoiador e a data do primeiro uso | Vale para todos os aparelhos ([como funciona](licenca-play.md)) | Tamanho fixo |
 | `media/` | Mídia enviada para tocar | O player lê do disco | 50 itens e 300 MB sempre livres; some ao sair da fila e quando o agente sobe |
 
 **Só na RAM:** salas de jogo, histórico curto do chat, logs da aba Logs e a mídia mandada do próprio aparelho (1 minuto, 8 MB no total).
@@ -110,7 +111,7 @@ O agente chama o app quando algo precisa aparecer, e o app consulta o agente em 
 ## O que mudou do plano original
 
 - O painel saiu em **SolidJS 2**, não em Preact.
-- Os apps saíram em **Java puro**, compilados por `build.sh`, não em Kotlin com Gradle.
+- Os apps saíram em **Java puro**, compilados por `build.sh`, não em Kotlin com Gradle. A exceção é a versão do app do celular para a Google Play: [licenca-play.md](licenca-play.md).
 - O espelho sem fio usa um **cliente ADB em Go**, não um `adb` embutido, que teria de 6 a 8 MB e deixaria um servidor sempre ligado.
 
 ## Testar

@@ -48,12 +48,13 @@ jobs:
         env:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          PLAY_LICENSE_KEY: ${{ vars.PLAY_LICENSE_KEY }} # chave publica do app no Play Console; vazia = painel sem licenca de apoiador
         run: |
           go vet ./...
           go test ./...
           mkdir -p ../../dist
           CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7 go build -trimpath \
-            -ldflags="-s -w -X main.version=$TAG -X main.googleID=$GOOGLE_CLIENT_ID -X main.googleSecret=$GOOGLE_CLIENT_SECRET" \
+            -ldflags="-s -w -X main.version=$TAG -X main.googleID=$GOOGLE_CLIENT_ID -X main.googleSecret=$GOOGLE_CLIENT_SECRET -X main.playKey=$PLAY_LICENSE_KEY" \
             -o ../../dist/hy300d ./cmd/hy300d
 
       - name: APK
