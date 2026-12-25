@@ -20,6 +20,8 @@ import { NowMini } from './components/NowPlaying'
 import { Home } from './pages/Home'
 import { Chunk } from './components/Lazy'
 import { safePage, visiblePages as pagesFor } from './lib/roles'
+import { startLicense } from './lib/license'
+import { SupportNote, SupporterBadge } from './components/Supporter'
 
 // Páginas sob demanda: o controle (Home) abre sem esperar o resto.
 const Screen = lazy(() => import('./pages/Screen'), { export: 'Screen' })
@@ -99,6 +101,7 @@ export default function App(p: { room?: string } = {}) {
   })
   const stop = startPolling()
   const stopLive = startLive()
+  startLicense(guest())
   const stopTelemetry = me()?.role === 'admin' ? startTelemetry() : () => {}
   onCleanup(() => { stop(); stopLive(); stopTelemetry(); document.removeEventListener('visibilitychange', onVisible); window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKeyUp); window.removeEventListener('blur', talkUp); wideQuery.removeEventListener('change', onWide) })
 
@@ -139,6 +142,7 @@ export default function App(p: { room?: string } = {}) {
                 <Show when={!guest()}><button data-tip="Cancelar programação" aria-label="Cancelar programação" onClick={cancelSchedule}><Icon name="close" /></button></Show>
               </span>
             </Show>
+            <SupporterBadge />
             <ChatButton active={page() === 'chats'} onClick={() => setPage('chats')} />
             <UserMenu onProfile={() => setPage('profile')} />
           </div>
@@ -155,7 +159,7 @@ export default function App(p: { room?: string } = {}) {
           <Show when={!guest()}><button data-tip="Programar uma ação (apagar a luz, pausar, desligar)" onClick={() => setSheet('schedule')}><Icon name="clock" /> Programar</button></Show>
         </nav>
 
-        <main class="main"><Chunk on={page() + room()}>{view()}</Chunk></main>
+        <main class="main"><Show when={!room()}><SupportNote /></Show><Chunk on={page() + room()}>{view()}</Chunk></main>
 
         <Show when={wide() && page() !== 'home'}>
           <aside class="aside" aria-label="Controle">

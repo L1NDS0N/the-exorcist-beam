@@ -16,6 +16,7 @@ import { visibleAccountTabs, visibleConfigTabs, type AccountTab, type ConfigTab 
 import { Tabs, useTab, type TabItem } from '../components/Tabs'
 import { ShotInterval } from '../components/ShotInterval'
 import { SoundProfile } from '../components/SoundProfile'
+import { LicenseCard } from '../components/Supporter'
 import { ambientOn, setAmbientOn } from '../lib/store'
 
 type ProjectorTab = 'heat' | 'telemetry' | 'talk' | 'sound' | 'logs'
@@ -95,6 +96,7 @@ function Panel() {
         </label>
       </section>
       <PwaConfig />
+      <LicenseCard />
     </>
   )
 }
