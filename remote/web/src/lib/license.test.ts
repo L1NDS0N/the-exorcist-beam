@@ -1,3 +1,4 @@
+import { flush } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { onPlay, playBridge, setBuying, setLicense, shouldAsk, type License } from './license'
 
@@ -27,6 +28,7 @@ describe('compra vinda do app', () => {
     g.BeamPlay = { check: vi.fn(), buy: vi.fn(), done }
     setLicense(free)
     setBuying(false)
+    flush()
   })
   afterEach(() => { delete g.BeamPlay; vi.unstubAllGlobals() })
   const answer = (status: number, body: unknown) => {
@@ -50,6 +52,7 @@ describe('compra vinda do app', () => {
   it('compra já guardada e confirmada não repete o pedido', async () => {
     const f = answer(200, free)
     setLicense({ ...free, supporter: true })
+    flush()
     await onPlay({ purchase: { ...purchase, confirmed: true } })
     expect(f).not.toHaveBeenCalled()
   })

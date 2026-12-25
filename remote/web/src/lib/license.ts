@@ -54,9 +54,10 @@ export function buy() {
 }
 
 export async function startLicense(guest: boolean) {
-  try { setLicense(await req<License>('GET', '/api/license')) } catch { return }
-  const l = license()
-  if (!l?.enabled || guest) return
+  let l: License
+  try { l = await req<License>('GET', '/api/license') } catch { return }
+  setLicense(l)
+  if (!l.enabled || guest) return
   const today = new Date().toDateString()
   if (shouldAsk(l, localStorage.getItem(SHOWN), today)) {
     localStorage.setItem(SHOWN, today)
