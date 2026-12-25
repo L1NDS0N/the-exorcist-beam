@@ -33,7 +33,12 @@ jobs:
           bash build.sh
       - name: Versao da Google Play
         working-directory: remote/phone/play
-        run: gradle --no-daemon bundleRelease
+        run: |
+          gradle --no-daemon bundleRelease
+          m=$(find build/intermediates/merged_manifest/release -name AndroidManifest.xml)
+          grep 'targetSdkVersion="36"' "$m"
+          grep FOREGROUND_SERVICE_MEDIA_PROJECTION "$m"
+          grep com.android.vending.BILLING "$m"
       - name: Assinar o AAB
         if: github.event_name != 'pull_request'
         env:

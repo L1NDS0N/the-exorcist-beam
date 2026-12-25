@@ -23,6 +23,7 @@ android {
         }
         release.manifest.srcFile 'AndroidManifest.xml'
     }
+    lint { disable 'ExpiredTargetSdkVersion' } // le o alvo 30 do manifesto do APK do GitHub; aqui vale o targetSdk de cima (o CI confere)
 }
 
 androidComponents { beforeVariants(selector().withBuildType('debug')) { it.enable = false } }
