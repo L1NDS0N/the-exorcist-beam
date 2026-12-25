@@ -326,8 +326,10 @@ func main() {
 	log.Printf("hy300d %s escutando em %s (simulado=%v, https=%v)", version, *addr, *fake, srv.TLS)
 	// prazo so para o cabecalho e para conexao parada: envio de video e WebSocket duram o que precisarem
 	hs := &http.Server{Handler: srv.Handler(), ReadHeaderTimeout: 15 * time.Second, IdleTimeout: 2 * time.Minute}
+	if bin, err := os.Executable(); err == nil {
+		_ = update.Up(bin) // a porta abriu: a troca de versao em curso nao precisa voltar
+	}
 	if srv.Auto != nil {
-		_ = update.Up(srv.Auto.Bin) // a porta abriu: a troca de versao em curso nao precisa voltar
 		go srv.WatchUpdates(context.Background())
 	}
 	log.Fatal(hs.Serve(ln))
