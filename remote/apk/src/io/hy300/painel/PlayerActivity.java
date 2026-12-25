@@ -1,6 +1,7 @@
 package io.hy300.painel;
 
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -12,6 +13,7 @@ import android.media.audiofx.LoudnessEnhancer;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.PowerManager;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
@@ -20,15 +22,19 @@ import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.VideoView;
 
+import org.json.JSONObject;
+
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.net.URL;
+import java.util.List;
 
 /**
  * Player do painel: video, musica, imagem e streams (m3u8). O agente abre com
- *   am start -n io.hy300.painel/.PlayerActivity --es url U --es kind video|audio|image --es title T
+ *   am start -n io.hy300.painel/.PlayerActivity --es id ID --es url U --es kind video|audio|image --es title T
  * e controla com  --es cmd play|pause|toggle|seek|rel|speed|boost|eq|stop  --es v VALOR
+ * No fim de um video ou musica pergunta ao agente o proximo da fila e abre aqui mesmo.
  * Estado (so enquanto toca) em <externalFiles>/player.json.
  */
 public class PlayerActivity extends Activity {
@@ -39,7 +45,9 @@ public class PlayerActivity extends Activity {
     private MediaPlayer mp;
     private LoudnessEnhancer boost;
     private Equalizer eq;
-    private String kind = "", title = "", url = "";
+    private String kind = "", title = "", url = "", id;
+    private int opened; // conta as midias abertas: resposta de uma anterior e descartada
+    private boolean front;
     private float speed = 1f;
     private int boostMb = 0;
     private short eqPreset = -1;
@@ -74,13 +82,61 @@ public class PlayerActivity extends Activity {
             applySpeed();
             p.start();
         });
-        video.setOnCompletionListener(p -> writeState());
-        video.setOnErrorListener((p, w, e) -> { say("Não deu para tocar este arquivo"); return true; });
+        video.setOnCompletionListener(p -> { writeState(); ended(); });
+        video.setOnErrorListener((p, w, e) -> {
+            say("Não deu para tocar este arquivo");
+            final int n = opened;
+            h.postDelayed(() -> { if (n == opened) ended(); }, 3000);
+            return true;
+        });
         handle(getIntent());
         h.post(writer);
     }
 
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); handle(i); }
+
+    @Override protected void onResume() { super.onResume(); front = true; }
+
+    @Override protected void onPause() { front = false; super.onPause(); }
+
+    /**
+     * Acabou: o proximo da fila so toca se esta tela ainda estiver na frente, conferido antes e depois
+     * da resposta. Com a luz apagada ou outro app aberto nada muda. Agente antigo nao manda o id.
+     */
+    private void ended() {
+        if (!front || id == null) return;
+        final String was = id;
+        final int n = opened;
+        new Thread(() -> {
+            final String r;
+            try { r = MainActivity.http("POST", "/player/ended", new JSONObject().put("id", was).toString(), 3000); }
+            catch (Exception e) { return; }
+            h.post(() -> { if (n == opened && !r.trim().isEmpty() && onTop()) next(r); });
+        }).start();
+    }
+
+    /**
+     * front so muda quando o onPause chega, um pouco depois de a pessoa sair. Aqui pergunta ao sistema
+     * na hora (a lista traz as telas deste app e a Home): abrir o YouTube tomaria a frente de novo.
+     */
+    private boolean onTop() {
+        if (!front || isFinishing() || !((PowerManager) getSystemService(POWER_SERVICE)).isInteractive()) return false;
+        List<ActivityManager.RunningTaskInfo> t = ((ActivityManager) getSystemService(ACTIVITY_SERVICE)).getRunningTasks(1);
+        return t.isEmpty() || getComponentName().equals(t.get(0).topActivity);
+    }
+
+    private void next(String json) {
+        try {
+            JSONObject o = new JSONObject(json);
+            if ("web".equals(o.getString("kind"))) { // YouTube: abre no app dele e a sequencia para ali
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(o.getString("url"))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                return;
+            }
+            open(new Intent().putExtra("id", o.getString("id")).putExtra("url", o.getString("url"))
+                    .putExtra("kind", o.getString("kind")).putExtra("title", o.getString("title")));
+            writeState();
+        } catch (Exception e) { say("Não deu para abrir o próximo da fila"); }
+    }
 
     private void say(String s) {
         overlay.setText(s);
@@ -110,6 +166,8 @@ public class PlayerActivity extends Activity {
     }
 
     private void open(Intent in) {
+        opened++;
+        id = in.getStringExtra("id");
         url = in.getStringExtra("url");
         kind = in.getStringExtra("kind");
         title = in.getStringExtra("title");

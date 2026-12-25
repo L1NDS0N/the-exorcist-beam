@@ -107,6 +107,8 @@ O agente chama o app quando algo precisa aparecer, e o app consulta o agente em 
 
 **Celular no projetor:** o painel pede um ticket, o app do celular o troca por uma chave e manda o vídeo direto ao app do projetor. Com o celular bloqueado, o agente usa ADB sem fio e scrcpy: [espelho-adb.md](espelho-adb.md).
 
+**Fila de mídia:** no fim de cada vídeo ou música, o player avisa o agente (`POST /player/ended`, só em 127.0.0.1), recebe o próximo e o abre na mesma tela. O agente nunca abre o player por conta própria nessa hora: isso acenderia a luz apagada.
+
 **Assistente de IA:** o modelo roda com a chave da pessoa, a partir do navegador. O agente só aceita uma lista fechada de ferramentas e, para qualquer mudança, pede "Permitir" na tela.
 
 ## O que mudou do plano original

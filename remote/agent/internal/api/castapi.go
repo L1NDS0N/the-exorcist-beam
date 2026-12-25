@@ -18,7 +18,7 @@ func (s *Server) castRoutes(m *http.ServeMux) {
 		if q == nil {
 			q = []cast.Item{}
 		}
-		writeJSON(w, map[string]any{"queue": q, "current": cur, "status": c.Status(r.Context())})
+		writeJSON(w, map[string]any{"queue": q, "current": cur, "auto": c.Auto(), "status": c.Status(r.Context())})
 	})
 	// corpo = o arquivo; nome em ?name= (streaming para o disco)
 	m.HandleFunc("POST /api/cast/upload", func(w http.ResponseWriter, r *http.Request) {
@@ -66,6 +66,16 @@ func (s *Server) castRoutes(m *http.ServeMux) {
 			return
 		}
 		writeJSON(w, it)
+	})
+	m.HandleFunc("POST /api/cast/auto", func(w http.ResponseWriter, r *http.Request) {
+		var b struct {
+			On bool `json:"on"`
+		}
+		if !readJSON(w, r, &b) {
+			return
+		}
+		c.SetAuto(b.On)
+		w.WriteHeader(http.StatusNoContent)
 	})
 	m.HandleFunc("POST /api/cast/control", func(w http.ResponseWriter, r *http.Request) {
 		var b struct{ Cmd, V string }
@@ -117,4 +127,20 @@ func (s *Server) castRoutes(m *http.ServeMux) {
 		c.Remove(r.PathValue("id"))
 		w.WriteHeader(http.StatusNoContent)
 	})
+}
+
+// playerEnded: o player avisa que o item acabou e recebe o proximo da fila (204 = fica como esta).
+func (s *Server) playerEnded(w http.ResponseWriter, r *http.Request) {
+	var b struct {
+		ID string `json:"id"`
+	}
+	if !readJSON(w, r, &b) {
+		return
+	}
+	it, ok := s.Cast.Ended(b.ID)
+	if !ok {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	writeJSON(w, map[string]string{"id": it.ID, "url": it.URL, "kind": string(it.Kind), "title": it.Name})
 }

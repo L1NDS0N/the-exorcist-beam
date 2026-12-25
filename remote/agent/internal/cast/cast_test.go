@@ -213,3 +213,40 @@ func TestMiniaturaDoVideo(t *testing.T) {
 		t.Fatal("a miniatura ficou no disco")
 	}
 }
+
+func TestTocarEmSequencia(t *testing.T) {
+	ran := 0
+	c := &Caster{Dir: t.TempDir(), Run: func(context.Context, string, ...string) ([]byte, error) { ran++; return nil, nil }}
+	if _, ok := c.Ended("x"); ok {
+		t.Fatal("andou com a fila vazia")
+	}
+	var ids []string
+	for _, n := range []string{"a", "b", "c"} {
+		it, _ := c.AddLink("https://exemplo.com/"+n+".mp4", "")
+		ids = append(ids, it.ID)
+	}
+	step := func(id string, want int) {
+		t.Helper()
+		_, was := c.Queue()
+		it, ok := c.Ended(id)
+		if _, cur := c.Queue(); cur != want || ok != (cur != was) || (ok && it.ID != ids[cur]) {
+			t.Fatalf("atual %d, esperado %d (andou=%v)", cur, want, ok)
+		}
+	}
+	c.SetAuto(false)
+	step(ids[0], 0)
+	c.SetAuto(true)
+	step(ids[1], 0) // nao e o que toca
+	step(ids[0], 1)
+	step(ids[0], 1) // repetido
+	step(ids[1], 2)
+	step(ids[2], 2) // o ultimo
+	c.Play(context.Background(), ids[1], 0)
+	c.Remove(ids[1])
+	if _, ok := c.Ended(ids[1]); ok {
+		t.Fatal("andou com o item removido")
+	}
+	if ran != 1 {
+		t.Fatal("so o Play pode abrir o player", ran)
+	}
+}

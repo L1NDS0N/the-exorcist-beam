@@ -89,6 +89,13 @@ export function Media() {
     try { await api.castMove(id, to) } catch (e) { notify((e as Error).message) }
     holdUntil = 0; load()
   }
+  const setAuto = async (box: HTMLInputElement) => {
+    const on = box.checked
+    holdUntil = Infinity
+    setSt({ ...st()!, auto: on })
+    try { await api.castAuto(on) } catch (e) { box.checked = !on; notify((e as Error).message) }
+    holdUntil = 0; load()
+  }
   return (
     <Show when={ready()} fallback={<section class="card"><Skeleton n={3} /></section>}>
       <Show when={s()}>
@@ -97,7 +104,12 @@ export function Media() {
 
       <Show when={st()?.queue.length}>
         <section class="card">
-          <h2>Fila</h2>
+          <CardHead title="Fila" info={st()!.queue.length > 1 ? 'Com "Tocar em sequência" ligado, ao acabar um vídeo ou música o projetor passa para o próximo. Fotos esperam o seu toque, e link do YouTube abre no app dele: a sequência para ali. Se alguém sair do player ou apagar a luz, ela também para.' : undefined} />
+          <Show when={st()!.queue.length > 1}>
+            <label class="switch">Tocar em sequência
+              <input type="checkbox" checked={st()!.auto} onChange={(e) => setAuto(e.currentTarget)} data-testid="cast-auto" />
+            </label>
+          </Show>
           <SortList<CastItem> class="queue" items={st()!.queue} id={(x) => x.id} name={(x) => x.name} onMove={reorder}
             rowClass={(x) => (x.id === st()!.queue[st()!.current]?.id ? 'q-item current' : 'q-item')} rowTestid="cast-item">{(x) => (
             <>

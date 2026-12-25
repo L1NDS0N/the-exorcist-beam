@@ -120,6 +120,9 @@ func (s *Server) LocalHandler(media http.Handler) http.Handler {
 	if media != nil {
 		m.Handle("/media/", media)
 	}
+	if s.Cast != nil {
+		m.HandleFunc("POST /player/ended", s.playerEnded)
+	}
 	m.HandleFunc("GET /share", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Write(shareHTML)

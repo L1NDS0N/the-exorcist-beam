@@ -72,9 +72,10 @@ type Caster struct {
 	MaxBytes int64
 	Room     func(dir string) int64 // quanto ainda cabe; nil = disk.Room
 
-	mu    sync.Mutex
-	queue []Item
-	cur   int
+	mu     sync.Mutex
+	queue  []Item
+	cur    int
+	noAuto bool // tocar em sequencia nasce ligado
 }
 
 func (c *Caster) room() int64 {
@@ -266,8 +267,34 @@ func (c *Caster) Play(ctx context.Context, id string, step int) (Item, error) {
 		_, err := c.Run(ctx, "am", "start", "-a", "android.intent.action.VIEW", "-d", it.URL)
 		return it, err
 	}
-	_, err := c.Run(ctx, "am", "start", "-n", Player, "--es", "url", it.URL, "--es", "kind", string(it.Kind), "--es", "title", it.Name)
+	_, err := c.Run(ctx, "am", "start", "-n", Player, "--es", "id", it.ID, "--es", "url", it.URL, "--es", "kind", string(it.Kind), "--es", "title", it.Name)
 	return it, err
+}
+
+// Auto diz se a fila toca em sequencia.
+func (c *Caster) Auto() bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return !c.noAuto
+}
+
+func (c *Caster) SetAuto(on bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.noAuto = !on
+}
+
+// Ended: o player acabou o item id. Passa a fila para o proximo e o devolve; aviso atrasado ou
+// repetido nao anda. Nao abre nada: um "am start" aqui acenderia a tela apagada ou tomaria a frente
+// de outro app. Quem abre e o proprio player, se ainda estiver na tela.
+func (c *Caster) Ended(id string) (Item, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.noAuto || c.cur+1 >= len(c.queue) || c.queue[c.cur].ID != id {
+		return Item{}, false
+	}
+	c.cur++
+	return c.queue[c.cur], true
 }
 
 var cmds = map[string]bool{"play": true, "pause": true, "toggle": true, "seek": true, "rel": true, "speed": true, "boost": true, "eq": true, "stop": true}

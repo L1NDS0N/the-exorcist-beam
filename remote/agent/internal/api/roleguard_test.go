@@ -53,6 +53,7 @@ var routeRoles = []struct {
 	{"GET", "/api/me/profile", false},
 	{"GET", "/api/schedule", false},
 	{"GET", "/api/cast", false},
+	{"POST", "/api/cast/auto", false},
 }
 
 func TestAdminRouteTabela(t *testing.T) {
