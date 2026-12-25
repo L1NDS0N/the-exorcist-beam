@@ -60,7 +60,7 @@ export type StoreHit = { package: string; name: string; summary: string; icon: s
 
 export type CastItem = { id: string; name: string; kind: 'video' | 'audio' | 'image' | 'web'; /** só nos arquivos enviados */ file?: string; thumb?: boolean }
 export type PlayerStatus = { title: string; kind: string; playing: boolean; position: number; duration: number; speed: number; boost: number; eq: number; presets: string[] }
-export type CastState = { queue: CastItem[]; current: number; status: PlayerStatus | null }
+export type CastState = { queue: CastItem[]; current: number; /** passa sozinho para o próximo */ auto: boolean; status: PlayerStatus | null }
 
 export type AppInfo = { package: string; label: string; score: number }
 
@@ -105,6 +105,7 @@ export const api = {
   castLink: (url: string, play: boolean) => req<CastItem>('POST', '/api/cast/link', { url, play }),
   castPlay: (id: string, step: number) => req<CastItem>('POST', '/api/cast/play', { id, step }),
   castControl: (cmd: string, v: string) => req<void>('POST', '/api/cast/control', { cmd, v }),
+  castAuto: (on: boolean) => req<void>('POST', '/api/cast/auto', { on }),
   castMove: (id: string, to: number) => req<void>('POST', '/api/cast/move', { id, to }),
   castRemove: (id: string) => req<void>('DELETE', `/api/cast/${id}`),
   apps: () => req<AppInfo[]>('GET', '/api/apps'),
