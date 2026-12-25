@@ -28,6 +28,17 @@ export type Reaction = { from: string; name: string; picture?: string; kind: 'im
 export type AIMood = 'zoeira' | 'narrador' | 'dificil'
 /** Linha do ranking de um jogo nesta sala (a noite). */
 export type NightRank = { id: string; wins: number; points: number }
+/** Noite de Jogos: vários jogos em sequência com um placar geral. */
+export type PartyState = {
+  games: { id: string; name: string }[]
+  /** Posição do jogo da vez. */
+  at: number
+  /** A partida em andamento é a do jogo da vez (senão é avulsa e não conta). */
+  on?: boolean
+  done?: boolean
+  /** gain: pontos ganhos no último jogo. */
+  table: { id: string; points: number; gain?: number }[]
+}
 /** Parâmetro de um jogo (#104), declarado no agente. */
 export type GameOpt = {
   key: string; label: string
@@ -83,6 +94,7 @@ export type RoomState = {
   ranking?: Rank[]
   /** Ranking do jogo que acabou, nesta sala. */
   night?: NightRank[]
+  party?: PartyState
 }
 
 /** Nome de quem está na sala; vazio para quem já saiu. */

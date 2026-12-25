@@ -745,3 +745,25 @@ form.g-manual:not(#_) input { flex: 1; min-width: 0; }
 .g-mode { min-height: 0 !important; padding: 4px !important; background: none; color: var(--muted); display: inline-flex; border-radius: 8px; }
 .g-mode .ic svg { width: 16px; height: 16px; }
 @media (prefers-reduced-motion: reduce) { .g-game { transition: none; } .g-game:hover { transform: none; } }
+
+/* ---- Noite de Jogos ---- */
+.g-party { display: flex; flex-direction: column; gap: 10px; }
+.g-party-now { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.g-party-now .hint { font-weight: 400; margin-right: 4px; }
+.g-party-table { list-style: none; margin: 0; padding: 0; }
+.g-party-table li { display: flex; align-items: center; gap: 8px; min-height: 34px; border-top: 1px solid var(--line); }
+.g-party-table li:first-child { border-top: 0; }
+.g-party-table li.you { font-weight: 600; }
+.g-party-table li > span:first-child { flex: none; width: 1.8em; }
+.g-party-table .g-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.g-party-table small { color: var(--ok); }
+.g-party-table b { min-width: 1.6em; text-align: right; font-variant-numeric: tabular-nums; }
+.g-again { padding: 10px; }
+.g-party-btns { display: flex; gap: 8px; }
+.g-party-btns > button { flex: 1; }
+.g-party-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.g-party-chips .g-chip:disabled { opacity: .4; }
+.g-party-table li.gone { opacity: .45; }
+.g-party-go { position: sticky; bottom: -16px; z-index: 2; display: flex; align-items: center; gap: 10px; margin: 6px -16px -16px; padding: 10px 16px 14px; background: #1a1a20; border-top: 1px solid var(--line); }
+.g-party-go > button { flex: none; }
+.g-party-why { display: block; white-space: normal; color: var(--muted); font-size: 12px; }

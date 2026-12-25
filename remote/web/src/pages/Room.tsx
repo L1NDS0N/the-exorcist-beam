@@ -14,6 +14,7 @@ import { InviteActions, InviteQR, Scoreboard, Timer } from '../components/games/
 import { AIPanel, RoomSocial, useAIPlayer } from '../components/games/Social'
 import { GameSheet, HolderPicker, HostJudge, ManualPlayers, SeatSwitcher } from '../components/games/Setup'
 import { GameGrid } from '../components/games/GameGrid'
+import { PartyCard } from '../components/games/Party'
 
 /**
  * /sala/CODIGO: o celular do jogador. Logado, fica dentro do painel (aba Jogos, shell = true);
@@ -185,6 +186,8 @@ function NickEditor(p: { link: RoomLink }) {
 
 function Lobby(p: { link: RoomLink }) {
   const s = () => p.link.state()!
+  // veio da aba Jogos com um jogo escolhido: abre a ficha dele uma vez
+  const [open, setOpen] = createSignal<string | null>(new URLSearchParams(location.search).get('jogo'))
   return (
     <>
       <section class="card g-card">
@@ -212,7 +215,12 @@ function Lobby(p: { link: RoomLink }) {
         <Show when={s().control}><ManualPlayers link={p.link} /></Show>
       </section>
       <Show when={!s().control}><section class="card g-card"><p class="muted">⏳ Esperando o anfitrião escolher o jogo… Toque num jogo para ler as regras.</p></section></Show>
-      <GamePicker link={p.link} />
+      <PartyCard link={p.link} onPlay={setOpen} />
+      <section class="card g-card">
+        <CardHead title="Jogos" icon="dice" info="Toque num jogo para ver regras, modos e exemplos. O anfitrião escolhe as opções e começa; quem está sem celular conta no mínimo de jogadores." />
+        <GameGrid games={s().games ?? []} players={s().players} onOpen={setOpen} />
+      </section>
+      <PlaySheet link={p.link} id={open()} onClose={() => setOpen(null)} />
       <Show when={s().control}><AIPanel link={p.link} /></Show>
 
       <Show when={s().control}><button class="danger g-end" onClick={() => confirm('Encerrar a sala para todos?') && p.link.send({ type: 'end' })}>Encerrar a sala</button></Show>
@@ -220,10 +228,8 @@ function Lobby(p: { link: RoomLink }) {
   )
 }
 
-/** Jogos da sala (#104): todo cartão abre a ficha; só o anfitrião começa. */
-function GamePicker(p: { link: RoomLink }) {
-  // veio da aba Jogos com um jogo escolhido: abre a ficha dele uma vez
-  const [open, setOpen] = createSignal<string | null>(new URLSearchParams(location.search).get('jogo'))
+/** Ficha do jogo escolhido (#104): abre para todos; só o anfitrião começa. */
+function PlaySheet(p: { link: RoomLink; id: string | null; onClose: () => void }) {
   const s = () => p.link.state()!
   const start = async (g: GameDef, options?: unknown) => {
     const ui = gameUIs[g.id]
@@ -231,17 +237,13 @@ function GamePicker(p: { link: RoomLink }) {
     p.link.send({ type: 'start', game: g.id, options: o })
     close()
   }
-  const close = () => { setOpen(null); if (location.search) history.replaceState(null, '', location.pathname) }
-  const current = () => s().games?.find((g) => g.id === open())
+  const close = () => { p.onClose(); if (location.search) history.replaceState(null, '', location.pathname) }
+  const current = () => s().games?.find((g) => g.id === p.id)
   return (
-    <section class="card g-card">
-      <CardHead title="Jogos" icon="dice" info="Toque num jogo para ver regras, modos e exemplos. O anfitrião escolhe as opções e começa; quem está sem celular conta no mínimo de jogadores." />
-      <GameGrid games={s().games ?? []} players={s().players} onOpen={setOpen} />
-      <Show when={current()} keyed>{(g) => (
-        <GameSheet game={g} room={s()} onClose={close} start={(o) => start(g, o)}
-          custom={gameUIs[g.id]?.Options ? (go) => { const O = gameUIs[g.id].Options!; return <Chunk><O start={go} /></Chunk> } : undefined} />
-      )}</Show>
-    </section>
+    <Show when={current()} keyed>{(g) => (
+      <GameSheet game={g} room={s()} onClose={close} start={(o) => start(g, o)}
+        custom={gameUIs[g.id]?.Options ? (go) => { const O = gameUIs[g.id].Options!; return <Chunk><O start={go} /></Chunk> } : undefined} />
+    )}</Show>
   )
 }
 
@@ -249,6 +251,7 @@ function Over(p: { link: RoomLink }) {
   const s = () => p.link.state()!
   const won = () => s().players.filter((x) => s().winners?.includes(x.id))
   const mine = () => s().players.find((x) => x.id === s().you)
+  const [open, setOpen] = createSignal<string | null>(null)
   return (
     <>
       <section class="card g-card g-over">
@@ -256,10 +259,12 @@ function Over(p: { link: RoomLink }) {
         <h2 data-testid="result">{won().some((x) => x.id === s().you) ? 'Você venceu! 🏆' : won().length ? `Vitória de ${names(won().map((x) => x.name))} 🏆` : 'Ninguém pontuou desta vez'}</h2>
         <Scoreboard players={s().players} you={s().you} />
       </section>
+      <Show when={s().party}><PartyCard link={p.link} onPlay={setOpen} /></Show>
+      <PlaySheet link={p.link} id={open()} onClose={() => setOpen(null)} />
       <button class={mine()?.again ? 'g-again on' : 'g-again'} data-testid="again" aria-pressed={mine()?.again ? 'true' : 'false'}
         onClick={() => p.link.send({ type: 'again' })}>🔁 {mine()?.again ? 'Quero jogar de novo!' : 'Jogar de novo'}</button>
       <Show when={s().control} fallback={<p class="muted">Esperando o anfitrião…</p>}>
-        <button class="primary" onClick={() => p.link.send({ type: 'lobby' })}>Jogar outra</button>
+        <button class={s().party && !s().party!.done ? 'g-end' : 'primary'} onClick={() => p.link.send({ type: 'lobby' })}>Jogar outra</button>
       </Show>
     </>
   )

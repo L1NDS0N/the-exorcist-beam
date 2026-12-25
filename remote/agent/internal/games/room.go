@@ -124,6 +124,8 @@ type Room struct {
 	aiMood string
 	// memo: lembrancas dos jogos entre partidas da sala (ex.: quem ja foi mestre).
 	memo map[string][]string
+	// party: a Noite de Jogos em andamento (nil = nenhuma).
+	party *party
 }
 
 // Memo devolve o que um jogo guardou nesta sala em partidas anteriores.
@@ -300,6 +302,7 @@ func (r *Room) Finish() {
 		}
 		res = append(res, Result{Game: r.def.ID, Name: p.Name, Guest: p.Guest, Points: p.Score, Won: won})
 	}
+	r.partyFinishLocked()
 	r.m.Scores.Add(r.m.now(), res)
 }
 
@@ -486,7 +489,7 @@ func (r *Room) controls(p *Player) bool {
 // ---- mensagens do celular ----
 
 type message struct {
-	Type    string          `json:"type"` // start | lobby | end | leave | kick | act | nick | again | chat | react | mute | ai | as_ai | manual | seat | as | adjust
+	Type    string          `json:"type"` // start | lobby | end | leave | kick | act | nick | again | chat | react | mute | ai | as_ai | manual | seat | as | adjust | party
 	Game    string          `json:"game"`
 	Options json.RawMessage `json:"options"`
 	ID      string          `json:"id"`
@@ -562,6 +565,8 @@ func (r *Room) Handle(p *Player, c *hub.Peer, raw []byte) {
 			return r.chatLocked(p, m.Text)
 		case "react":
 			return r.reactLocked(p, m.Kind, m.URL, m.Label)
+		case "party":
+			return r.partyLocked(m.Kind, m.Data)
 		case "mute":
 			return r.muteLocked(p, m.ID)
 		case "ai":
@@ -618,6 +623,7 @@ func (r *Room) startLocked(id string, options json.RawMessage) error {
 		p.Acts = p.Manual && d.HasMode(ModeShared)
 	}
 	r.def, r.game, r.phase, r.winners = d, g, playing, nil
+	r.partyStartLocked(d)
 	g.Start(r)
 	return nil
 }
@@ -667,6 +673,8 @@ type snapshot struct {
 	AIID   string `json:"aiId,omitempty"`
 	// Seats: jogadores sem celular por quem este celular joga agora (celular revezando).
 	Seats []seatView `json:"seats,omitempty"`
+	// Party: a Noite de Jogos (classificacao geral e jogo da vez).
+	Party *partyView `json:"party,omitempty"`
 }
 
 func (r *Room) snapshotLocked(p *Player) snapshot {
@@ -680,7 +688,7 @@ func (r *Room) snapshotLocked(p *Player) snapshot {
 	for _, x := range r.players {
 		s.Players = append(s.Players, playerView{x.ID, x.Shown(), x.Guest, x.online(), x.Score, x.Picture, r.streak[x.ID], x.Again, x.AI, x.Muted, x.Manual, x.Emoji, x.Color, x.Holder})
 	}
-	s.Chat = r.chat
+	s.Chat, s.Party = r.chat, r.partyViewLocked()
 	if ai := r.aiPlayerLocked(); ai != nil {
 		s.AIMood, s.AIID = r.aiMood, ai.ID
 		if p != nil && p == r.host && r.game != nil {
