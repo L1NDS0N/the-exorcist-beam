@@ -194,7 +194,7 @@ header.g-roombar { display: flex; flex-direction: row; align-items: flex-start; 
 .g-project { padding: 8px 12px; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
 .g-roombody { display: flex; flex-direction: column; gap: 12px; }
 .g-roombody > .card, .g-roombody > button { margin: 0; }
-.g-card { min-height: 96px; }
+.g-card { min-height: 96px; flex-shrink: 0; }
 .g-skel { min-height: 120px; } .g-skel.tall { min-height: 240px; }
 .g-gate { min-height: 180px; display: flex; flex-direction: column; gap: 10px; }
 .g-gate-skel { height: 96px; }

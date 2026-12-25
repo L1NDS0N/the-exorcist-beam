@@ -124,3 +124,12 @@ test('logs ao vivo: nível, app, texto, pausa e download', async ({ page }) => {
   await logs.getByLabel('Filtrar por tag ou texto').fill('não existe')
   await expect(logs.getByText('Nenhuma linha com esses filtros')).toBeVisible()
 })
+
+test('Jogos: a lista cabe no cartão e não passa por cima do ranking', async ({ page }) => {
+  await ensureLogin(page)
+  await page.goto('/')
+  await openPage(page, 'Jogos')
+  await expect(page.getByTestId('game-item').first()).toBeVisible()
+  const over = await page.locator('.g-card').first().evaluate((e) => e.scrollHeight - e.clientHeight)
+  expect(over).toBeLessThanOrEqual(1)
+})
