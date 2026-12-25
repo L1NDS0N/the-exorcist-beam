@@ -19,8 +19,8 @@ servidor é encerrado (`cleanup=true`) quando o espelho para.
 | scrcpy-server 5.2 (Apache 2.0, 735 KB), baixado na 1ª vez e conferido pelo SHA-256 da release (`24c077cb…7e56`) | `adbwifi/scrcpy.go` | hash conferido com `SHA256SUMS.txt`; leitor do protocolo 5.x testado |
 | Descoberta mDNS `_adb-tls-pairing._tcp` / `_adb-tls-connect._tcp` (consulta legada, sem disputar a 5353) | `mdns/browse.go` | achou o `_adb._tcp` real do projetor |
 | Orquestrador + ponte BEAM1 → `MirrorService` (sinal de vida a cada 5 s) | `adbwifi/manager.go` | receptor falso |
-| API `GET/POST /api/adbmirror[/pair|/start|/stop]`, `DELETE /api/adbmirror/phone` | `api/adbmirrorapi.go` | build/vet |
-| Card "Celular bloqueado no projetor" (Mídia) | `web/src/pages/AdbMirrorCard.tsx` | tsc/build |
+| API `GET/POST /api/adbmirror[/pair|/start|/app|/stop]`, `DELETE /api/adbmirror/phone` | `api/adbmirrorapi.go` | build/vet |
+| Card "Celular bloqueado no projetor" (Espelho › Ao vivo) | `web/src/pages/AdbMirrorCard.tsx` | tsc/build |
 | QR na `PairActivity` com texto próprio (extra `caption`) | APK | build |
 
 ## Por que Go e não um binário `adb`
@@ -46,9 +46,11 @@ e bit 61 = quadro-chave. Viram os tipos 1/2 (vídeo) e 3/4 (áudio) do `MirrorSe
 
 ## Falta testar com o celular (moto g24, Android 14)
 
-1. Parear: Mídia › Parear celular → ler o QR no celular.
+1. Parear: Espelho › Ao vivo › Parear celular → ler o QR no celular.
 2. Espelhar: ligar a Depuração por Wi-Fi → Espelhar com o celular bloqueado → bloquear o celular.
 3. Conferir: som, latência e se o decoder Rockchip aceita o H.264 do celular.
+4. Escolher um app na lista "Abrir um app do celular" e ver se ele abre no projetor.
 
-Escolher um app específico (o `start_app` do scrcpy 3) não existe mais como opção do servidor
-no 5.2. Falta enviar a mensagem de controle correspondente: fica como próximo passo.
+A escolha do app usa `am start --display <id>` pelo próprio adb, com o número da tela virtual
+lido do log do scrcpy (`adbwifi/apps.go`). O canal de controle do scrcpy continua desligado, então
+o espelho não muda para quem não escolhe nada. Se o log mudar de formato, a lista só não aparece.

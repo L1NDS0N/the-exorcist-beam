@@ -2,6 +2,7 @@
  * Noto Animated Emoji (Google, CC BY 4.0, sem chave): só codepoints e nomes em PT para a busca.
  * A imagem vem direto do navegador; o projetor guarda só a URL escolhida.
  */
+import { fold } from './util'
 
 export { notoStill, notoUrl, reducedMotion, stillOf } from './noto'
 export const NOTO_CREDIT = 'Emojis animados: Noto Emoji, Google, licença CC BY 4.0'
@@ -22,7 +23,6 @@ export const emojis: Emoji[] = Object.entries(raw).flatMap(([cat, list]) =>
   list.split(';').map((it) => { const i = it.indexOf(' '); return { cp: it.slice(0, i), name: it.slice(i + 1), cat } }))
 export const emojiCats = Object.keys(raw)
 
-const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 /** Busca por nome (sem acento); vazio = a categoria. */
 export function findEmojis(q: string, cat?: string): Emoji[] {
   const t = fold(q.trim())

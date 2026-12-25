@@ -1,5 +1,5 @@
 import { For, Show } from 'solid-js'
-import type { RoomState } from '../lib/games'
+import { nameOf, type RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import { cells, type Ship } from '../lib/naval'
 import type { GameUI } from '.'
@@ -24,7 +24,6 @@ type View = {
 }
 type P = { room: RoomState; link: RoomLink }
 const view = (p: P) => p.room.view as View
-const nameOf = (p: P, id?: string) => p.room.players.find((x) => x.id === id)?.name ?? ''
 const res = { agua: 'Água', fogo: 'Fogo!', afundou: 'Afundou!' }
 /** "~" (tempestade) vira "z" para caber num nome de classe. */
 const tidyGrid = (g: string) => g.replaceAll('~', 'z')

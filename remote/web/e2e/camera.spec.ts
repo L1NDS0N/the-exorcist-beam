@@ -24,7 +24,6 @@ test('camera ao vivo chega ao projetor e troca de camera sem reconectar', async 
   const calls = async () => (await (await page.request.get('/api/debug/calls')).json()) as string[]
   const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
   await nav.getByRole('button', { name: 'Espelho' }).click()
-  await page.getByRole('button', { name: 'Enviar mídia' }).click()
   await page.getByTestId('camera-start').click()
   await expect.poll(async () => (await calls()).some((c) => c.includes('ShareActivity'))).toBe(true)
   const tv = await context.newPage()

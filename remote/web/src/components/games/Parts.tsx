@@ -3,6 +3,7 @@ import { For, Show, createEffect, createSignal, onCleanup } from 'solid-js'
 import { gamesApi, lookOf, places, secondsLeft, type GameDef, type Player, type Rank } from '../../lib/games'
 import { onlineUsers } from '../../lib/live'
 import { Avatar } from '../Avatar'
+import { Empty } from '../Empty'
 
 /** Contagem regressiva da rodada. */
 export function Timer(p: { deadline?: number; skew: number }) {
@@ -64,6 +65,21 @@ export function InviteQR(p: { code: string }) {
   )
 }
 
+const hearts = (n: number, max: number) => '❤️'.repeat(Math.max(0, n)) + '🖤'.repeat(Math.max(0, max - n))
+
+/** Vidas de cada pessoa, com a vez em destaque e quem saiu riscado. */
+export function Lives(p: { players: Player[]; lives: Record<string, number>; max: number; turn?: string }) {
+  return (
+    <ul class="bb-lives" data-testid="lives">
+      <For each={p.players}>{(x) => (
+        <li class={`${p.turn === x.id ? 'turn' : ''} ${(p.lives[x.id] ?? 0) <= 0 ? 'out' : ''}`}>
+          <span>{x.name}</span> <span aria-label={`${p.lives[x.id] ?? 0} vidas`}>{hearts(p.lives[x.id] ?? 0, p.max)}</span>
+        </li>
+      )}</For>
+    </ul>
+  )
+}
+
 /** Placar ao vivo: as linhas trocam de lugar com animação (só CSS). */
 export function Scoreboard(p: { players: Player[]; you?: string; mark?: string; markLabel?: string }) {
   const place = () => places(p.players)
@@ -94,7 +110,7 @@ export function Ranking(p: { list: Rank[]; games?: GameDef[] }) {
       .sort((a, b) => b.wins - a.wins || b.points - a.points || a.name.localeCompare(b.name))
   }
   return (
-    <Show when={p.list.length} fallback={<p class="hint">O ranking aparece depois da primeira partida.</p>}>
+    <Show when={p.list.length} fallback={<Empty icon="trophy" text="Ninguém no ranking ainda" hint="Ele aparece depois da primeira partida" />}>
       <Show when={played().length}>
         <div class="g-rankchips" role="tablist" aria-label="Filtrar por jogo">
           <button role="tab" class="chip" aria-selected={game() === '' ? 'true' : 'false'} onClick={() => setGame('')}>Todos os jogos</button>

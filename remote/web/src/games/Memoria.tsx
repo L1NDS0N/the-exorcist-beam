@@ -1,5 +1,5 @@
 import { For, Show, createSignal, onSettled } from 'solid-js'
-import type { RoomState } from '../lib/games'
+import { nameOf, type RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import type { GameUI } from '.'
 import { Face, Spot } from '../components/games/Telao'
@@ -26,7 +26,6 @@ type View = {
 }
 type P = { room: RoomState; link: RoomLink }
 const view = (p: P) => p.room.view as View
-const nameOf = (p: P, id?: string) => p.room.players.find((x) => x.id === id)?.name ?? ''
 /** Cor de quem achou o par (borda da carta). */
 const HUES = [48, 200, 330, 120, 20, 270, 170, 90, 0, 230, 300, 60]
 const hue = (p: P, id?: string) => HUES[Math.max(view(p).order.indexOf(id ?? ''), 0) % HUES.length]

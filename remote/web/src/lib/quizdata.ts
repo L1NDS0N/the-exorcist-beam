@@ -3,6 +3,7 @@
  * guarda por versão no localStorage e escolhe a pergunta sem repetir (LRU local); o
  * projetor recebe uma pergunta por vez e ainda recusa repetidas na mesma sala.
  */
+import { shuffle } from './util'
 
 export const QUIZ_BASE = 'https://cdn.jsdelivr.net/gh/L1NDS0N/the-exorcist-beam@main/data/quiz/'
 
@@ -78,15 +79,6 @@ export function pickFresh<T>(items: T[], id: (x: T) => string, skip: Set<string>
   if (fresh.length) return fresh[Math.floor(rnd() * fresh.length)]
   const age = new Map(seen.map((s, i) => [s, i]))
   return pool.reduce((a, b) => ((age.get(id(a)) ?? 0) <= (age.get(id(b)) ?? 0) ? a : b))
-}
-
-function shuffle<T>(l: T[], rnd = Math.random): T[] {
-  const a = [...l]
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(rnd() * (i + 1))
-    ;[a[i], a[j]] = [a[j], a[i]]
-  }
-  return a
 }
 
 export const flagURL = (code: string) => `https://flagcdn.com/w640/${code}.png`

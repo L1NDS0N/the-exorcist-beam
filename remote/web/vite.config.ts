@@ -9,6 +9,6 @@ export default defineConfig({
     // framework num chunk próprio: muda pouco, fica no cache do navegador/SW entre versões do painel
     rollupOptions: { output: { manualChunks: (id) => (/node_modules[\\/](solid-js|@solidjs)[\\/]/.test(id) ? 'solid' : undefined) } },
   },
-  server: { proxy: { '/api': { target: 'http://localhost:8300', ws: true } } },
+  server: { proxy: { '/api': { target: 'http://localhost:8300', ws: true }, '/blob': { target: 'http://localhost:8300' } } },
   test: { include: ['src/**/*.test.ts'] },
 })

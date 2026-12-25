@@ -4,6 +4,7 @@ import { blocker } from '../../lib/setup'
 import { aiPlays, artOf, categories, grouped, levelLabel, metaOf, type Category } from '../../lib/catalog'
 import type { IconName } from '../../lib/icons'
 import { Icon } from '../Icon'
+import '../../games/games.css'
 
 const modeInfo: Record<GameMode, { icon: IconName; tip: string }> = {
   own: { icon: 'phone', tip: 'Cada um no próprio celular' },
@@ -12,7 +13,7 @@ const modeInfo: Record<GameMode, { icon: IconName; tip: string }> = {
 }
 
 /** Jogos da sala por categoria, com filtro e busca. */
-export function GameGrid(p: { games: GameDef[]; players: Player[]; onOpen: (id: string) => void }) {
+export function GameGrid(p: { games: GameDef[]; /** sem a lista (fora da sala), os cartões não dizem quem falta */ players?: Player[]; onOpen: (id: string) => void }) {
   const [cat, setCat] = createSignal<Category | ''>('')
   const [q, setQ] = createSignal('')
   const present = () => categories.filter((c) => p.games.some((g) => metaOf(g.id).cat === c.id))
@@ -42,12 +43,12 @@ export function GameGrid(p: { games: GameDef[]; players: Player[]; onOpen: (id: 
 }
 
 /** Cartão de um jogo: arte, nome, resumo e selos de requisitos. */
-function GameCard(p: { game: GameDef; players: Player[]; onOpen: () => void }) {
+function GameCard(p: { game: GameDef; players?: Player[]; onOpen: () => void }) {
   const g = () => p.game
   const m = () => metaOf(g().id)
   const look = () => lookOf(g().id)
   const [broken, setBroken] = createSignal(false)
-  const why = () => blocker(g(), p.players)
+  const why = () => p.players && blocker(g(), p.players)
   const range = () => { const max = g().max || 12; return g().min === max ? `${max}` : `${g().min}–${g().max ? max : '12+'}` }
   return (
     <div class="g-game" style={{ '--accent': look().color, '--ray1': look().rays[0], '--ray2': look().rays[1] }}>
@@ -70,11 +71,11 @@ function GameCard(p: { game: GameDef; players: Player[]; onOpen: () => void }) {
           <Show when={why()}><span class="g-status">{why()}</span></Show>
         </span>
       </button>
-      <span class="g-modes">
+      <Show when={p.players}><span class="g-modes">
         <For each={g().modes?.length ? g().modes : ['own' as GameMode]}>{(md) => (
           <button type="button" class="g-mode" tabindex="-1" data-tip={modeInfo[md].tip} aria-label={modeInfo[md].tip}><Icon name={modeInfo[md].icon} /></button>
         )}</For>
-      </span>
+      </span></Show>
     </div>
   )
 }

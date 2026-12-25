@@ -4,6 +4,8 @@ import { brandColors, extractPalette } from '../lib/palette'
 import { now, previewEvery, refreshState, setPalette, setShotUrl, shotUrl, state } from '../lib/store'
 import { duration } from '../lib/format'
 import { Icon } from './Icon'
+import { IconBtn } from './IconBtn'
+import { Sheet } from './Sheet'
 import { ShotInterval } from './ShotInterval'
 
 async function paletteFrom(url: string) {
@@ -62,12 +64,22 @@ const np = () => state()?.nowPlaying
 const title = () => np()?.title || np()?.app || 'Projetor'
 const sub = () => `${np()?.app ?? '—'} · ${np()?.playing ? 'tocando' : 'em primeiro plano'}`
 
-function ShotMeta() {
+function ShotMeta(p: { onConfig: () => void }) {
   return (
     <div class="meta">
-      <span><Icon name="camera" /> {shotAt() ? `print há ${duration((now() - shotAt()) / 1000)}` : 'carregando…'}</span>
-      <label>{previewEvery() > 0 ? 'a cada' : 'prints'} <ShotInterval /></label>
+      <span><Icon name="camera" /> {shotAt() ? `print há ${duration((now() - shotAt()) / 1000)}` : previewEvery() > 0 ? 'carregando…' : 'prints desligados'}</span>
+      <IconBtn icon="dots" tip="Opções da prévia" onClick={p.onConfig} />
     </div>
+  )
+}
+
+/** De quanto em quanto tempo tirar print: ajuste raro, atrás do ⋯. Fica fora do vidro, que prenderia a gaveta dentro dele. */
+function ShotConfig(p: { onClose: () => void }) {
+  return (
+    <Sheet title="Prévia da tela" onClose={p.onClose}>
+      <label class="field">Tirar print a cada<ShotInterval /></label>
+      <p class="hint">O projetor só tira print com o painel aberto. Intervalos maiores poupam o aparelho.</p>
+    </Sheet>
   )
 }
 
@@ -76,7 +88,9 @@ const MINI_WIDTH = 320 // miniatura: print em baixa resolucao poupa o projetor e
 /** Prévia coadjuvante: miniatura que leva ao Espelho + o que está tocando. */
 export function NowMini(p: { onOpen: () => void; interval?: boolean }) {
   useShot(() => MINI_WIDTH)
+  const [config, setConfig] = createSignal(false)
   return (
+    <>
     <section class="now-mini glass" aria-label="Tocando agora">
       <button class="thumb" aria-label="Abrir o Espelho" onClick={() => p.onOpen()} data-testid="preview-thumb">
         <Show when={shotUrl()} fallback={<span class="shot sk" />}>
@@ -87,9 +101,11 @@ export function NowMini(p: { onOpen: () => void; interval?: boolean }) {
       <div class="now-text">
         <div class="ttl" data-testid="now-title">{title()}</div>
         <div class="muted now-sub">{black() ? 'Conteúdo protegido: o print vem preto' : sub()}</div>
-        <Show when={p.interval}><ShotMeta /></Show>
+        <Show when={p.interval}><ShotMeta onConfig={() => setConfig(true)} /></Show>
       </div>
     </section>
+    <Show when={config()}><ShotConfig onClose={() => setConfig(false)} /></Show>
+    </>
   )
 }
 
@@ -98,8 +114,10 @@ export function NowPlaying() {
   let box!: HTMLDivElement
   // largura real do card x densidade da tela, limitada a resolucao do projetor
   useShot(() => Math.min(1024, Math.max(160, (box?.clientWidth || 640) * (window.devicePixelRatio || 1))))
+  const [config, setConfig] = createSignal(false)
 
   return (
+    <>
     <section class="now glass" aria-label="Tocando agora">
       <div ref={box} style={{ position: 'relative' }}>
         <Show when={shotUrl()} fallback={<div class="shot" />}>
@@ -117,7 +135,9 @@ export function NowPlaying() {
           <div class="muted" style={{ 'font-size': '12px' }}>{sub()}</div>
         </div>
       </div>
-      <ShotMeta />
+      <ShotMeta onConfig={() => setConfig(true)} />
     </section>
+    <Show when={config()}><ShotConfig onClose={() => setConfig(false)} /></Show>
+    </>
   )
 }

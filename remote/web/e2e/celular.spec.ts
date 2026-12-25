@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
+import { openPage } from './menu'
 import { ensureLogin } from './login'
 
 // Celular estreito (360 px, o do app do celular).
@@ -10,7 +11,7 @@ test.beforeEach(async ({ page, isMobile }) => {
   await expect(page.getByTestId('now-title').locator('visible=true').first()).toBeVisible()
 })
 
-const go = (page: Page, name: string) => page.getByRole('navigation', { name: 'Seções' }).locator('visible=true').getByRole('button', { name }).click()
+const go = openPage
 
 test('abas cabem em uma linha e o botão flutuante não cobre o fim da tela', async ({ page }) => {
   test.slow()

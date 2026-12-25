@@ -1,5 +1,5 @@
 import { For, Show } from 'solid-js'
-import type { RoomState } from '../lib/games'
+import { nameOf, type RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import type { GameUI } from '.'
 import { Spot } from '../components/games/Telao'
@@ -24,7 +24,6 @@ type View = {
 }
 type P = { room: RoomState; link: RoomLink }
 const view = (p: P) => p.room.view as View
-const nameOf = (p: P, id?: string) => p.room.players.find((x) => x.id === id)?.name ?? ''
 const who = (p: P, m: string) => nameOf(p, m === 'X' ? view(p).x : view(p).o)
 const N9 = [0, 1, 2, 3, 4, 5, 6, 7, 8]
 

@@ -12,6 +12,7 @@ import (
 	_ "image/gif" // so o cabecalho, para conferir tipo e tamanho
 	_ "image/jpeg"
 	_ "image/png"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -23,7 +24,8 @@ const (
 	TTL      = time.Minute
 	maxLive  = 4                // com 2 MB cada, no maximo 8 MB de RAM
 	minKeep  = 15 * time.Second // tempo para todas as telas buscarem antes de dar lugar a outro
-	gap      = 3 * time.Second  // entre envios da mesma pessoa
+	burst    = 2                // a mensagem na tela manda imagem e som juntos
+	window   = 6 * time.Second  // no maximo burst envios da mesma pessoa neste intervalo
 	maxSide  = 1024
 	maxSound = 16 // segundos (o navegador corta em 15)
 )
@@ -49,7 +51,7 @@ type Store struct {
 	mu   sync.Mutex
 	live []*Blob // do mais antigo para o mais novo
 	busy map[string]bool
-	last map[string]time.Time
+	last map[string][]time.Time // envios recentes por pessoa
 }
 
 // Begin reserva a vez de owner antes de ler o corpo; chame done ao terminar.
@@ -58,14 +60,16 @@ func (s *Store) Begin(owner string) (done func(), err error) {
 	defer s.mu.Unlock()
 	now := s.Now()
 	if s.busy == nil {
-		s.busy, s.last = map[string]bool{}, map[string]time.Time{}
+		s.busy, s.last = map[string]bool{}, map[string][]time.Time{}
 	}
-	for k, t := range s.last {
-		if now.Sub(t) >= gap {
+	for k, l := range s.last {
+		if l = slices.DeleteFunc(l, func(t time.Time) bool { return now.Sub(t) >= window }); len(l) == 0 {
 			delete(s.last, k)
+		} else {
+			s.last[k] = l
 		}
 	}
-	if _, ok := s.last[owner]; ok || s.busy[owner] {
+	if len(s.last[owner]) >= burst || s.busy[owner] {
 		return nil, ErrWait
 	}
 	s.pruneLocked(now)
@@ -106,7 +110,7 @@ func (s *Store) Put(owner string, data []byte) (path, kind string, err error) {
 	b := &Blob{Kind: kind, Mime: mime, Data: data, id: hex.EncodeToString(raw[:]), at: now}
 	s.live = append(s.live, b)
 	if s.last != nil {
-		s.last[owner] = now
+		s.last[owner] = append(s.last[owner], now)
 	}
 	time.AfterFunc(TTL, s.Prune) // devolve a RAM mesmo sem ninguem pedir mais nada
 	return Prefix + b.id, kind, nil

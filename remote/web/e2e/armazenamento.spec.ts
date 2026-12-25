@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { openPage } from './menu'
 import { ensureLogin } from './login'
 
 test('armazenamento: dados do painel só informam, logs podem ser apagados', async ({ page }) => {
@@ -7,7 +8,7 @@ test('armazenamento: dados do painel só informam, logs podem ser apagados', asy
   await page.route('**/api/logs', (r) => r.fulfill({ json: rep }))
   await ensureLogin(page)
   await page.goto('/')
-  await page.getByRole('button', { name: 'Config', exact: true }).locator('visible=true').first().click()
+  await openPage(page, 'Config')
   await page.getByRole('group', { name: 'Seção da configuração' }).getByRole('button', { name: 'Projetor', exact: true }).click()
   const sub = page.getByRole('button', { name: /Logs|Manutenção|Armazenamento/ }).locator('visible=true').first()
   if (!(await page.getByTestId('devlogs').isVisible())) await sub.click()

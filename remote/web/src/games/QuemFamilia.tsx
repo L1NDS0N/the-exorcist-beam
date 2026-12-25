@@ -3,7 +3,8 @@ import type { RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import type { GameUI } from '.'
 import { Face, Spot, Stamp, Tarja, useAnswered } from '../components/games/Telao'
-import { aiList, repertorio, shuffled } from '../lib/repertorio'
+import { aiList, repertorio } from '../lib/repertorio'
+import { shuffle } from '../lib/util'
 import { loadConfig } from '../lib/assistant'
 import { Spinner } from '../components/AsyncButton'
 
@@ -55,10 +56,10 @@ function Options(p: { start: (o: unknown) => void }) {
     let bank: string[] = []
     try {
       const r = await repertorio<Rep>('quemdafamilia')
-      bank = shuffled(r.perguntas.filter((x) => x.f || !o().family)).map((x) => x.q)
+      bank = shuffle(r.perguntas.filter((x) => x.f || !o().family)).map((x) => x.q)
     } catch { /* o projetor tem uma reserva */ }
     setBusy('')
-    p.start({ rounds: o().rounds, seconds: o().seconds, noSelf: o().noSelf, extra: o().extra.split(/[\n,]/).map((s) => s.trim()).filter(Boolean), prompts: [...shuffled(custom), ...bank].slice(0, 300) })
+    p.start({ rounds: o().rounds, seconds: o().seconds, noSelf: o().noSelf, extra: o().extra.split(/[\n,]/).map((s) => s.trim()).filter(Boolean), prompts: [...shuffle(custom), ...bank].slice(0, 300) })
   }
   return (
     <div class="g-options">

@@ -96,6 +96,7 @@ type Server struct {
 	SelfSignup    bool   `json:"selfSignup"`    // contas novas pelo app/painel, confirmadas no projetor
 	DuckDNSOff    bool   `json:"duckdnsOff"`    // acesso externo desligado sem perder dominio e token
 	Guest         bool   `json:"guest"`         // modo convidado: quem nao e admin so usa controle e midia
+	AutoUpdate    bool   `json:"autoUpdate"`    // instala a release nova sozinho quando o projetor esta parado
 	Notify        Notify `json:"notify"`        // avisos na tela do projetor
 }
 
@@ -117,7 +118,7 @@ func Defaults() Values {
 	return Values{
 		Idle:      Idle{Enabled: true, Minutes: 5, WarnSeconds: 30, KeepIfPlaying: true, KeepIfPanel: true},
 		Thermal:   Thermal{Enabled: true, LimitC: 85, NoReplySeconds: 60, ReAlertDeltaC: 3},
-		Server:    Server{ApproveLogins: true, SelfSignup: true, Notify: Notify{Connect: true, Chat: "who", Updates: true}},
+		Server:    Server{ApproveLogins: true, SelfSignup: true, AutoUpdate: true, Notify: Notify{Connect: true, Chat: "who", Updates: true}},
 		Telemetry: Telemetry{Seconds: 30},
 		Audio:     Audio{Profile: "off", Bands: make([]float64, len(AudioBands))},
 	}

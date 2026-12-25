@@ -2,6 +2,8 @@
  * memegen.link (código aberto, MIT, sem chave): modelos clássicos de meme com texto.
  * Serve WebP (inclusive animado) com CORS aberto; o projetor guarda só a URL.
  */
+import { fold } from './util'
+
 export const MEMEGEN_CREDIT = 'Memes: memegen.link, código aberto (MIT), modelos de terceiros'
 export const MEMEGEN_LICENSE = 'https://github.com/jacebrowning/memegen'
 const API = 'https://api.memegen.link'
@@ -26,7 +28,6 @@ export function memeText(s: string): string {
 export const memeUrl = (id: string, top = '', bottom = '', width?: number) =>
   `${API}/images/${encodeURIComponent(id)}${top || bottom ? `/${encodeURIComponent(memeText(top))}/${encodeURIComponent(memeText(bottom))}` : ''}.webp${width ? `?width=${width}` : ''}`
 
-const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 export const findMemes = (list: Meme[], q: string) => {
   const t = fold(q.trim())
   return t ? list.filter((m) => fold(`${m.id} ${m.name} ${m.keywords.join(' ')}`).includes(t)) : list

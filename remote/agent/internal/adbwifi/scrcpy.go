@@ -60,6 +60,7 @@ type MirrorOpts struct {
 	BitRate            int
 	MaxFPS             int
 	Audio              bool
+	OnDisplay          func(id string) // avisa o numero da tela virtual criada
 }
 
 func (o MirrorOpts) args(scid string) []string {
@@ -113,6 +114,9 @@ func Mirror(ctx context.Context, c *Conn, jar []byte, o MirrorOpts, out chan<- P
 			n, err := sh.Read(b)
 			if n > 0 {
 				log.Printf("scrcpy: %s", strings.TrimSpace(string(b[:n])))
+				if id := displayID(string(b[:n])); id != "" && o.OnDisplay != nil {
+					go o.OnDisplay(id)
+				}
 			}
 			if err != nil {
 				return
