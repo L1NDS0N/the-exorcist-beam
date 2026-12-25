@@ -31,6 +31,11 @@ type Manager struct {
 	state  string // ocioso, pareando, conectando, espelhando, erro
 	msg    string
 	cancel context.CancelFunc
+
+	// com o espelho no ar: tela virtual, comandos no celular e os apps dele (apps.go)
+	display string
+	shell   func(string) (string, error)
+	apps    []string
 }
 
 // Found e um servico achado por mDNS (espelho de mdns.Found, sem dependencia).
@@ -48,12 +53,14 @@ type Status struct {
 	Msg    string `json:"msg,omitempty"`
 	Paired bool   `json:"paired"`
 	Phone  string `json:"phone,omitempty"`
+	// Apps do celular que da para abrir na tela virtual; vazio sem espelho.
+	Apps []string `json:"apps,omitempty"`
 }
 
 func (m *Manager) Status() Status {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	st := Status{State: m.state, Msg: m.msg}
+	st := Status{State: m.state, Msg: m.msg, Apps: m.apps}
 	if st.State == "" {
 		st.State = "ocioso"
 	}
@@ -218,6 +225,8 @@ func (m *Manager) mirror(ctx context.Context, k *rsa.PrivateKey, p phoneInfo, o 
 	go func() { <-ctx.Done(); rc.Close(); c.Close() }()
 	out := make(chan Packet, 64)
 	errc := make(chan error, 1)
+	defer m.forgetApps()
+	o.OnDisplay = func(id string) { m.ready(id, c.Shell) }
 	go func() { errc <- Mirror(ctx, c, jar, o, out); close(out) }()
 	m.set("espelhando", "")
 	alive := time.NewTicker(5 * time.Second)

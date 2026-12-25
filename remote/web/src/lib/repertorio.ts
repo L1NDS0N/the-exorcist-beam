@@ -23,13 +23,6 @@ export async function repertorio<T extends { versao: string }>(jogo: string): Pr
   }
 }
 
-/** Embaralha uma cópia. */
-export const shuffled = <T,>(xs: T[]): T[] => {
-  const a = [...xs]
-  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] }
-  return a
-}
-
 /** Pede à IA deste navegador uma lista curta de textos. */
 export async function aiList(pedido: string, n = 8): Promise<string[]> {
   if (!loadConfig()) throw new Error('Configure uma IA no Assistente primeiro')

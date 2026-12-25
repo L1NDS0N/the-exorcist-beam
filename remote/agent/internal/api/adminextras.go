@@ -15,7 +15,6 @@ import (
 	"net"
 	"net/http"
 	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -113,8 +112,12 @@ func (s *Server) updateAvail() *UpdateInfo {
 }
 
 // WatchUpdates consulta a release estavel ao ligar (depois de 2 min, com a rede de pe) e 1 vez por dia.
-// So avisa: a instalacao espera o OK no app do projetor, com as notas na tela.
+// Com a atualizacao automatica ligada, instala quando o projetor ficar parado (autoupdate.go); desligada,
+// so avisa, e a instalacao espera o OK no app do projetor, com as notas na tela.
 func (s *Server) WatchUpdates(ctx context.Context) {
+	if s.Auto != nil {
+		s.autoFinish(ctx)
+	}
 	wait := 2 * time.Minute
 	notified := ""
 	for {
@@ -138,6 +141,17 @@ func (s *Server) WatchUpdates(ctx context.Context) {
 			s.avail = &UpdateInfo{Tag: rel.Tag, Notes: rel.Notes}
 		}
 		s.mu.Unlock()
+		if newer && s.autoOn() {
+			c, cancel := context.WithTimeout(ctx, wait) // sem parada em 1 dia: consulta a release de novo
+			if err := s.autoInstall(c, rel); err != nil {
+				log.Printf("atualizacao automatica: %v", err)
+				wait = time.Hour
+			} else if c.Err() != nil {
+				wait = time.Second
+			}
+			cancel()
+			continue
+		}
 		if newer && rel.Tag != notified && s.serverCfg().Notify.Updates {
 			notified = rel.Tag
 			s.notice("Atualização disponível", "Versão "+rel.Tag+". Abra The Exorcist Beam, aba Servidor, para ver as notas e instalar.")
@@ -153,8 +167,7 @@ type apkFetcher interface {
 // adminUpdateAPK baixa o APK da release, confere o hash e instala se for diferente do instalado.
 // A instalacao fecha o app, por isso responde antes e reabre o app depois.
 func (s *Server) adminUpdateAPK(w http.ResponseWriter, r *http.Request) {
-	f, ok := s.Update.(apkFetcher)
-	if !ok || s.Runner == nil {
+	if _, ok := s.Update.(apkFetcher); !ok || s.Runner == nil {
 		http.Error(w, "atualização do app indisponível", http.StatusNotImplemented)
 		return
 	}
@@ -165,33 +178,26 @@ func (s *Server) adminUpdateAPK(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "não deu para consultar o GitHub: "+err.Error(), http.StatusBadGateway)
 		return
 	}
-	dst := filepath.Join(s.TmpDir, "beam-update.apk")
-	sum, err := f.FetchAPK(ctx, rel, dst)
+	dst, err := s.fetchAPK(ctx, rel)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadGateway)
 		return
 	}
-	if out, err := s.Runner.Run(ctx, "pm", "path", "io.hy300.painel"); err == nil {
-		cur := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(string(out)), "package:"))
-		if cur != "" && fileSum(cur) == sum {
-			os.Remove(dst)
-			writeJSON(w, map[string]any{"same": true, "version": rel.Tag})
-			return
-		}
+	writeJSON(w, map[string]any{"same": dst == "", "version": rel.Tag})
+	if dst == "" {
+		return
 	}
-	writeJSON(w, map[string]any{"same": false, "version": rel.Tag})
 	go func() {
 		time.Sleep(time.Second)
-		c, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
-		defer cancel()
 		defer os.Remove(dst)
-		out, err := s.Runner.Run(c, "pm", "install", "-r", dst)
-		if err != nil || !strings.Contains(string(out), "Success") {
-			log.Printf("atualizacao do app falhou: %v %s", err, strings.TrimSpace(string(out)))
+		if err := s.installAPK(dst); err != nil {
+			log.Printf("atualizacao do app falhou: %v", err)
 			s.notice("Atualização do app", "Não deu para instalar o app novo. O atual continua.")
 			return
 		}
 		log.Printf("atualizacao: app da %s instalado", rel.Tag)
+		c, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		defer cancel()
 		_, _ = s.Runner.Run(c, "am", "start", "-n", "io.hy300.painel/.MainActivity")
 		if s.serverCfg().Notify.Updates {
 			s.notice("Atualizado para a "+rel.Tag, firstLines(rel.Notes, 6))

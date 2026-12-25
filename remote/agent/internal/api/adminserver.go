@@ -34,6 +34,7 @@ func (s *Server) adminServer(w http.ResponseWriter, r *http.Request) {
 		ApproveLogins *bool `json:"approveLogins"`
 		DuckDNS       *bool `json:"duckdns"`
 		Guest         *bool `json:"guest"`
+		AutoUpdate    *bool `json:"autoUpdate"`
 		Notify        *struct {
 			Connect *bool   `json:"connect"`
 			Chat    *string `json:"chat"`
@@ -64,6 +65,9 @@ func (s *Server) adminServer(w http.ResponseWriter, r *http.Request) {
 		}
 		if b.Guest != nil {
 			v.Server.Guest = *b.Guest
+		}
+		if b.AutoUpdate != nil {
+			v.Server.AutoUpdate = *b.AutoUpdate
 		}
 		if n := b.Notify; n != nil {
 			if n.Connect != nil {

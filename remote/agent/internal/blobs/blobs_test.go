@@ -85,11 +85,17 @@ func TestLimites(t *testing.T) {
 	}
 	s.Put("ana", pic(4))
 	done()
+	done, err = s.Begin("ana") // imagem e som da mesma mensagem vao em seguida
+	if err != nil {
+		t.Fatal("o som logo depois da imagem", err)
+	}
+	s.Put("ana", wav(1))
+	done()
 	if _, err := s.Begin("ana"); !errors.Is(err, ErrWait) {
 		t.Fatal("intervalo entre envios", err)
 	}
-	now = now.Add(gap)
-	for range maxLive - 1 {
+	now = now.Add(window)
+	for range maxLive - 2 {
 		s.Put("bia", pic(4))
 	}
 	if _, err := s.Begin("ana"); !errors.Is(err, ErrBusy) {

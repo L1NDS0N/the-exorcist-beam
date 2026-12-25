@@ -1,63 +1,19 @@
-import { For, Match, Show, Switch, createSignal, onCleanup, onSettled } from 'solid-js'
-import { api, type CastState, type PlayerStatus } from '../lib/api'
+import { Show, createSignal, onCleanup, onSettled } from 'solid-js'
+import { api, type CastItem, type CastState, type PlayerStatus } from '../lib/api'
 import { notify } from '../lib/store'
 import { guest, mayTalk } from '../lib/auth'
 import { CardHead } from '../components/CardHead'
 import { Icon } from '../components/Icon'
 import { IconBtn } from '../components/IconBtn'
 import { CastPlayer } from '../components/CastPlayer'
+import { Skeleton } from '../components/Skeleton'
+import { SortList } from '../components/SortList'
 import type { IconName } from '../lib/icons'
-import { canCamera, canShare, facing, flipCamera, hasTorch, inApp, micOn, toggleMic, isAndroid, openPhoneMirror, phoneApkUrl, shareMsg, shareSource, shareState, startCamera, startShare, stopShare, toggleTorch, torchOn } from '../lib/share'
-import { AsyncButton } from '../components/AsyncButton'
-import { AdbMirrorCard } from './AdbMirrorCard'
+import { moveTo } from '../lib/sort'
+import { thumbOf } from '../lib/thumb'
 import { canTalk, talkDown, talkLevel, talkMsg, talkState, talkUp } from '../lib/talk'
 
-const kindIcon = (k: string): IconName => (k === 'audio' ? 'volUp' : k === 'image' ? 'camera' : k === 'web' ? 'link' : 'play')
-
-/** Celular Android: o app emissor (Beam Espelho) manda tela + som; o painel so entrega o ticket. */
-function PhoneMirror() {
-  const go = async () => {
-    try {
-      const { ticket } = await api.phoneTicket()
-      openPhoneMirror(location.origin, ticket)
-    } catch (e) { notify((e as Error).message) }
-  }
-  return (
-    <>
-      <AsyncButton class="primary" run={go} tip="Abre o app Beam Espelho para mandar a tela e o som do celular ao projetor" testid="phone-mirror">
-        <Icon name="screenShare" /> Espelhar a tela do celular
-      </AsyncButton>
-      <Show when={!inApp()}><p class="hint">Precisa do app <b>Beam Espelho</b> (Android 10+); sem ele, o botão leva ao download. <a href={phoneApkUrl} data-tip="Baixar o app emissor (APK)">Baixar o app</a></p></Show>
-    </>
-  )
-}
-
-function ShareCard() {
-  return (
-    <section class="card">
-      <CardHead title="Compartilhar tela" info="Como no Meet: escolha a tela inteira, uma janela ou uma aba do navegador. O vídeo vai direto para o projetor pela rede local, sem passar pela internet. Abas compartilham o som também." />
-      <Show when={canShare && !isAndroid} fallback={isAndroid ? <PhoneMirror /> :
-        <p class="hint">O navegador do celular não permite compartilhar a tela. Use num computador (Chrome, Edge ou Firefox), o app Beam Espelho num Android, ou envie fotos e vídeos abaixo.</p>
-      }>
-        <Switch>
-          <Match when={shareState() === 'off' || shareState() === 'error' || shareSource() !== 'screen'}>
-            <button class="primary with-icon" onClick={startShare} data-testid="share-start">
-              <Icon name="screenShare" /> Compartilhar tela, janela ou aba
-            </button>
-          </Match>
-          <Match when={true}>
-            <div class="share-live">
-              <span class={shareState() === 'live' ? 'dot on' : 'dot'} />
-              <span class="grow">{shareState() === 'live' ? 'Ao vivo no projetor' : shareState() === 'starting' ? 'Escolha o que compartilhar…' : 'Abrindo no projetor…'}</span>
-              <button class="with-icon" onClick={() => stopShare()} data-testid="share-stop"><Icon name="stop" /> Parar</button>
-            </div>
-          </Match>
-        </Switch>
-        <Show when={shareMsg() && shareSource() === 'screen'}><p class="error">{shareMsg()}</p></Show>
-      </Show>
-    </section>
-  )
-}
+const kindIcon = (k: string): IconName => (k === 'audio' ? 'volUp' : k === 'image' ? 'photo' : k === 'web' ? 'link' : 'play')
 
 /** Falar no projetor ao vivo (#12): segure para falar, como interfone. */
 function TalkCard() {
@@ -84,52 +40,15 @@ function TalkCard() {
     </section>
   )
 }
-/** Camera do celular ao vivo no projetor (#8), pelo mesmo caminho WebRTC do compartilhar tela. */
-function CameraCard() {
-  const live = () => shareSource() === 'camera' && shareState() !== 'off' && shareState() !== 'error'
-  return (
-    <section class="card">
-      <CardHead title="Câmera ao vivo" info="Mostra a câmera do celular na parede, pela rede local. O som só vai se você ligar o Microfone. Com o celular bloqueado ou em outro app, o navegador pausa a câmera." />
-      <Show when={canCamera} fallback={
-        <p class="hint">A câmera só funciona pelo endereço seguro (Config › Endereço seguro).</p>
-      }>
-        <Show when={live()} fallback={
-          <button class="primary with-icon" onClick={startCamera} data-testid="camera-start"><Icon name="camera" /> Mostrar a câmera no projetor</button>
-        }>
-          <div class="share-live">
-            <span class={shareState() === 'live' ? 'dot on' : 'dot'} />
-            <span class="grow">{shareState() === 'live' ? 'Câmera ao vivo no projetor' : 'Abrindo no projetor…'}</span>
-            <button class="with-icon" onClick={() => stopShare()} data-testid="camera-stop"><Icon name="stop" /> Parar</button>
-          </div>
-          <div class="row">
-            <button class="with-icon" onClick={flipCamera} data-testid="camera-flip">
-              <Icon name="cameraRotate" /> {facing() === 'environment' ? 'Usar a frontal' : 'Usar a traseira'}
-            </button>
-            <AsyncButton class={micOn() ? 'primary' : ''} run={toggleMic} testid="camera-mic">
-              <Icon name="mic" /> {micOn() ? 'Desligar microfone' : 'Microfone'}
-            </AsyncButton>
-            <span class="info" tabindex="0" aria-label="Sobre o microfone" data-tip="Perto do projetor o som volta para o microfone e pode dar microfonia (apito). Afaste o celular ou abaixe o volume.">i</span>
-            <Show when={hasTorch()}>
-              <button class="with-icon" aria-pressed={String(torchOn()) as 'true' | 'false'} onClick={toggleTorch}>
-                <Icon name="bulb" /> {torchOn() ? 'Apagar lanterna' : 'Lanterna'}
-              </button>
-            </Show>
-          </div>
-        </Show>
-        <Show when={shareMsg() && shareSource() === 'camera'}><p class="error">{shareMsg()}</p></Show>
-      </Show>
-    </section>
-  )
-}
-
-/** Enviar midia e compartilhar tela. So consulta o estado do player enquanto esta tela esta aberta. */
+/** Enviar mídia: o player em cima, a fila e o campo para juntar mais. So consulta o estado do player enquanto esta tela esta aberta. */
 export function Media() {
   const [st, setSt] = createSignal<CastState | null>(null)
   const [sending, setSending] = createSignal('')
+  const [ready, setReady] = createSignal(false) // a tela nasce pronta: o player não empurra o botão de falar depois
   let holdUntil = 0 // o player demora a gravar o estado: logo apos um comando, a leitura ainda e a antiga
   const load = () => api.cast().then((v) => { if (Date.now() >= holdUntil) setSt(v) }).catch(() => {})
   let timer = 0
-  onSettled(() => { load(); timer = window.setInterval(() => { if (document.visibilityState === 'visible') load() }, 2000) })
+  onSettled(() => { load().finally(() => setReady(true)); timer = window.setInterval(() => { if (document.visibilityState === 'visible') load() }, 2000) })
   onCleanup(() => clearInterval(timer))
   const ctl = async (cmd: string, v = '', patch: Partial<PlayerStatus> = {}) => {
     const cur = st()
@@ -147,7 +66,10 @@ export function Media() {
     const fs = Array.from(file.files ?? [])
     for (const [i, f] of fs.entries()) {
       setSending(`${f.name} (${i + 1}/${fs.length})`)
-      try { await api.castUpload(f, i === 0 && !st()?.status) } catch (e) { notify((e as Error).message) }
+      try {
+        const it = await api.castUpload(f, i === 0 && !st()?.status)
+        thumbOf(f).then((b) => b && api.castThumb(it.id, b)).then(load).catch(() => {}) // sem miniatura, fica o ícone
+      } catch (e) { notify((e as Error).message) }
     }
     setSending(''); file.value = ''; load()
   }
@@ -158,47 +80,52 @@ export function Media() {
     try { await api.castLink(link.value, true); link.value = ''; load() } catch (err) { notify((err as Error).message) }
   }
   const s = () => st()?.status
+  const reorder = async (id: string, to: number) => {
+    const cur = st()!
+    const playing = cur.queue[cur.current]?.id
+    const queue = moveTo(cur.queue, cur.queue.findIndex((x) => x.id === id), to)
+    setSt({ ...cur, queue, current: Math.max(0, queue.findIndex((x) => x.id === playing)) })
+    holdUntil = Infinity
+    try { await api.castMove(id, to) } catch (e) { notify((e as Error).message) }
+    holdUntil = 0; load()
+  }
   return (
-    <>
-      <Show when={!guest()}>
-        <Show when={mayTalk()}><TalkCard /></Show>
-        <CameraCard />
-        <ShareCard />
-        <AdbMirrorCard />
-      </Show>
-
-      <section class="card">
-        <CardHead title="Enviar mídia" info="Vídeos, músicas e fotos vão para o projetor e tocam no player dele. Links de YouTube abrem no app de YouTube do projetor. Os arquivos são apagados ao sair da fila." />
-        <label class={sending() ? 'drop busy' : 'drop'}>
-          <Icon name="upload" />
-          <span>{sending() ? `Enviando ${sending()}…` : 'Escolher vídeos, músicas ou fotos'}</span>
-          <input ref={file} type="file" multiple accept="video/*,audio/*,image/*,.mkv,.m3u8" onChange={send} disabled={!!sending()} data-testid="cast-file" />
-        </label>
-        <form onSubmit={addLink} class="link-row">
-          <input ref={link} type="url" placeholder="Ou cole um link (YouTube, mp4, mp3, m3u8…)" aria-label="Link de mídia" data-testid="cast-link" />
-          <button class="primary with-icon" type="submit"><Icon name="play" /> Tocar</button>
-        </form>
-      </section>
-
+    <Show when={ready()} fallback={<section class="card"><Skeleton n={3} /></section>}>
       <Show when={s()}>
-        {(p) => <CastPlayer s={p()} ctl={ctl} step={(n) => api.castPlay('', n).then(load).catch((e) => notify((e as Error).message))} />}
+        {(p) => <CastPlayer s={p()} place={st()!.queue.length > 1 ? `${st()!.current + 1} de ${st()!.queue.length} na fila` : ''} ctl={ctl} step={(n) => api.castPlay('', n).then(load).catch((e) => notify((e as Error).message))} />}
       </Show>
 
       <Show when={st()?.queue.length}>
         <section class="card">
           <h2>Fila</h2>
-          <div class="queue">
-            <For each={st()!.queue}>{(it, i) => (
-              <div class={i() === st()!.current ? 'q-item current' : 'q-item'} data-testid="cast-item">
-                <Icon name={kindIcon(it.kind)} />
-                <span class="q-name">{it.name}</span>
-                <IconBtn icon="play" tip={`Tocar ${it.name}`} onClick={() => api.castPlay(it.id, 0).then(load)} />
-                <IconBtn icon="close" tip="Tirar da fila" onClick={() => api.castRemove(it.id).then(load)} />
-              </div>
-            )}</For>
-          </div>
+          <SortList<CastItem> class="queue" items={st()!.queue} id={(x) => x.id} name={(x) => x.name} onMove={reorder}
+            rowClass={(x) => (x.id === st()!.queue[st()!.current]?.id ? 'q-item current' : 'q-item')} rowTestid="cast-item">{(x) => (
+            <>
+              <Show when={x().thumb || (x().kind === 'image' && x().file)} fallback={<Icon name={kindIcon(x().kind)} />}>
+                <img class="q-thumb" src={`/api/cast/${x().id}/photo${x().thumb ? '?mini' : ''}`} alt="" width="40" height="40" loading="lazy" decoding="async" />
+              </Show>
+              <span class="q-name">{x().name}</span>
+              <IconBtn icon="play" tip={`Tocar ${x().name}`} onClick={() => api.castPlay(x().id, 0).then(load)} />
+              <IconBtn icon="close" tip="Tirar da fila" onClick={() => api.castRemove(x().id).then(load)} />
+            </>
+          )}</SortList>
         </section>
       </Show>
-    </>
+
+      <section class="card">
+        <CardHead title="Enviar mídia" info="Vídeos, músicas e fotos vão para o projetor e tocam no player dele. Links de YouTube abrem no app de YouTube do projetor. Os arquivos são apagados ao sair da fila." />
+        <form onSubmit={addLink} class="link-row">
+          <label class={sending() ? 'icon-btn attach busy' : 'icon-btn attach'} data-tip="Escolher vídeos, músicas ou fotos">
+            <Icon name={sending() ? 'loader' : 'paperclip'} />
+            <input ref={file} type="file" multiple accept="video/*,audio/*,image/*,.mkv,.m3u8" aria-label="Escolher vídeos, músicas ou fotos" onChange={send} disabled={!!sending()} data-testid="cast-file" />
+          </label>
+          <input ref={link} type="url" placeholder="Cole um link ou escolha arquivos" aria-label="Link de mídia" data-testid="cast-link" />
+          <button class="primary with-icon" type="submit"><Icon name="play" /> Tocar</button>
+        </form>
+        <Show when={sending()} fallback={<span class="hint">YouTube, mp4, mp3, m3u8 e fotos.</span>}><span class="hint" role="status">Enviando {sending()}…</span></Show>
+      </section>
+
+      <Show when={!guest() && mayTalk()}><TalkCard /></Show>
+    </Show>
   )
 }

@@ -1,5 +1,5 @@
 import { For, Show } from 'solid-js'
-import type { RoomState } from '../lib/games'
+import { nameOf, type RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import type { GameUI } from '.'
 import { Face, Spot, Stamp, Tarja, useAnswered } from '../components/games/Telao'
@@ -27,7 +27,6 @@ type View = {
 }
 type P = { room: RoomState; link: RoomLink }
 const view = (p: P) => p.room.view as View
-const nameOf = (p: P, id?: string) => p.room.players.find((x) => x.id === id)?.name ?? ''
 const roleLabel: Record<Role, string> = { assassino: '🔪 Assassino', detetive: '🕵️ Detetive', cidadao: '🏡 Cidadão' }
 
 /** Lista de pessoas para escolher (vítima, investigado ou voto). */

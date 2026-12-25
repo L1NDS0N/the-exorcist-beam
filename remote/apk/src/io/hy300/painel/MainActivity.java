@@ -361,6 +361,11 @@ public class MainActivity extends Activity {
         header(list, "Diagnóstico");
         row(list, "Wi-Fi e teste de conexão (IP e DuckDNS)", button("Testar", v -> diagnose()));
         header(list, "Atualização");
+        if (s.has("autoUpdate")) {
+            boolean auto = s.optBoolean("autoUpdate");
+            row(list, "Atualizar sozinho quando ninguém estiver usando: " + onOff(auto), button(auto ? "Desligar" : "Ligar",
+                    v -> saveServer("{\"autoUpdate\":" + !auto + "}", false)));
+        }
         JSONObject avail = s.optJSONObject("update");
         if (avail != null) note(list, "Versão " + avail.optString("tag") + " disponível (verificada automaticamente ao ligar e 1 vez por dia).");
         row(list, "Versão instalada: " + s.optString("version"), button(avail != null ? "Ver notas e instalar" : "Procurar atualização", v -> checkUpdate()));

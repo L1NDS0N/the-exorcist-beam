@@ -17,6 +17,8 @@ function persisted<T>(key: string, initial: T) {
 
 // Padrao: 1 print por minuto
 export const [previewEvery, setPreviewEvery] = persisted('hy300.previewEvery', 60)
+/** No PC, a coluna do controle ao lado das telas. */
+export const [asideOn, setAsideOn] = persisted('hy300.aside', true)
 export const [ambientOn, setAmbientOn] = persisted('hy300.ambient', true)
 
 const [rawShortcuts, saveShortcuts] = persisted<ShortcutId[] | null>('hy300.shortcuts', null)

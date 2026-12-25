@@ -1,5 +1,5 @@
 import { For, Match, Show, Switch, createEffect, createSignal, onCleanup } from 'solid-js'
-import { names, type RoomState } from '../lib/games'
+import { nameOf, names, type RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import { notify } from '../lib/store'
 import type { GameUI } from '.'
@@ -28,7 +28,6 @@ type View = {
 type P = { room: RoomState; link: RoomLink }
 const view = (p: P) => p.room.view as View
 const who = (p: P, ids: string[]) => names(p.room.players.filter((x) => ids.includes(x.id)).map((x) => x.name))
-const nameOf = (p: P, id?: string) => p.room.players.find((x) => x.id === id)?.name ?? ''
 
 const SAVED = 'hy300.stopimg'
 const defaults = { letters: 4, rounds: 3, seconds: 90 }

@@ -1,6 +1,6 @@
 import { For, Show, createEffect, createSignal } from 'solid-js'
 import type { JSX } from '@solidjs/web'
-import type { RoomState } from '../lib/games'
+import { nameOf, type RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import { cellQuad, cells, fits, occupied, pts, randomFleet, rotate, sectorPoint, type BoardView, type NavalView, type Ship } from '../lib/naval'
 import { Icon } from '../components/Icon'
@@ -11,7 +11,6 @@ import { Spinner } from '../components/AsyncButton'
 
 type P = { room: RoomState; link: RoomLink }
 const view = (p: P) => p.room.view as NavalView
-const nameOf = (p: P, id?: string) => p.room.players.find((x) => x.id === id)?.name ?? ''
 const fleetKey = (l: Ship[]) => l.map((s) => `${s.x},${s.y},${s.len},${s.v ? 1 : 0}`).join(';')
 const res = { agua: 'Água', fogo: 'Fogo!', afundou: 'Afundou!' }
 

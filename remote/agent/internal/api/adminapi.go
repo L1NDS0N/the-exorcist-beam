@@ -42,6 +42,7 @@ type AdminStatus struct {
 	Guest      bool            `json:"guest"`
 	Notify     settings.Notify `json:"notify"`
 	Update     *UpdateInfo     `json:"update,omitempty"` // achada pela verificacao automatica
+	AutoUpdate bool            `json:"autoUpdate"`       // instala sozinho quando o projetor esta parado
 }
 
 func (s *Server) adminRoutes(m *http.ServeMux) {
@@ -95,6 +96,7 @@ func (s *Server) adminStatus(w http.ResponseWriter, _ *http.Request) {
 		Version: s.Version, Port: s.port(), HTTPS: s.TLS, Pin: s.CertPin, Root: s.Auth.Root(),
 		Users: len(s.Auth.Users()), Sessions: len(s.Auth.Sessions())}
 	st.DuckDNSOff, st.Guest, st.Notify, st.Update = cfg.DuckDNSOff, cfg.Guest, cfg.Notify, s.updateAvail()
+	st.AutoUpdate = cfg.AutoUpdate
 	if s.Config != nil && s.Config.Get().DuckDNS.HasToken {
 		st.DuckDNS = s.Config.Get().DuckDNS.Domain
 	}
@@ -196,11 +198,15 @@ func (s *Server) adminStop(w http.ResponseWriter, _ *http.Request) {
 	if f, ok := w.(http.Flusher); ok {
 		f.Flush()
 	}
-	exit := s.Exit
-	if exit == nil {
-		exit = func() { os.Exit(0) }
+	go func() { time.Sleep(300 * time.Millisecond); s.exit() }()
+}
+
+func (s *Server) exit() {
+	if s.Exit != nil {
+		s.Exit()
+		return
 	}
-	go func() { time.Sleep(300 * time.Millisecond); exit() }()
+	os.Exit(0)
 }
 
 // qrRows codifica o texto como linhas da matriz ("0101,1100,...").

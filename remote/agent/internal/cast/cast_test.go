@@ -1,12 +1,16 @@
 package cast
 
 import (
+	"bytes"
 	"context"
+	"image"
+	"image/jpeg"
 	"io"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestFilaCheiaNaoApagaOqueToca(t *testing.T) {
@@ -115,11 +119,97 @@ func TestEnviosJuntosNaoEnchemODisco(t *testing.T) {
 	if _, err := aw.Write(make([]byte, 4*mb)); err != nil { // o primeiro ja ocupou quase tudo e segue aberto
 		t.Fatal(err)
 	}
+	// Write volta quando o ultimo pedaco foi lido, um instante antes de ir ao disco: sem esperar,
+	// as vezes o recusado era o primeiro, e o segundo cabia
+	for i := 0; c.Room(c.Dir) > 2*mb; i++ {
+		if i > 500 {
+			t.Fatal("o primeiro envio nao chegou ao disco")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
 	if _, err := c.Upload("b.mp4", strings.NewReader(strings.Repeat("x", 4*mb))); err == nil || !strings.Contains(err.Error(), "sem espaço") {
 		t.Fatalf("o segundo envio devia parar: %v", err)
 	}
 	aw.Close()
 	if err := <-done; err != nil {
 		t.Fatalf("o primeiro devia terminar: %v", err)
+	}
+}
+
+func TestMoverNaFila(t *testing.T) {
+	c := &Caster{Dir: t.TempDir(), MaxBytes: 1 << 20, Run: func(context.Context, string, ...string) ([]byte, error) { return nil, nil }}
+	var ids []string
+	for _, n := range []string{"a", "b", "c", "d"} {
+		it, _ := c.AddLink("https://exemplo.com/"+n+".mp4", "")
+		ids = append(ids, it.ID)
+	}
+	c.Play(context.Background(), ids[1], 0)
+	order := func() string {
+		q, cur := c.Queue()
+		s := ""
+		for i, it := range q {
+			s += strings.TrimSuffix(it.Name, ".mp4")
+			if i == cur {
+				s += "*"
+			}
+		}
+		return s
+	}
+	for _, x := range []struct {
+		id   string
+		to   int
+		want string
+	}{{ids[3], 0, "dab*c"}, {ids[1], 3, "dacb*"}, {ids[0], 1, "dacb*"}} {
+		if err := c.Move(x.id, x.to); err != nil || order() != x.want {
+			t.Fatal(err, order(), "esperado", x.want)
+		}
+	}
+	if c.Move("nada", 0) == nil || c.Move(ids[0], 4) == nil || c.Move(ids[0], -1) == nil {
+		t.Fatal("aceitou posicao invalida")
+	}
+}
+
+func TestSoFotoEnviadaViraMiniatura(t *testing.T) {
+	c := &Caster{Dir: t.TempDir(), MaxBytes: 1 << 20}
+	img, _ := c.Upload("praia.jpg", strings.NewReader("x"))
+	vid, _ := c.Upload("praia.mp4", strings.NewReader("x"))
+	link, _ := c.AddLink("https://exemplo.com/a.jpg", "")
+	if _, ok := c.Photo(img.ID); !ok {
+		t.Fatal("foto enviada deveria abrir")
+	}
+	for _, id := range []string{vid.ID, link.ID, "../x"} {
+		if _, ok := c.Photo(id); ok {
+			t.Fatal("so foto enviada", id)
+		}
+	}
+}
+
+func TestMiniaturaDoVideo(t *testing.T) {
+	c := &Caster{Dir: t.TempDir(), MaxBytes: 1 << 20}
+	vid, _ := c.Upload("praia.mp4", strings.NewReader("x"))
+	link, _ := c.AddLink("https://exemplo.com/a.mp4", "")
+	pic := func(w, h int) []byte {
+		var b bytes.Buffer
+		jpeg.Encode(&b, image.NewGray(image.Rect(0, 0, w, h)), nil)
+		return b.Bytes()
+	}
+	for name, err := range map[string]error{
+		"nao e jpeg": c.SetThumb(vid.ID, []byte("<svg onload=x>")), "grande": c.SetThumb(vid.ID, pic(2000, 10)),
+		"link": c.SetThumb(link.ID, pic(160, 90)), "fora da fila": c.SetThumb("../x", pic(160, 90)),
+	} {
+		if err == nil {
+			t.Fatal("aceitou", name)
+		}
+	}
+	if err := c.SetThumb(vid.ID, pic(160, 90)); err != nil {
+		t.Fatal(err)
+	}
+	f, ok := c.Photo(vid.ID)
+	if q, _ := c.Queue(); !ok || !q[0].Thumb {
+		t.Fatal("a miniatura deveria aparecer na fila")
+	}
+	c.Remove(vid.ID)
+	if _, err := os.Stat(f); !os.IsNotExist(err) {
+		t.Fatal("a miniatura ficou no disco")
 	}
 }

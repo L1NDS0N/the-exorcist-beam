@@ -1,5 +1,6 @@
 import { crc32 } from 'node:zlib'
 import { expect, test, type Page } from '@playwright/test'
+import { openPage } from './menu'
 import { ensureLogin } from './login'
 
 /** Comandos que o agente simulado executou (so existe com -fake-device). */
@@ -57,20 +58,18 @@ test('digitar texto envia para o projetor', async ({ page, isMobile }) => {
   await expect.poll(async () => (await calls(page)).some((c) => c.includes('text the%sboys'))).toBe(true)
 })
 
-test('monitor lista temperatura e apps', async ({ page, isMobile }) => {
-  const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
-  await nav.getByRole('button', { name: 'Monitor' }).click()
-  await expect(page.getByText('soc-thermal')).toHaveCount(0) // nada medido antes de abrir
-  await page.getByRole('main').getByTestId('stats-toggle').click()
-  await expect(page.getByText('soc-thermal')).toBeVisible()
+test('monitor lista temperatura e apps', async ({ page }) => {
+  await openPage(page, 'Monitor')
+  await expect(page.getByText('soc-thermal')).toBeVisible() // abrir a aba já mede
   await expect(page.getByText(/flow/i).first()).toBeVisible()
-  void isMobile
+  await page.getByTestId('monitor-toggle').click()
+  await expect(page.getByText('soc-thermal')).toHaveCount(0)
+  await page.getByTestId('monitor-toggle').click()
+  await expect(page.getByText('soc-thermal')).toBeVisible()
 })
 
 test('monitor mostra os núcleos e ordena os apps por memória', async ({ page }) => {
-  const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
-  await nav.getByRole('button', { name: 'Monitor' }).click()
-  await page.getByRole('main').getByTestId('stats-toggle').click()
+  await openPage(page, 'Monitor')
   const cores = page.getByTestId('nucleos')
   await expect(cores).toContainText('Núcleo 1')
   await expect(cores).toContainText('1,51 GHz')
@@ -97,12 +96,12 @@ test('envia um APKM e instala só as partes do aparelho', async ({ page }) => {
 })
 
 test('config de intervalo dos prints persiste', async ({ page }) => {
-  const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
-  await nav.getByRole('button', { name: 'Config' }).click()
+  await openPage(page, 'Config')
   await configTab(page, 'Painel')
   await page.getByLabel('Intervalo dos prints').selectOption('300')
   await page.reload()
-  await nav.getByRole('button', { name: 'Config' }).click()
+  await openPage(page, 'Config')
+  await configTab(page, 'Painel')
   await expect(page.getByLabel('Intervalo dos prints')).toHaveValue('300')
 })
 
@@ -111,7 +110,7 @@ test.describe('celular', () => {
   test('gaveta com touchpad: toque = OK', async ({ page }) => {
     // na Inicio o controle ja esta na tela: o botao flutuante so existe nas outras
     await expect(page.getByRole('button', { name: 'Abrir controle' })).toHaveCount(0)
-    await page.getByRole('navigation', { name: 'Seções' }).locator('visible=true').getByRole('button', { name: 'Monitor' }).click()
+    await openPage(page, 'Monitor')
     const fab = (await page.getByRole('button', { name: 'Abrir controle' }).boundingBox())!
     const menu = (await page.getByRole('navigation', { name: 'Seções' }).locator('visible=true').boundingBox())!
     expect(fab.y + fab.height).toBeLessThanOrEqual(menu.y) // flutua acima do menu, sem cobrir o Início
@@ -154,7 +153,6 @@ test('inicio: controle no centro, miniatura pequena e apps sem rolar para o lado
 })
 
 test('miniatura da previa leva ao Espelho ao vivo, na Inicio e no controle lateral', async ({ page, isMobile }) => {
-  const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
   await page.getByTestId('preview-thumb').click()
   await expect(page.getByTestId('mirror-start')).toBeVisible()
   await expect(page.getByTestId('preview-thumb')).toHaveCount(0) // a tela grande ja esta aberta
@@ -163,7 +161,7 @@ test('miniatura da previa leva ao Espelho ao vivo, na Inicio e no controle later
   const side = page.getByRole('complementary', { name: 'Controle' })
   await side.getByTestId('preview-thumb').click()
   await expect(page.getByTestId('mirror-start')).toBeVisible()
-  await nav.getByRole('button', { name: 'Monitor' }).click()
+  await openPage(page, 'Monitor')
   await expect(side.getByTestId('preview-thumb')).toBeVisible()
 })
 
@@ -172,7 +170,7 @@ test('celular nao pede print fora da Inicio e trocar de tela reaproveita o ultim
   const shots: string[] = []
   page.on('request', (r) => { if (r.url().includes('/api/preview')) shots.push(r.url()) })
   const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
-  await nav.getByRole('button', { name: 'Monitor' }).click()
+  await openPage(page, 'Monitor')
   await expect(page.getByTestId('preview-thumb')).toHaveCount(isMobile ? 0 : 1)
   await nav.getByRole('button', { name: 'Início' }).click()
   await expect(page.getByTestId('preview-thumb').locator('img')).toBeVisible()
@@ -182,9 +180,12 @@ test('celular nao pede print fora da Inicio e trocar de tela reaproveita o ultim
 
 test('intervalo dos prints muda na propria Inicio', async ({ page }) => {
   const every = page.getByLabel('Intervalo dos prints')
+  const options = page.getByRole('button', { name: 'Opções da prévia' })
+  await options.click()
   await expect(every).toHaveValue('60')
   await every.selectOption('0')
   await page.reload()
+  await options.click()
   await expect(every).toHaveValue('0')
   await every.selectOption('60')
 })
@@ -198,8 +199,7 @@ test('estatisticas abertas valem para as outras telas e persistem', async ({ pag
   await expect(ram).toContainText(/\d+% \/ \d+%/)
   // grafico ganha linha a partir da 2a amostra (3 s)
   await expect.poll(async () => (await ram.locator('polyline').first().getAttribute('points')) ?? '', { timeout: 10000 }).not.toBe('')
-  const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
-  await nav.getByRole('button', { name: 'Monitor' }).click()
+  await openPage(page, 'Monitor')
   await expect(page.getByText('soc-thermal')).toBeVisible()
 })
 
@@ -219,8 +219,7 @@ test('espelho so transmite depois do toque e para ao sair', async ({ page }) => 
 })
 
 test('admin ajusta o timer de luz e a protecao termica', async ({ page }) => {
-  const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
-  await nav.getByRole('button', { name: 'Config' }).click()
+  await openPage(page, 'Config')
   await configTab(page, 'Projetor')
   const min = page.getByTestId('idle-minutes')
   await expect(min).toHaveValue(/\d+/)
@@ -242,7 +241,8 @@ test('fileira de apps abre o app e atalhos secundarios sao configuraveis', async
   await expect.poll(async () => (await (await page.request.get('/api/debug/calls')).json()).some((c: string) => c.includes('RockchipCamera2'))).toBe(true)
 
   const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
-  await nav.getByRole('button', { name: 'Config' }).click()
+  await openPage(page, 'Config')
+  await configTab(page, 'Controle')
   await page.getByTestId('shortcuts-config').getByRole('checkbox', { name: 'HDMI' }).uncheck()
   await nav.getByRole('button', { name: 'Início' }).click()
   await expect(page.getByRole('button', { name: 'HDMI' }).locator('visible=true')).toHaveCount(0)
@@ -250,8 +250,7 @@ test('fileira de apps abre o app e atalhos secundarios sao configuraveis', async
 })
 
 test('endereco seguro opcional: token salvo nunca volta ao painel', async ({ page }) => {
-  const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
-  await nav.getByRole('button', { name: 'Config' }).click()
+  await openPage(page, 'Config')
   await configTab(page, 'Rede')
   await page.getByTestId('duck-domain').fill('meuprojetor')
   await page.getByTestId('duck-token').fill('segredo-123')
@@ -303,15 +302,16 @@ test('apps: gerenciar (limpar cache, desinstalar) e instalar do F-Droid', async 
   const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
   await nav.getByRole('button', { name: 'Apps' }).click()
   await page.getByRole('button', { name: 'Instalados' }).click()
-  await page.getByTestId('managed-app').filter({ hasText: 'org.fdroid.fdroid' }).click()
+  await page.getByRole('button', { name: /org\.fdroid\.fdroid/ }).click()
   await page.getByRole('button', { name: 'Limpar cache' }).click()
   await expect.poll(async () => (await calls()).includes('cmd package clear --cache-only org.fdroid.fdroid')).toBe(true)
   await page.getByRole('button', { name: 'Desinstalar' }).click()
   await expect.poll(async () => (await calls()).includes('pm uninstall org.fdroid.fdroid')).toBe(true)
   // o proprio painel e protegido: sem botao de desinstalar
-  await page.getByTestId('managed-app').filter({ hasText: 'io.hy300.painel' }).click()
+  await page.getByRole('button', { name: /io\.hy300\.painel/ }).click()
   await expect(page.locator('.app-detail')).toContainText('protegido')
   await expect(page.locator('.app-detail').getByRole('button', { name: 'Desinstalar' })).toHaveCount(0)
+  await page.getByRole('dialog').getByRole('button', { name: 'Fechar' }).click()
 
   await page.getByRole('button', { name: 'Loja F-Droid' }).click()
   await page.getByTestId('store-q').fill('newpipe')
@@ -330,8 +330,7 @@ test.describe('PWA', () => {
     expect(m.name).toBe('The Exorcist Beam')
     expect((await page.request.get('/api/push/key')).ok()).toBe(true)
     expect((await page.request.post('/api/push/subscribe', { data: { endpoint: 'http://inseguro/x', keys: { p256dh: 'x', auth: 'y' } } })).status()).toBe(400)
-    const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
-    await nav.getByRole('button', { name: 'Config' }).click()
+    await openPage(page, 'Config')
     await configTab(page, 'Painel')
     await expect(page.getByTestId('pwa-config')).toBeVisible()
   })
@@ -344,9 +343,26 @@ test('midia: envia arquivo e link, toca no player do projetor e controla', async
   await page.getByRole('button', { name: 'Enviar mídia' }).click()
   await page.getByTestId('cast-file').setInputFiles({ name: 'ferias.mp4', mimeType: 'video/mp4', buffer: Buffer.alloc(2048, 1) })
   await expect(page.getByTestId('cast-item').filter({ hasText: 'ferias.mp4' }).first()).toBeVisible()
+  // a miniatura é feita no navegador e aparece na fila
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
+  await page.getByTestId('cast-file').setInputFiles({ name: 'praia.png', mimeType: 'image/png', buffer: png })
+  await expect(page.getByTestId('cast-item').filter({ hasText: 'praia.png' }).last().locator('img')).toHaveAttribute('src', /\?mini$/)
   await page.getByTestId('cast-link').fill('https://exemplo.com/live/canal.m3u8')
-  await page.getByRole('button', { name: 'Tocar', exact: true }).first().click()
+  await page.getByRole('button', { name: 'Tocar', exact: true }).last().click()
   await expect.poll(async () => (await calls()).some((c) => c.includes('PlayerActivity') && c.includes('canal.m3u8'))).toBe(true)
+  // a fila se reordena pela alça: seta do teclado ou arrastar
+  const last = async () => (await (await page.request.get('/api/cast')).json()).queue.at(-1).name
+  const grip = page.getByRole('button', { name: 'Mover canal.m3u8' }).last()
+  await grip.press('ArrowUp')
+  await expect.poll(last).toBe('praia.png')
+  await expect(page.getByTestId('cast-item').last()).toContainText('praia.png')
+  await grip.scrollIntoViewIfNeeded()
+  const [from, to] = [(await grip.boundingBox())!, (await page.getByTestId('cast-item').last().boundingBox())!]
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(from.x + from.width / 2, to.y + to.height, { steps: 5 })
+  await page.mouse.up()
+  await expect.poll(last).toBe('canal.m3u8')
   expect((await page.request.post('/api/cast/link', { data: { url: 'file:///etc/passwd' } })).status()).toBe(400)
   expect((await page.request.post('/api/cast/control', { data: { cmd: 'speed', v: '1.5' } })).status()).toBe(204)
   expect((await calls()).some((c) => c.includes('--es cmd speed --es v 1.5'))).toBe(true)
@@ -405,7 +421,6 @@ test('compartilhar tela: abre a tela no projetor e o video chega por WebRTC', as
   const calls = async () => (await (await page.request.get('/api/debug/calls')).json()) as string[]
   const nav = page.getByRole('navigation', { name: 'Seções' }).locator('visible=true')
   await nav.getByRole('button', { name: 'Espelho' }).click()
-  await page.getByRole('button', { name: 'Enviar mídia' }).click()
   await page.getByTestId('share-start').click()
   await expect.poll(async () => (await calls()).some((c) => c.includes('ShareActivity'))).toBe(true)
   // o "projetor": a pagina local que o ShareActivity abre

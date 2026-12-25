@@ -14,6 +14,7 @@ import (
 
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/auth"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/guard"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/settings"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/tlsx"
 	"rsc.io/qr"
 )
@@ -99,6 +100,17 @@ func (s *Server) signupRoutes(m *http.ServeMux) {
 		out := append([]SignupEvent{}, s.signup.log...)
 		s.signup.mu.Unlock()
 		writeJSON(w, map[string]any{"enabled": s.signupEnabled(), "log": out})
+	})
+	m.HandleFunc("POST /api/admin/signups", func(w http.ResponseWriter, r *http.Request) { // PUT /api/settings nao mexe em Server
+		var b struct{ Enabled bool }
+		if !readJSON(w, r, &b) {
+			return
+		}
+		if err := s.Config.Update(func(v *settings.Values) { v.Server.SelfSignup = b.Enabled }); err != nil {
+			http.Error(w, "não deu para salvar: "+err.Error(), http.StatusInternalServerError)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
 	})
 }
 

@@ -32,15 +32,6 @@ export function normalize(saved: unknown): ShortcutId[] {
   return out
 }
 
-/** Move um atalho uma posicao (dir -1 = sobe, +1 = desce). */
-export function move(list: ShortcutId[], id: ShortcutId, dir: -1 | 1): ShortcutId[] {
-  const i = list.indexOf(id), j = i + dir
-  if (i < 0 || j < 0 || j >= list.length) return list
-  const out = [...list]
-  ;[out[i], out[j]] = [out[j], out[i]]
-  return out
-}
-
 /** Liga/desliga um atalho (novo vai para o fim). */
 export function toggle(list: ShortcutId[], id: ShortcutId): ShortcutId[] {
   return list.includes(id) ? list.filter((x) => x !== id) : [...list, id]

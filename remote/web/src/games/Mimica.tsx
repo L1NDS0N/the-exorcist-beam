@@ -1,5 +1,5 @@
 import { For, Match, Show, Switch, createSignal, onCleanup } from 'solid-js'
-import { secondsLeft, type RoomState } from '../lib/games'
+import { nameOf, secondsLeft, type RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import type { GameUI } from '.'
 import { Spot } from '../components/games/Telao'
@@ -25,7 +25,6 @@ export type MimicaView = {
 }
 type P = { room: RoomState; link: RoomLink }
 const view = (p: P) => p.room.view as MimicaView
-const nameOf = (p: P, id?: string) => p.room.players.find((x) => x.id === id)?.name ?? ''
 export const teamNames = ['Lilás', 'Dourado'] as const
 
 /** Segundos que faltam, atualizado 4x por segundo. */

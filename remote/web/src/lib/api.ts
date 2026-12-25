@@ -21,7 +21,7 @@ export type Settings = {
   idle: { enabled: boolean; minutes: number; warnSeconds: number; keepIfPlaying: boolean; keepIfPanel: boolean }
   duckdns: { domain: string; token?: string; hasToken: boolean }
   /** So leitura: muda no app do projetor. */
-  server?: { port: number; https: string; readOnly: boolean; approveLogins: boolean; selfSignup?: boolean }
+  server?: { port: number; https: string; readOnly: boolean; approveLogins: boolean }
   thermal: { enabled: boolean; limitC: number; noReplySeconds: number; reAlertDeltaC: number; reAlertMinutes: number; dnd: boolean }
   telemetry: { enabled: boolean; seconds: number; disk: boolean }
   /** Falar no projetor (#12): admins sempre; users libera os demais. */
@@ -58,19 +58,20 @@ export type Threat = { package: string; name: string; kind: 'malware' | 'vendor'
 export type ManagedApp = { package: string; label: string; system: boolean; enabled: boolean; locked: boolean }
 export type StoreHit = { package: string; name: string; summary: string; icon: string }
 
-export type CastItem = { id: string; name: string; kind: 'video' | 'audio' | 'image' | 'web' }
+export type CastItem = { id: string; name: string; kind: 'video' | 'audio' | 'image' | 'web'; /** só nos arquivos enviados */ file?: string; thumb?: boolean }
 export type PlayerStatus = { title: string; kind: string; playing: boolean; position: number; duration: number; speed: number; boost: number; eq: number; presets: string[] }
 export type CastState = { queue: CastItem[]; current: number; status: PlayerStatus | null }
 
 export type AppInfo = { package: string; label: string; score: number }
 
 /** Espelho por ADB sem fio (#7). */
-export type AdbMirrorStatus = { state: 'ocioso' | 'pareando' | 'conectando' | 'espelhando' | 'erro'; msg?: string; paired: boolean; phone?: string }
+export type AdbMirrorStatus = { state: 'ocioso' | 'pareando' | 'conectando' | 'espelhando' | 'erro'; msg?: string; paired: boolean; phone?: string; apps?: string[] }
 
 export const api = {
   adbMirror: () => req<AdbMirrorStatus>('GET', '/api/adbmirror'),
   adbMirrorPair: () => req<AdbMirrorStatus>('POST', '/api/adbmirror/pair'),
   adbMirrorStart: (quality = 'media', audio = true) => req<AdbMirrorStatus>('POST', '/api/adbmirror/start', { quality, audio }),
+  adbMirrorApp: (app: string) => req<void>('POST', '/api/adbmirror/app', { app }),
   adbMirrorStop: () => req<AdbMirrorStatus>('POST', '/api/adbmirror/stop'),
   audio: () => req<AudioState>('GET', '/api/audio'),
   setAudio: (a: AudioProfile) => req<AudioState>('PUT', '/api/audio', a),
@@ -98,10 +99,13 @@ export const api = {
   async castUpload(f: File, play: boolean) {
     const r = await fetch(`/api/cast/upload?name=${encodeURIComponent(f.name)}${play ? '&play=1' : ''}`, { method: 'POST', body: f })
     if (!r.ok) throw new Error((await r.text()).trim() || `HTTP ${r.status}`)
+    return await r.json() as CastItem
   },
+  async castThumb(id: string, b: Blob) { await fetch(`/api/cast/${id}/photo`, { method: 'PUT', body: b }) },
   castLink: (url: string, play: boolean) => req<CastItem>('POST', '/api/cast/link', { url, play }),
   castPlay: (id: string, step: number) => req<CastItem>('POST', '/api/cast/play', { id, step }),
   castControl: (cmd: string, v: string) => req<void>('POST', '/api/cast/control', { cmd, v }),
+  castMove: (id: string, to: number) => req<void>('POST', '/api/cast/move', { id, to }),
   castRemove: (id: string) => req<void>('DELETE', `/api/cast/${id}`),
   apps: () => req<AppInfo[]>('GET', '/api/apps'),
   openApp: (pkg: string) => req<void>('POST', `/api/apps/${encodeURIComponent(pkg)}/open`),

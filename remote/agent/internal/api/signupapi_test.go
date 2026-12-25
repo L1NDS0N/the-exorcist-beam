@@ -235,3 +235,24 @@ func TestSignupRecusarNoProjetor(t *testing.T) {
 		t.Fatal("aceito depois de recusado")
 	}
 }
+
+func TestAdminDesligaOAutocadastro(t *testing.T) {
+	s, h, _, _ := newSignup(t)
+	if c := do(h, "POST", "/api/admin/signups", `{"enabled":false}`).Code; c != 204 || s.Config.Get().Server.SelfSignup {
+		t.Fatal("deveria desligar", c)
+	}
+	if c := ipReq(h, "10.0.0.9", "/api/auth/signup/start", `{"name":"bia","password":"segredo2"}`).Code; c != 403 {
+		t.Fatal("pedido com o autocadastro desligado", c)
+	}
+	if c := do(h, "POST", "/api/admin/signups", `{"enabled":true}`).Code; c != 204 || !s.Config.Get().Server.SelfSignup {
+		t.Fatal("deveria ligar", c)
+	}
+	_ = s.Auth.AddUser("caio", "segredo3", auth.User, false)
+	tok, _ := s.Auth.Login("caio", "segredo3", "")
+	req := httptest.NewRequest("POST", "/api/admin/signups", strings.NewReader(`{"enabled":false}`))
+	req.AddCookie(&http.Cookie{Name: cookieName, Value: tok})
+	rec := httptest.NewRecorder()
+	if h.ServeHTTP(rec, req); rec.Code != 403 || !s.Config.Get().Server.SelfSignup {
+		t.Fatal("usuario comum mudou o autocadastro", rec.Code)
+	}
+}

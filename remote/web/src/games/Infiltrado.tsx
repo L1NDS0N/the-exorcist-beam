@@ -1,5 +1,5 @@
 import { For, Show, createEffect } from 'solid-js'
-import type { RoomState } from '../lib/games'
+import { nameOf, type RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import type { GameUI } from '.'
 import { Spot, Stamp, Tarja, useAnswered } from '../components/games/Telao'
@@ -30,7 +30,6 @@ type View = {
 }
 type P = { room: RoomState; link: RoomLink }
 const view = (p: P) => p.room.view as View
-const nameOf = (p: P, id?: string) => p.room.players.find((x) => x.id === id)?.name ?? ''
 
 export const themes = wordThemes
 export const levels = levelChoices

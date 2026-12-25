@@ -1,5 +1,5 @@
 import { For, Show, createEffect, createSignal, onCleanup } from 'solid-js'
-import type { RoomState } from '../lib/games'
+import { nameOf, type RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import { loadConfig } from '../lib/assistant'
 import { narrate, type MestreView } from '../lib/mestre'
@@ -10,7 +10,6 @@ import { Spinner } from '../components/AsyncButton'
 
 type P = { room: RoomState; link: RoomLink }
 const view = (p: P) => p.room.view as MestreView
-const nameOf = (p: P, id?: string) => p.room.players.find((x) => x.id === id)?.name ?? ''
 
 /** No navegador de quem controla a sala: pede a narração à IA quando o projetor espera. */
 function useNarrator(p: P) {

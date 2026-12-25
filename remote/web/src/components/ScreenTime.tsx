@@ -1,5 +1,6 @@
 import { For, Show, createMemo, createSignal } from 'solid-js'
 import { CardHead } from './CardHead'
+import { Empty } from './Empty'
 import { duration } from '../lib/format'
 import { dayLabel, screenDays, sessions, whoUsed, type Range, type Sample } from '../lib/telemetry'
 
@@ -57,7 +58,7 @@ export function BarCard(p: { testid: string; title: string; info: string; empty:
   return (
     <section class="card" data-testid={p.testid}>
       <CardHead title={p.title} info={p.info} />
-      <For each={p.rows} fallback={<p class="muted">{p.empty}</p>}>
+      <For each={p.rows} fallback={<Empty icon="clock" text={p.empty} />}>
         {(r) => (
           <div>
             <div class="kv"><span>{r.name}</span><span>{duration(r.sec)}</span></div>

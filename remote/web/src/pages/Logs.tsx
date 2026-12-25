@@ -1,6 +1,7 @@
 import { For, Show, createEffect, createSignal, onCleanup, onSettled } from 'solid-js'
 import { AsyncButton } from '../components/AsyncButton'
 import { CardHead } from '../components/CardHead'
+import { Empty } from '../components/Empty'
 import { append, appsIn, filterLogs, levels, toText, type LogLine } from '../lib/logs'
 import { openSocket, type Socket } from '../lib/socket'
 
@@ -79,7 +80,7 @@ export function Logs() {
       </p>
       <div class="log" ref={box} tabindex={0} role="region" aria-label="Linhas do log" data-testid="log-lines"
         onScroll={() => { follow = box.scrollHeight - box.scrollTop - box.clientHeight < 40 }}>
-        <Show when={shown().length} fallback={<p class="muted">Nenhuma linha com esses filtros.</p>}>
+        <Show when={shown().length} fallback={<Empty icon="search" text="Nenhuma linha com esses filtros" />}>
           <For each={shown().slice(-maxShown)}>{(l) => (
             <div class={`log-line lv-${l.lv}`}><span class="muted">{l.t.slice(6)}</span> <b>{l.lv} {l.tag}</b> {l.msg} <span class="muted">{l.app}</span></div>
           )}</For>

@@ -1,8 +1,9 @@
 import { For, Show, createEffect, createSignal } from 'solid-js'
-import type { RoomState } from '../lib/games'
+import { nameOf, type RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import { sfx } from '../lib/sound'
 import type { GameUI } from '.'
+import { Lives } from '../components/games/Parts'
 import { Spot } from '../components/games/Telao'
 import { AsyncButton } from '../components/AsyncButton'
 import { batataCategories, batataDecks, isKnown } from '../lib/wordcheck'
@@ -21,8 +22,6 @@ type View = {
 }
 type P = { room: RoomState; link: RoomLink }
 const view = (p: P) => p.room.view as View
-const nameOf = (p: P, id?: string) => p.room.players.find((x) => x.id === id)?.name ?? ''
-const hearts = (n: number, max: number) => '❤️'.repeat(Math.max(0, n)) + '🖤'.repeat(Math.max(0, max - n))
 
 const SAVED = 'hy300.batata'
 const defaults = { lives: 2, fuse: 'normal', cats: ['animais', 'frutas', 'comida', 'casa', 'profissoes', 'lugares', 'paises'] as string[] }
@@ -64,18 +63,6 @@ function Options(p: { start: (o: unknown) => void }) {
   )
 }
 
-function Lives(p: P) {
-  return (
-    <ul class="bb-lives">
-      <For each={p.room.players}>{(x) => (
-        <li class={`${view(p).turn === x.id ? 'turn' : ''} ${(view(p).lives[x.id] ?? 0) <= 0 ? 'out' : ''}`}>
-          <span>{x.name}</span> <span aria-label={`${view(p).lives[x.id] ?? 0} vidas`}>{hearts(view(p).lives[x.id] ?? 0, view(p).max)}</span>
-        </li>
-      )}</For>
-    </ul>
-  )
-}
-
 function Answers(p: P) {
   return (
     <ul class="bb-words">
@@ -111,7 +98,7 @@ function Phone(p: P) {
         </Show>
         <Show when={proxy()}><button class="g-skip" onClick={() => p.link.act('said')}>{nameOf(p, v().turn)} respondeu em voz alta</button></Show>
       </section>
-      <Lives {...p} />
+      <Lives players={p.room.players} lives={view(p).lives} max={view(p).max} turn={view(p).turn} />
       <Answers {...p} />
       <Show when={p.room.control && v().phase === 'fuse' && last() && !last()!.no}>
         <button class="g-skip" onClick={() => p.link.act('veto')}>Não vale “{last()!.word}”</button>
@@ -132,7 +119,7 @@ function Tv(p: P) {
       <div class={`bb-bomb ${v().phase}`} aria-hidden="true">{v().phase === 'boom' ? '💥' : '🥔'}</div>
       <p class="tv-theme">{v().category} com</p>
       <strong class="tv-word bb-syl">{v().letter}</strong>
-      <Lives {...p} />
+      <Lives players={p.room.players} lives={view(p).lives} max={view(p).max} turn={view(p).turn} />
       <Answers {...p} />
     </div>
   )

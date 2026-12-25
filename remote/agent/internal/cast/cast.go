@@ -3,18 +3,21 @@
 package cast
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"image/jpeg"
 	"io"
 	"net/http"
 	"net/url"
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -41,6 +44,8 @@ type Item struct {
 	URL  string `json:"url"`            // o que o player abre
 	File string `json:"file,omitempty"` // arquivo local (enviado)
 	Size int64  `json:"size,omitempty"`
+	// Thumb: ha miniatura (feita pelo navegador de quem enviou, para nao gastar o projetor).
+	Thumb bool `json:"thumb,omitempty"`
 }
 
 // KindOf adivinha o tipo pelo nome/extensao (m3u8 = video).
@@ -158,6 +163,7 @@ func (c *Caster) add(it Item) {
 func (c *Caster) drop(i int) {
 	if c.queue[i].File != "" {
 		os.Remove(c.queue[i].File)
+		os.Remove(c.thumbPath(c.queue[i].ID))
 	}
 	c.queue = append(c.queue[:i], c.queue[i+1:]...)
 	if c.cur >= i && c.cur > 0 {
@@ -182,6 +188,58 @@ func (c *Caster) Remove(id string) {
 			return
 		}
 	}
+}
+
+// Move leva o item para a posicao `to` da fila; o que esta tocando continua sendo o atual.
+func (c *Caster) Move(id string, to int) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	from := slices.IndexFunc(c.queue, func(it Item) bool { return it.ID == id })
+	if from < 0 || to < 0 || to >= len(c.queue) {
+		return errors.New("item fora da fila")
+	}
+	playing := c.queue[c.cur].ID
+	it := c.queue[from]
+	c.queue = slices.Insert(slices.Delete(c.queue, from, from+1), to, it)
+	c.cur = slices.IndexFunc(c.queue, func(it Item) bool { return it.ID == playing })
+	return nil
+}
+
+const MaxThumb = 64 << 10
+
+func (c *Caster) thumbPath(id string) string { return filepath.Join(c.Dir, id+".thumb.jpg") }
+
+// SetThumb guarda a miniatura (JPEG pequeno) de um arquivo enviado.
+func (c *Caster) SetThumb(id string, b []byte) error {
+	if cfg, err := jpeg.DecodeConfig(bytes.NewReader(b)); err != nil || len(b) > MaxThumb || cfg.Width > 640 || cfg.Height > 640 {
+		return errors.New("miniatura inválida (JPEG de até 64 KB)")
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	i := slices.IndexFunc(c.queue, func(it Item) bool { return it.ID == id })
+	if i < 0 || c.queue[i].File == "" {
+		return errors.New("item fora da fila")
+	}
+	if err := os.WriteFile(c.thumbPath(id), b, 0o644); err != nil {
+		return err
+	}
+	c.queue[i].Thumb = true
+	return nil
+}
+
+// Photo devolve a imagem de um item da fila: a miniatura ou, sem ela, a propria foto enviada.
+func (c *Caster) Photo(id string) (string, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for _, it := range c.queue {
+		if it.ID == id && it.Thumb {
+			return c.thumbPath(id), true
+		}
+		if it.ID == id && it.Kind == Image && it.File != "" {
+			return it.File, true
+		}
+	}
+	return "", false
 }
 
 // Play toca o item (id) ou anda na fila (step = +1/-1 quando id vazio).

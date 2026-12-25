@@ -194,7 +194,7 @@ header.g-roombar { display: flex; flex-direction: row; align-items: flex-start; 
 .g-project { padding: 8px 12px; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
 .g-roombody { display: flex; flex-direction: column; gap: 12px; }
 .g-roombody > .card, .g-roombody > button { margin: 0; }
-.g-card { min-height: 96px; }
+.g-card { min-height: 96px; flex-shrink: 0; }
 .g-skel { min-height: 120px; } .g-skel.tall { min-height: 240px; }
 .g-gate { min-height: 180px; display: flex; flex-direction: column; gap: 10px; }
 .g-gate-skel { height: 96px; }
@@ -520,6 +520,7 @@ button.oc-card:disabled { opacity: .45; }
 .mm-words li { padding: .2em .7em; border-radius: 999px; background: var(--surface-3); box-shadow: 0 .1em 0 rgba(0, 0, 0, .3); }
 .mm-words li.hit { background: #2f9e44; color: #fff; }
 .mm-words li.miss { opacity: .7; text-decoration: line-through; }
+.mm-words li.fell { background: #a61e4d; color: #fff; }
 .mm-teams { display: flex; justify-content: center; gap: 1em; font-size: 1.3em; font-weight: 700; }
 .mm-teams span, .gd-team h3 { padding: .15em .8em; border-radius: 999px; box-shadow: 0 .12em 0 rgba(0, 0, 0, .4); }
 .lilas { --team: #9b6bff; }

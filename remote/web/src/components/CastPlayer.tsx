@@ -25,6 +25,8 @@ function useDrag(real: () => number, pick: (v: number) => void) {
 /** Player do projetor: progresso, botoes (com a velocidade ao lado), volume extra em rampa e equalizador. */
 export function CastPlayer(p: {
   s: PlayerStatus
+  /** posição na fila, já em texto ('' = só este) */
+  place?: string
   /** comando ao player; `patch` e o estado esperado, mostrado antes da resposta */
   ctl: (cmd: string, v?: string, patch?: Partial<PlayerStatus>) => void
   step: (n: number) => void
@@ -36,6 +38,7 @@ export function CastPlayer(p: {
     <section class="card" data-testid="cast-player">
       <div class="card-head">
         <h2 class="player-title">{p.s.title}</h2>
+        <Show when={p.place}><span class="hint nowrap">{p.place}</span></Show>
         <IconBtn icon="close" tip="Fechar o player no projetor" onClick={() => p.ctl('stop')} />
       </div>
       <Show when={p.s.kind !== 'image'}>

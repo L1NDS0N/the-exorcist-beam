@@ -1,9 +1,10 @@
 import { For, Match, Show, Switch, createEffect, createSignal } from 'solid-js'
-import type { RoomState } from '../lib/games'
+import { nameOf, type RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import type { GameUI } from '.'
 import { Spot, Stamp, Tarja, useAnswered } from '../components/games/Telao'
-import { aiList, dicionarioAberto, repertorio, shuffled } from '../lib/repertorio'
+import { aiList, dicionarioAberto, repertorio } from '../lib/repertorio'
+import { shuffle } from '../lib/util'
 import { loadConfig } from '../lib/assistant'
 import { Spinner } from '../components/AsyncButton'
 
@@ -29,7 +30,6 @@ type Item = { kind: Kind; q: string; a?: string }
 type Rep = { versao: string; palavras: { q: string; a: string }[]; fatos: { q: string; a: string }[]; manchetes: string[]; engracadas: string[] }
 type P = { room: RoomState; link: RoomLink }
 const view = (p: P) => p.room.view as View
-const nameOf = (p: P, id?: string) => p.room.players.find((x) => x.id === id)?.name ?? ''
 
 export const kindInfo: Record<Kind, { label: string; emoji: string; ask: string; rule: string }> = {
   palavra: { label: 'Palavra rara', emoji: '📖', ask: 'Invente uma definição convincente para', rule: 'Ache a definição verdadeira (+2). Cada voto na sua mentira vale +1.' },
@@ -76,10 +76,10 @@ function Options(p: { start: (o: unknown) => void }) {
     try {
       const r = await repertorio<Rep>('mentira')
       items = [
-        ...shuffled(r.palavras).slice(0, 80).map((x) => ({ kind: 'palavra' as Kind, ...x })),
-        ...shuffled(r.fatos).slice(0, 60).map((x) => ({ kind: 'fato' as Kind, ...x })),
-        ...shuffled(r.manchetes).slice(0, 60).map((q) => ({ kind: 'manchete' as Kind, q })),
-        ...shuffled(r.engracadas).slice(0, 60).map((q) => ({ kind: 'engracada' as Kind, q })),
+        ...shuffle(r.palavras).slice(0, 80).map((x) => ({ kind: 'palavra' as Kind, ...x })),
+        ...shuffle(r.fatos).slice(0, 60).map((x) => ({ kind: 'fato' as Kind, ...x })),
+        ...shuffle(r.manchetes).slice(0, 60).map((q) => ({ kind: 'manchete' as Kind, q })),
+        ...shuffle(r.engracadas).slice(0, 60).map((q) => ({ kind: 'engracada' as Kind, q })),
       ]
     } catch { /* o projetor tem uma reserva */ }
     setBusy('')

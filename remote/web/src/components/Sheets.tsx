@@ -10,6 +10,7 @@ import { Seg } from './Seg'
 import { AsyncButton } from './AsyncButton'
 import { createTypingQueue, diffInput } from '../lib/typing'
 import type { RemoteKey } from '../lib/keymap'
+import type { Page, PageDef } from '../lib/roles'
 
 /** Gaveta de controle: botoes ou touchpad. */
 export function ControlSheet(p: { onClose: () => void; on: Handlers; pad?: boolean }) {
@@ -75,6 +76,20 @@ const actionInfo: { id: Action; label: string; icon: 'pause' | 'bulbOff' | 'powe
 ]
 
 /** Programador: "daqui a X, fazer Y", ou "Agora" (minutos = 0): roda na hora. Desligar nunca roda na hora. */
+/** "Mais" da barra do celular: as telas que não couberam nela e o programador. */
+export function MoreSheet(p: { pages: PageDef[]; current: Page; onPage: (id: Page) => void; onSchedule?: () => void; onClose: () => void }) {
+  return (
+    <Sheet title="Mais" onClose={p.onClose}>
+      <div class="opts">
+        <For each={p.pages}>{(x) => (
+          <button class={p.current === x.id ? 'opt on' : 'opt'} aria-current={p.current === x.id ? 'page' : undefined} onClick={() => p.onPage(x.id)}><Icon name={x.icon} /> {x.label}</button>
+        )}</For>
+        <Show when={p.onSchedule}><button class="opt" onClick={() => p.onSchedule!()}><Icon name="clock" /> Programar</button></Show>
+      </div>
+    </Sheet>
+  )
+}
+
 export function ScheduleSheet(p: { onClose: () => void }) {
   const [actions, setActions] = createSignal<Action[]>(['pause', 'sleep'])
   const [minutes, setMinutes] = createSignal(60)

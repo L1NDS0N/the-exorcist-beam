@@ -1,5 +1,5 @@
 import { For, Show, createSignal } from 'solid-js'
-import type { RoomState } from '../lib/games'
+import { nameOf, type RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import { Icon } from '../components/Icon'
 import type { GameUI } from '.'
@@ -26,7 +26,6 @@ type View = {
 }
 type P = { room: RoomState; link: RoomLink }
 const view = (p: P) => p.room.view as View
-const nameOf = (p: P, id?: string) => p.room.players.find((x) => x.id === id)?.name ?? ''
 const SUITS = ['♠', '♥', '♦', '♣']
 const suitName: Record<string, string> = { '♠': 'espadas', '♥': 'copas', '♦': 'ouros', '♣': 'paus' }
 const red = (c: string) => c.endsWith('♥') || c.endsWith('♦')

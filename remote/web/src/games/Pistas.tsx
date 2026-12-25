@@ -1,5 +1,5 @@
 import { For, Show, createEffect, createSignal } from 'solid-js'
-import type { RoomState } from '../lib/games'
+import { nameOf, type RoomState } from '../lib/games'
 import type { RoomLink } from '../lib/room'
 import type { GameUI } from '.'
 import { Face, Spot, Tarja, useAnswered } from '../components/games/Telao'
@@ -37,7 +37,6 @@ type View = {
 }
 type P = { room: RoomState; link: RoomLink }
 const view = (p: P) => p.room.view as View
-const nameOf = (p: P, id?: string) => p.room.players.find((x) => x.id === id)?.name ?? ''
 export const teamNames = ['Time Vermelho', 'Time Azul', 'Time Verde', 'Time Amarelo']
 const teamColors = ['#ff5f5f', '#5ac8fa', '#6fdc6f', '#ffd23f']
 const powerList: [string, string, string][] = [['steal', '🦹', 'Roubar a vez'], ['peek', '🔎', 'Pista extra'], ['double', '✖️2', 'Dobro']]
