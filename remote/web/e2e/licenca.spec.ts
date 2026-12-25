@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { ensureLogin } from './login'
+import { openPage } from './menu'
 
 type Mock = { enabled: boolean; supporter: boolean; days: number; snoozed: boolean }
 const free: Mock = { enabled: true, supporter: false, days: 30, snoozed: false }
@@ -8,7 +9,7 @@ const free: Mock = { enabled: true, supporter: false, days: 30, snoozed: false }
 const as = (page: Page, l: Mock) => page.route('**/api/license', (r) => r.request().method() === 'GET' ? r.fulfill({ json: l }) : r.continue())
 
 const openPanel = async (page: Page) => {
-  await page.getByRole('navigation', { name: 'Seções' }).locator('visible=true').getByRole('button', { name: 'Config' }).click()
+  await openPage(page, 'Config')
   await page.getByRole('group', { name: 'Seção da configuração' }).getByRole('button', { name: 'Painel', exact: true }).click()
 }
 
