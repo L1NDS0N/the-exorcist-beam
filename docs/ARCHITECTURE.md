@@ -73,6 +73,7 @@ Em `/data/local/tmp/hy300d-data`:
 |---|---|---|---|
 | `users.json` | Contas, sessões e aparelhos lembrados (só o hash) e acessos | Login vale para todos os aparelhos | 100 acessos; sessões e aparelhos vencem |
 | `settings.json`, `schedule.json` | Configurações e programação em aberto | O agente age sozinho com elas | Tamanho fixo |
+| `license.json` | Licença de apoiador e a data do primeiro uso | Vale para todos os aparelhos ([como funciona](licenca-play.md)) | Tamanho fixo |
 | `cert.pem`, `acme-*` | Certificado próprio e o do Let's Encrypt, se houver DuckDNS | Necessário para o HTTPS | Tamanho fixo |
 | `vapid.pem`, `push-subs.json` | Chave e inscrições das notificações | Quem envia é o agente | 30 inscrições |
 | `apps-usage.json` | Peso de uso por app | Ordem dos atalhos igual para todos | App sem uso some em uns 3 meses |
@@ -80,7 +81,6 @@ Em `/data/local/tmp/hy300d-data`:
 | `telemetry.json` | Lote à espera dos navegadores, só com a opção ligada | Ponte até o navegador, que guarda o histórico | 256 KB e 48 h |
 | `games.json`, `games-palavras.bin` | Placar da família e palavras já sorteadas (só o hash) | Compartilhado entre as salas | 200 pessoas; 64 baralhos de 2.000 |
 | `adbwifi*`, `scrcpy-server.jar` | Chave e celular pareado do espelho sem fio | Quem conecta é o agente | Tamanho fixo |
-| `license.json` | Licença de apoiador e a data do primeiro uso | Vale para todos os aparelhos ([como funciona](licenca-play.md)) | Tamanho fixo |
 | `media/` | Mídia enviada para tocar | O player lê do disco | 50 itens e 300 MB sempre livres; some ao sair da fila e quando o agente sobe |
 
 **Só na RAM:** salas de jogo, histórico curto do chat, logs da aba Logs e a mídia mandada do próprio aparelho (1 minuto, 8 MB no total).

@@ -1,4 +1,6 @@
 import { For, Show, createSignal, lazy, onCleanup, onSettled } from 'solid-js'
+import { startLicense } from './lib/license'
+import { SupportNote, SupporterBadge } from './components/Supporter'
 import type { JSX } from '@solidjs/web'
 import { isKeyboardFocus, isTypingTarget, shortcutFor } from './lib/keymap'
 import { countdown } from './lib/format'
@@ -20,8 +22,6 @@ import { NowMini } from './components/NowPlaying'
 import { Home } from './pages/Home'
 import { Chunk } from './components/Lazy'
 import { safePage, visiblePages as pagesFor } from './lib/roles'
-import { startLicense } from './lib/license'
-import { SupportNote, SupporterBadge } from './components/Supporter'
 
 // Páginas sob demanda: o controle (Home) abre sem esperar o resto.
 const Screen = lazy(() => import('./pages/Screen'), { export: 'Screen' })
@@ -136,13 +136,13 @@ export default function App(p: { room?: string } = {}) {
         <header class="top">
           <h1 class="brand-head"><Logo size={28} /> The Exorcist Beam</h1>
           <div style={{ display: 'flex', gap: '8px', 'align-items': 'center' }}>
+            <SupporterBadge />
             <Show when={scheduleRemaining() !== null}>
               <span class="pill lilac" data-testid="schedule-pill">
                 <Icon name="clock" /> {countdown(scheduleRemaining() ?? 0)}
                 <Show when={!guest()}><button data-tip="Cancelar programação" aria-label="Cancelar programação" onClick={cancelSchedule}><Icon name="close" /></button></Show>
               </span>
             </Show>
-            <SupporterBadge />
             <ChatButton active={page() === 'chats'} onClick={() => setPage('chats')} />
             <UserMenu onProfile={() => setPage('profile')} />
           </div>
