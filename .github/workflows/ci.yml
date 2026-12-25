@@ -23,6 +23,9 @@ jobs:
       - name: Go
         working-directory: remote/agent
         run: go vet ./... && go test ./...
+      - name: Troca do agente com o binario de verdade
+        working-directory: remote/agent
+        run: go test -count=1 -v -run TestTrocaReal ./internal/update # sem cache - o teste compila o hy300d por fora
       - name: Web
         working-directory: remote/web
         run: |
@@ -37,3 +40,27 @@ jobs:
         if: failure()
         working-directory: remote/web
         run: ls -tr test-results/*/error-context.md | head -3 | xargs -r -d "\n" cat # o mais antigo costuma ser a causa dos outros
+
+  apk: # so confere que os dois apps compilam; a chave temporaria nao atualiza instalacoes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: SDK do Android
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-30" "build-tools;34.0.0" > /dev/null
+      - name: Gerar e conferir os APKs
+        working-directory: remote
+        run: |
+          export KEYSTORE="$RUNNER_TEMP/temp.jks"
+          confere() { # pasta, apk, pacote
+            bash "$1/build.sh"
+            code=$(grep -o 'versionCode="[0-9]*"' "$1/AndroidManifest.xml" | tr -dc 0-9)
+            "$ANDROID_HOME/build-tools/34.0.0/aapt2" dump badging "$1/build/$2" > "$RUNNER_TEMP/badging.txt"
+            head -1 "$RUNNER_TEMP/badging.txt"
+            grep -q "^package: name='$3' versionCode='$code' " "$RUNNER_TEMP/badging.txt"
+          }
+          confere apk hy300-painel.apk io.hy300.painel
+          confere phone exorcist-beam-espelho.apk io.exorcist.beam
