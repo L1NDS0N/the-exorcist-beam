@@ -121,6 +121,8 @@ function Table(p: { code: string; shell?: boolean }) {
                   <SeatSwitcher room={st()} link={link}>{(room, l) => <u.Phone room={room} link={l} />}</SeatSwitcher>
                 )}</Show></Chunk>
                 <HostJudge link={link} />
+                <Show when={st().control}><button class="danger g-end" data-tip="Volta todos para a sala; esta partida não conta no ranking"
+                  onClick={() => confirm('Encerrar a partida? Ela não conta no ranking.') && link.send({ type: 'lobby' })}>Encerrar a partida</button></Show>
               </Match>
               <Match when={st().phase === 'over'}><Over link={link} /></Match>
             </Switch>
