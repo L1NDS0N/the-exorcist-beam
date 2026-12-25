@@ -1,6 +1,7 @@
 package io.hy300.painel;
 
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -12,6 +13,7 @@ import android.media.audiofx.LoudnessEnhancer;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.PowerManager;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
@@ -26,6 +28,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.net.URL;
+import java.util.List;
 
 /**
  * Player do painel: video, musica, imagem e streams (m3u8). O agente abre com
@@ -108,8 +111,18 @@ public class PlayerActivity extends Activity {
             final String r;
             try { r = MainActivity.http("POST", "/player/ended", new JSONObject().put("id", was).toString(), 3000); }
             catch (Exception e) { return; }
-            h.post(() -> { if (front && n == opened && !r.trim().isEmpty()) next(r); });
+            h.post(() -> { if (n == opened && !r.trim().isEmpty() && onTop()) next(r); });
         }).start();
+    }
+
+    /**
+     * front so muda quando o onPause chega, um pouco depois de a pessoa sair. Aqui pergunta ao sistema
+     * na hora (a lista traz as telas deste app e a Home): abrir o YouTube tomaria a frente de novo.
+     */
+    private boolean onTop() {
+        if (!front || isFinishing() || !((PowerManager) getSystemService(POWER_SERVICE)).isInteractive()) return false;
+        List<ActivityManager.RunningTaskInfo> t = ((ActivityManager) getSystemService(ACTIVITY_SERVICE)).getRunningTasks(1);
+        return t.isEmpty() || getComponentName().equals(t.get(0).topActivity);
     }
 
     private void next(String json) {
