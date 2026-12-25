@@ -1,10 +1,8 @@
 package io.exorcist.beam;
 
-import android.Manifest;
 import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.media.projection.MediaProjectionManager;
 import android.os.Bundle;
 import android.service.quicksettings.TileService;
@@ -32,8 +30,8 @@ public class MirrorStartActivity extends Activity {
                 if (isFinishing()) return;
                 if (ft == null) { openApp(fe == null ? "Entre no painel para espelhar." : "Projetor indisponível: " + fe); return; }
                 ticket = ft;
-                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
-                    requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_AUDIO);
+                String[] ask = MirrorService.missing(this);
+                if (ask.length > 0) requestPermissions(ask, REQ_AUDIO);
                 else capture();
             });
         }).start();

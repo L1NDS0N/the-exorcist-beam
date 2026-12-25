@@ -34,6 +34,7 @@ final class Notice {
     /** Envolve o conteudo num FrameLayout para a faixa do rodape ficar por cima. */
     View wrap(View content) {
         host = new FrameLayout(a);
+        host.setFitsSystemWindows(true); // alvo Android 15+: a tela vai ate atras das barras do sistema
         host.addView(content, new FrameLayout.LayoutParams(-1, -1));
         return host;
     }

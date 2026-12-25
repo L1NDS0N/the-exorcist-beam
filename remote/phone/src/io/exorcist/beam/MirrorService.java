@@ -39,7 +39,9 @@ import java.net.Socket;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Iterator;
+import java.util.List;
 
 /**
  * Captura a tela (MediaProjection -> VirtualDisplay -> encoder H.264 por hardware) e o som dos apps
@@ -76,6 +78,16 @@ public class MirrorService extends Service {
             notifyState(locked ? "Tela bloqueada: imagem preta, o som continua" : "Espelhando no projetor");
         }
     };
+
+    /** Permissoes que faltam pedir antes de espelhar: som dos apps e, na versao da loja, o aviso com o botao Parar. */
+    static String[] missing(Context c) {
+        List<String> l = new ArrayList<>();
+        if (c.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) l.add(android.Manifest.permission.RECORD_AUDIO);
+        String notify = "android.permission.POST_NOTIFICATIONS"; // Android 13; o android.jar 30 nao tem a constante
+        if (Build.VERSION.SDK_INT >= 33 && c.getApplicationInfo().targetSdkVersion >= 33
+                && c.checkSelfPermission(notify) != PackageManager.PERMISSION_GRANTED) l.add(notify);
+        return l.toArray(new String[0]);
+    }
 
     @Override public IBinder onBind(Intent i) { return null; }
 

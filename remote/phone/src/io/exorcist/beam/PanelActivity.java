@@ -45,6 +45,7 @@ public class PanelActivity extends Activity {
     private boolean failed;
     private List<SslErrorHandler> asking; // conexoes esperando a pessoa conferir o codigo
     private Notice notice;
+    private Shop shop; // so na versao da Google Play
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -68,6 +69,8 @@ public class PanelActivity extends Activity {
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
         web.addJavascriptInterface(new Bridge(), "ExorcistBeam");
         web.addJavascriptInterface(new AppBridge(), "BeamApp"); // leitor de QR embutido (#69)
+        shop = Shop.open(this, json -> { if (ours(web.getUrl())) web.evaluateJavascript("window.onBeamPlay&&window.onBeamPlay(" + json + ")", null); });
+        if (shop != null) web.addJavascriptInterface(new PlayBridge(), "BeamPlay");
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new Chrome());
         web.setDownloadListener((url, ua, cd, mime, len) -> external(Uri.parse(url)));
@@ -80,7 +83,8 @@ public class PanelActivity extends Activity {
 
     @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); web.saveState(o); }
     @Override protected void onPause() { CookieManager.getInstance().flush(); super.onPause(); }
-    @Override protected void onDestroy() { if (web != null) web.destroy(); super.onDestroy(); }
+    @Override protected void onResume() { super.onResume(); if (shop != null) shop.resume(); }
+    @Override protected void onDestroy() { if (shop != null) shop.close(); if (web != null) web.destroy(); super.onDestroy(); }
     @Override public void onBackPressed() {
         if (fullscreen) { applyFullscreen(false); web.evaluateJavascript("window.dispatchEvent(new Event('beam-exit-fullscreen'))", null); return; }
         if (web != null && web.canGoBack()) web.goBack(); else super.onBackPressed(); }
@@ -301,6 +305,13 @@ public class PanelActivity extends Activity {
         }
     }
 
+    /** window.BeamPlay no painel: licenca de apoiador pela Google Play (#16); as respostas voltam em window.onBeamPlay. */
+    private final class PlayBridge {
+        @JavascriptInterface public void check() { runOnUiThread(() -> { if (ours(web.getUrl())) shop.check(); }); }
+        @JavascriptInterface public void buy() { runOnUiThread(() -> { if (ours(web.getUrl())) shop.buy(); }); }
+        @JavascriptInterface public void done(final String data) { runOnUiThread(() -> { if (ours(web.getUrl())) shop.done(data); }); }
+    }
+
     private void voice(String t) {
         web.evaluateJavascript("window.onBeamVoice&&window.onBeamVoice(" + (t == null ? "null" : JSONObject.quote(t)) + ")", null);
     }
@@ -309,8 +320,8 @@ public class PanelActivity extends Activity {
         if (b == null || t == null || !t.matches("[0-9a-f]{32}") || !b.startsWith("https://")) { notice.error("Link de espelho inválido"); return; }
         mBase = b.replaceAll("/+$", "");
         mTicket = t;
-        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
-            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_AUDIO); // som dos apps (sem microfone)
+        String[] ask = MirrorService.missing(this);
+        if (ask.length > 0) requestPermissions(ask, REQ_AUDIO);
         else askCapture();
     }
 
