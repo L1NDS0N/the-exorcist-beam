@@ -27,6 +27,17 @@ export type Settings = {
   /** Falar no projetor (#12): admins sempre; users libera os demais. */
   talk?: { users: boolean }
 }
+export type SettingsPatch = { [K in keyof Settings]?: Partial<Settings[K]> }
+/** O que mudou de `old` para `next`, campo a campo. */
+export function settingsPatch(old: Settings, next: Settings): SettingsPatch {
+  const out: Record<string, Record<string, unknown>> = {}
+  for (const [group, fields] of Object.entries(next)) {
+    const was = (old as Record<string, object | undefined>)[group] as Record<string, unknown> | undefined
+    const diff = Object.entries(fields as object).filter(([k, v]) => was?.[k] !== v)
+    if (diff.length) out[group] = Object.fromEntries(diff)
+  }
+  return out as SettingsPatch
+}
 /** Nucleo do processador; mhz 0 = o kernel nao informa. */
 export type Core = { id: number; online: boolean; pct: number; mhz: number; maxMhz: number }
 /** rssMB conta o que ele divide com outros apps; pssMB so a parte dele (ausente = nao medido). */
@@ -112,7 +123,8 @@ export const api = {
   action: (name: string) => req<void>('POST', '/api/action', { name }),
   state: (qs = '') => req<State>('GET', `/api/state${qs ? '?' + qs : ''}`),
   settings: () => req<Settings>('GET', '/api/settings'),
-  saveSettings: (v: Settings) => req<Settings>('PUT', '/api/settings', v),
+  /** Só os campos que mudaram: o agente mantém o resto, que outra pessoa pode ter mudado. */
+  saveSettings: (v: SettingsPatch) => req<Settings>('PUT', '/api/settings', v),
   procs: () => req<Proc[]>('GET', '/api/procs'),
   killProc: (pid: number) => req<void>('POST', `/api/admin/procs/${pid}/kill`),
   telemetry: (client: string, since: number) => req<{ samples: Sample[]; cursor: number }>('GET', `/api/telemetry?client=${client}&since=${since}`),
