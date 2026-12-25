@@ -45,6 +45,15 @@ func TestPainelSaiComprimidoEPedacoAntigoDa404(t *testing.T) {
 	if r = get("/sala/ABCD", "gzip"); r.Code != 200 || !strings.Contains(r.Body.String(), "painel") {
 		t.Fatalf("rota do painel: %d", r.Code)
 	}
+	for _, url := range []string{"/", "/sala/ABCD", "/assets/a-1.js"} {
+		h := get(url, "gzip").Header()
+		for k, v := range map[string]string{"Content-Security-Policy": "frame-ancestors 'none'", "X-Frame-Options": "DENY",
+			"X-Content-Type-Options": "nosniff", "Referrer-Policy": "same-origin"} {
+			if h.Get(k) != v {
+				t.Errorf("%s: %s = %q", url, k, h.Get(k))
+			}
+		}
+	}
 }
 
 func TestPrintUmPorVez(t *testing.T) {

@@ -3,9 +3,12 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -115,5 +118,89 @@ func TestGoogleAutorizarBloquearCancelar(t *testing.T) {
 	button = 1
 	if st, _ := googleLogin(t, s); st != gBlocked || asked != 3 {
 		t.Fatal("bloqueada nao pergunta mais", st, asked)
+	}
+}
+
+// slowG segura o Start ate soltar e nunca conclui o Poll.
+type slowG struct {
+	fakeG
+	gate  chan struct{}
+	calls *atomic.Int32
+	err   error
+}
+
+func (f slowG) Start(ctx context.Context) (gauth.Device, error) {
+	f.calls.Add(1)
+	if f.gate != nil {
+		<-f.gate
+	}
+	if f.err != nil {
+		return gauth.Device{}, f.err
+	}
+	d, _ := f.fakeG.Start(ctx)
+	d.Interval, d.ExpiresIn = 1, 1
+	return d, nil
+}
+func (f slowG) Poll(context.Context, string) (gauth.Identity, error) {
+	return gauth.Identity{}, gauth.ErrPending
+}
+
+func googleStartFrom(h http.Handler, ip string) int {
+	req := httptest.NewRequest("POST", "/api/auth/google/start", nil)
+	req.RemoteAddr = ip + ":1000"
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, req)
+	return w.Code
+}
+
+func TestGooglePedidosJuntosRespeitamAsVagas(t *testing.T) {
+	s, _, _ := newTest(t)
+	s.Ask = func(context.Context, guard.Alert, []byte) (guard.Result, error) { return guard.Result{}, nil }
+	gate, calls := make(chan struct{}), &atomic.Int32{}
+	s.Google = slowG{gate: gate, calls: calls}
+	h := s.Handler()
+	var ok, full atomic.Int32
+	var wg sync.WaitGroup
+	for _, ip := range []string{"10.0.0.1", "10.0.0.1", "10.0.0.1", "10.0.0.1", "10.0.0.2", "10.0.0.2", "10.0.0.2", "10.0.0.2"} {
+		wg.Go(func() {
+			switch googleStartFrom(h, ip) {
+			case 200:
+				ok.Add(1)
+			case 429:
+				if full.Add(1) == 8-googleTotal { // os recusados respondem sem esperar o Google
+					close(gate)
+				}
+			}
+		})
+	}
+	wg.Wait()
+	if ok.Load() != googleTotal || calls.Load() != googleTotal {
+		t.Fatalf("%d abertos, %d chamadas ao Google", ok.Load(), calls.Load())
+	}
+}
+
+func TestGoogleVagaPorIPEDevolvidaNaFalha(t *testing.T) {
+	s, _, now := newTest(t)
+	s.Ask = func(context.Context, guard.Alert, []byte) (guard.Result, error) { return guard.Result{}, nil }
+	calls := &atomic.Int32{}
+	s.Google = slowG{calls: calls, err: errors.New("fora do ar")}
+	h := s.Handler()
+	for i := range googlePerMin {
+		if c := googleStartFrom(h, "10.0.0.1"); c != http.StatusBadGateway {
+			t.Fatalf("pedido %d: %d (a vaga deveria voltar)", i, c)
+		}
+	}
+	if c := googleStartFrom(h, "10.0.0.1"); c != http.StatusTooManyRequests || calls.Load() != googlePerMin {
+		t.Fatalf("limite por minuto: %d, %d chamadas", c, calls.Load())
+	}
+	*now = now.Add(time.Minute)
+	s.Google = slowG{calls: calls}
+	for i, want := range []int{200, 200, 429} {
+		if c := googleStartFrom(h, "10.0.0.1"); c != want {
+			t.Fatalf("vaga %d do mesmo IP: %d", i, c)
+		}
+	}
+	if c := googleStartFrom(h, "10.0.0.2"); c != 200 {
+		t.Fatalf("outro IP deveria ter vaga: %d", c)
 	}
 }

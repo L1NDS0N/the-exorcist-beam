@@ -29,6 +29,8 @@ const (
 	relayTimeout    = 120 * time.Second
 	relayPerMinute  = 30
 	relayMaxPathLen = 256
+	relayPerUser    = 1 // pedidos ao mesmo tempo por pessoa
+	relayTotal      = 3 // e no projetor inteiro
 )
 
 type relayReq struct {
@@ -42,11 +44,11 @@ type relayReq struct {
 // relayIPAllowed barra loopback, redes privadas, link-local, CGNAT e afins (SSRF).
 func relayIPAllowed(a netip.Addr) bool {
 	a = a.Unmap()
-	if !a.IsValid() || a.IsLoopback() || a.IsPrivate() || a.IsLinkLocalUnicast() || a.IsLinkLocalMulticast() ||
+	if !a.IsValid() || a.Zone() != "" || a.IsLoopback() || a.IsPrivate() || a.IsLinkLocalUnicast() || a.IsLinkLocalMulticast() ||
 		a.IsMulticast() || a.IsUnspecified() || a.IsInterfaceLocalMulticast() {
 		return false
 	}
-	for _, p := range []string{"100.64.0.0/10", "0.0.0.0/8", "192.0.0.0/24", "198.18.0.0/15", "240.0.0.0/4", "64:ff9b::/96"} {
+	for _, p := range []string{"100.64.0.0/10", "0.0.0.0/8", "192.0.0.0/24", "198.18.0.0/15", "240.0.0.0/4", "64:ff9b::/96", "64:ff9b:1::/48", "2001::/32", "2002::/16"} {
 		if netip.MustParsePrefix(p).Contains(a) {
 			return false
 		}
@@ -54,11 +56,14 @@ func relayIPAllowed(a netip.Addr) bool {
 	return true
 }
 
-// relayTarget monta a URL final: só https, caminho dentro da URL base.
+// relayTarget monta a URL final: só https na porta 443, caminho dentro da URL base.
 func relayTarget(base, p string) (*url.URL, error) {
 	b, err := url.Parse(strings.TrimRight(base, "/"))
 	if err != nil || b.Scheme != "https" || b.Host == "" || b.User != nil || b.RawQuery != "" || b.Fragment != "" {
 		return nil, errors.New("URL base precisa ser https://")
+	}
+	if p := b.Port(); p != "" && p != "443" {
+		return nil, errors.New("o repasse só fala com provedores na porta 443; tire a porta da URL base")
 	}
 	if len(p) > relayMaxPathLen || !strings.HasPrefix(p, "/") || strings.Contains(p, "..") || strings.ContainsAny(p, "?#\\%@") {
 		return nil, errors.New("caminho inválido")
@@ -72,8 +77,37 @@ func relayTarget(base, p string) (*url.URL, error) {
 }
 
 type relayLimiter struct {
-	mu sync.Mutex
-	m  map[string][]time.Time
+	mu    sync.Mutex
+	m     map[string][]time.Time
+	busy  map[string]int // pedidos em curso por pessoa
+	total int
+}
+
+// enter ocupa uma vaga até leave; mine diz se quem encheu foi a própria pessoa.
+func (l *relayLimiter) enter(user string) (ok, mine bool) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.busy[user] >= relayPerUser {
+		return false, true
+	}
+	if l.total >= relayTotal {
+		return false, false
+	}
+	if l.busy == nil {
+		l.busy = map[string]int{}
+	}
+	l.busy[user]++
+	l.total++
+	return true, false
+}
+
+func (l *relayLimiter) leave(user string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.total--
+	if l.busy[user]--; l.busy[user] <= 0 {
+		delete(l.busy, user)
+	}
 }
 
 func (l *relayLimiter) allow(user string, now time.Time) bool {
@@ -98,14 +132,17 @@ func (l *relayLimiter) allow(user string, now time.Time) bool {
 
 var aiRelayLimit relayLimiter
 
-// relayDialer resolve o host e recusa IPs internos já na conexão (vale também
-// para redirecionamentos e DNS rebinding).
+// relayDialer resolve o host e confere porta e IP na própria conexão. Vale para o
+// repasse de IA e para as notificações.
 func relayDialer(allow func(netip.Addr) bool) func(ctx context.Context, network, addr string) (net.Conn, error) {
 	d := &net.Dialer{Timeout: 10 * time.Second}
 	return func(ctx context.Context, network, addr string) (net.Conn, error) {
 		host, port, err := net.SplitHostPort(addr)
 		if err != nil {
 			return nil, err
+		}
+		if port != "443" {
+			return nil, fmt.Errorf("porta não permitida: %s", port)
 		}
 		ips, err := net.DefaultResolver.LookupNetIP(ctx, "ip", host)
 		if err != nil {
@@ -116,10 +153,14 @@ func relayDialer(allow func(netip.Addr) bool) func(ctx context.Context, network,
 				return nil, fmt.Errorf("endereço bloqueado: %s", host)
 			}
 		}
-		if len(ips) == 0 {
-			return nil, errors.New("host sem endereço")
+		err = errors.New("host sem endereço")
+		for _, ip := range ips { // o primeiro pode ser um IPv6 sem rota
+			var c net.Conn
+			if c, err = d.DialContext(ctx, network, net.JoinHostPort(ip.String(), port)); err == nil {
+				return c, nil
+			}
 		}
-		return d.DialContext(ctx, network, net.JoinHostPort(ips[0].String(), port))
+		return nil, err
 	}
 }
 
@@ -163,6 +204,15 @@ func (s *Server) aiRelayWith(w http.ResponseWriter, r *http.Request, client *htt
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
+	if ok, mine := lim.enter(u.Name); !ok {
+		msg := "o projetor já está atendendo outros pedidos de IA; tente em instantes"
+		if mine {
+			msg = "você já tem um pedido de IA em andamento; espere ele terminar"
+		}
+		http.Error(w, msg, http.StatusTooManyRequests)
+		return
+	}
+	defer lim.leave(u.Name)
 	ctx, cancel := context.WithTimeout(r.Context(), relayTimeout)
 	defer cancel()
 	var body io.Reader

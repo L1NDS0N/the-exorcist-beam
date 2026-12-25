@@ -26,19 +26,70 @@ const (
 
 type ctxKey struct{}
 
+// hits guarda os horarios recentes de cada chave (IP, conta), com um total maximo de chaves.
+type hits map[string][]time.Time
+
+const maxHits = 2048
+
+// prune tira os horarios vencidos e as chaves que ficaram vazias.
+func (h hits) prune(now time.Time, window time.Duration) {
+	for k, ts := range h {
+		ts = slices.DeleteFunc(ts, func(t time.Time) bool { return now.Sub(t) >= window })
+		if len(ts) == 0 {
+			delete(h, k)
+		} else {
+			h[k] = ts
+		}
+	}
+}
+
+// room diz se a chave cabe. Cheio, sai a mais antiga que ainda nao chegou ao limite; quem ja esta
+// bloqueado fica, e se so restar bloqueado a chave nova nao entra.
+func (h hits) room(key string, now time.Time, window time.Duration, limit int) bool {
+	if _, ok := h[key]; ok || len(h) < maxHits {
+		return true
+	}
+	h.prune(now, window)
+	if len(h) < maxHits {
+		return true
+	}
+	old := ""
+	var at time.Time
+	for k, ts := range h {
+		if last := ts[len(ts)-1]; len(ts) < limit && (old == "" || last.Before(at)) {
+			old, at = k, last
+		}
+	}
+	if old == "" {
+		return false
+	}
+	delete(h, old)
+	return true
+}
+
+const (
+	failWindow = 5 * time.Minute
+	failLimit  = 5
+)
+
 // limiter: falhas de login por IP (5 por 5 min) e intervalo minimo entre QRs.
 type limiter struct {
 	mu       sync.Mutex
-	fails    map[string][]time.Time
+	fails    hits
+	swept    time.Time // ultima limpeza das chaves vencidas
 	lastPair time.Time
 }
 
 func (l *limiter) blocked(ip string, now time.Time) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if now.Sub(l.swept) >= time.Minute {
+		l.swept = now
+		l.fails.prune(now, failWindow)
+	}
 	keep := l.fails[ip][:0]
 	for _, t := range l.fails[ip] {
-		if now.Sub(t) < 5*time.Minute {
+		if now.Sub(t) < failWindow {
 			keep = append(keep, t)
 		}
 	}
@@ -47,7 +98,7 @@ func (l *limiter) blocked(ip string, now time.Time) bool {
 	} else {
 		l.fails[ip] = keep
 	}
-	return len(keep) >= 5
+	return len(keep) >= failLimit
 }
 
 // attempt reserva a tentativa antes de conferir a senha (~0,3 s no RK3326). Contando so depois do
@@ -58,7 +109,7 @@ func (l *limiter) attempt(ip string, now time.Time) bool {
 	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if len(l.fails[ip]) >= 5 {
+	if len(l.fails[ip]) >= failLimit || !l.fails.room(ip, now, failWindow, failLimit) {
 		return false
 	}
 	l.fails[ip] = append(l.fails[ip], now)
@@ -69,7 +120,9 @@ func (l *limiter) ok(ip string, now time.Time) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if i := slices.IndexFunc(l.fails[ip], now.Equal); i >= 0 {
-		l.fails[ip] = slices.Delete(l.fails[ip], i, i+1)
+		if l.fails[ip] = slices.Delete(l.fails[ip], i, i+1); len(l.fails[ip]) == 0 {
+			delete(l.fails, ip)
+		}
 	}
 }
 
@@ -81,8 +134,10 @@ func (l *limiter) reset(key string) {
 
 func (l *limiter) fail(ip string, now time.Time) {
 	l.mu.Lock()
-	l.fails[ip] = append(l.fails[ip], now)
-	l.mu.Unlock()
+	defer l.mu.Unlock()
+	if l.fails.room(ip, now, failWindow, failLimit) {
+		l.fails[ip] = append(l.fails[ip], now)
+	}
 }
 
 func clientIP(r *http.Request) string {
@@ -236,7 +291,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) passLogin(w http.ResponseWriter, r *http.Request, b pairBody) {
 	ip, now := clientIP(r), s.Now()
-	acct := "conta:" + strings.ToLower(b.Name)
+	acct := "conta:" + strings.ToLower(b.Name[:min(len(b.Name), 64)]) // nome valido tem no maximo 32
 	if !s.lim.attempt(ip, now) {
 		http.Error(w, "muitas tentativas; aguarde alguns minutos", http.StatusTooManyRequests)
 		return
