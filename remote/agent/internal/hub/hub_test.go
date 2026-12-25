@@ -215,3 +215,21 @@ func TestReacaoComMidiaPeloSocket(t *testing.T) {
 		t.Fatalf("ana: %+v", ev)
 	}
 }
+
+// A aba aberta descarta id repetido: depois de reiniciar, os ids nao podem voltar ao comeco.
+func TestReinicioNaoRepeteIDs(t *testing.T) {
+	now := time.Date(2026, 12, 21, 22, 0, 0, 0, time.UTC)
+	say := func() int64 {
+		h := New(func() time.Time { return now })
+		p := NewPeer()
+		h.Join(p, Online{Name: "ana"})
+		drain(p)
+		h.Handle(p, []byte(`{"type":"chat","text":"oi"}`))
+		return drain(p)[0].ID
+	}
+	before := say()
+	now = now.Add(10 * time.Second)
+	if after := say(); after <= before {
+		t.Fatalf("antes %d, depois %d", before, after)
+	}
+}

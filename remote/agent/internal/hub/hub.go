@@ -58,8 +58,10 @@ type Hub struct {
 	seq     int64
 }
 
+// New comeca a numeracao pelo relogio: se voltasse a 1 a cada reinicio, a aba que ficou aberta
+// tomaria as mensagens novas por repetidas e nao as mostraria.
 func New(now func() time.Time) *Hub {
-	return &Hub{now: now, peers: map[*Peer]Online{}, sent: map[string][]time.Time{}, convs: map[string]*ring{}}
+	return &Hub{now: now, seq: now().UnixMilli(), peers: map[*Peer]Online{}, sent: map[string][]time.Time{}, convs: map[string]*ring{}}
 }
 
 // Join poe a conexao na lista e avisa todos. false = lotado.
