@@ -637,12 +637,16 @@ func (s *Store) dropDevicesLocked(name string) {
 // Verify confere a senha sem abrir sessao (ex.: trocar a propria senha).
 func (s *Store) Verify(name, pass string) bool {
 	s.mu.Lock()
+	var salt, want string
 	a, ok := s.acc[name]
+	if ok {
+		salt, want = a.Salt, a.Hash
+	}
 	s.mu.Unlock()
 	if !ok {
 		return false
 	}
-	return subtle.ConstantTimeCompare([]byte(hashPass(pass, a.Salt)), []byte(a.Hash)) == 1
+	return subtle.ConstantTimeCompare([]byte(hashPass(pass, salt)), []byte(want)) == 1
 }
 
 // GoogleUser devolve a conta ligada a esta conta Google (sub), se houver.

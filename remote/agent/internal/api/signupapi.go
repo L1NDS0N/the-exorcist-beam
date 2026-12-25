@@ -52,7 +52,8 @@ type SignupEvent struct {
 type signups struct {
 	mu      sync.Mutex
 	pending *signupReq // um pedido por vez no projetor
-	byIP    map[string][]time.Time
+	byIP    hits
+	swept   time.Time
 	log     []SignupEvent
 }
 
@@ -66,7 +67,11 @@ func (g *signups) record(e SignupEvent) {
 // allowIP: no maximo signupPerMin pedidos por IP no ultimo minuto (chamar com mu).
 func (g *signups) allowIP(ip string, now time.Time) bool {
 	if g.byIP == nil {
-		g.byIP = map[string][]time.Time{}
+		g.byIP = hits{}
+	}
+	if now.Sub(g.swept) >= time.Minute {
+		g.swept = now
+		g.byIP.prune(now, time.Minute)
 	}
 	keep := g.byIP[ip][:0]
 	for _, t := range g.byIP[ip] {
@@ -76,6 +81,9 @@ func (g *signups) allowIP(ip string, now time.Time) bool {
 	}
 	if len(keep) >= signupPerMin {
 		g.byIP[ip] = keep
+		return false
+	}
+	if !g.byIP.room(ip, now, time.Minute, signupPerMin) {
 		return false
 	}
 	g.byIP[ip] = append(keep, now)

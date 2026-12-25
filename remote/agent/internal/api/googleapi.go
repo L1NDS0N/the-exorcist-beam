@@ -38,8 +38,15 @@ const (
 	gError    = "error"
 )
 
+const (
+	googleTotal  = 3  // logins em andamento no projetor
+	googlePerIP  = 2  // e por IP, para sobrar vaga aos outros
+	googlePerMin = 10 // pedidos por IP por minuto
+)
+
 type gflow struct {
 	mu       sync.Mutex
+	ip       string
 	status   string
 	code     string
 	url      string
@@ -55,53 +62,81 @@ type gflow struct {
 }
 
 type googleFlows struct {
-	mu sync.Mutex
-	m  map[string]*gflow
+	mu   sync.Mutex
+	m    map[string]*gflow
+	byIP hits
 }
 
-func (g *googleFlows) active() int {
-	n := 0
+// active conta os logins em andamento: todos e os deste IP (chamar com mu).
+func (g *googleFlows) active(ip string) (n, mine int) {
 	for _, f := range g.m {
 		f.mu.Lock()
 		if f.status == gPending || f.status == gApproval {
 			n++
+			if f.ip == ip {
+				mine++
+			}
 		}
 		f.mu.Unlock()
 	}
-	return n
+	return n, mine
+}
+
+// reserve guarda a vaga antes de falar com o Google; devolve a mensagem de recusa, se houver.
+func (g *googleFlows) reserve(id string, f *gflow, now time.Time) string {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.m == nil {
+		g.m, g.byIP = map[string]*gflow{}, hits{}
+	}
+	for k, x := range g.m { // limpa antigos
+		x.mu.Lock()
+		old := now.After(x.expires.Add(time.Minute))
+		x.mu.Unlock()
+		if old {
+			delete(g.m, k)
+		}
+	}
+	g.byIP.prune(now, time.Minute)
+	if len(g.byIP[f.ip]) >= googlePerMin || !g.byIP.room(f.ip, now, time.Minute, googlePerMin) {
+		return "muitos pedidos; aguarde um minuto"
+	}
+	g.byIP[f.ip] = append(g.byIP[f.ip], now)
+	n, mine := g.active(f.ip)
+	if n >= googleTotal || mine >= googlePerIP {
+		return "muitos logins em andamento; tente em instantes"
+	}
+	g.m[id] = f
+	return ""
+}
+
+func (g *googleFlows) release(id string) {
+	g.mu.Lock()
+	delete(g.m, id)
+	g.mu.Unlock()
 }
 
 func (s *Server) googleStart(w http.ResponseWriter, r *http.Request) { s.startGoogle(w, r, "") }
 
 // startGoogle abre um fluxo de dispositivo; link != "" vincula a conta Google a esse usuario.
 func (s *Server) startGoogle(w http.ResponseWriter, r *http.Request, link string) {
-	s.gflows.mu.Lock()
-	if s.gflows.m == nil {
-		s.gflows.m = map[string]*gflow{}
-	}
-	for id, f := range s.gflows.m { // limpa antigos
-		if s.Now().After(f.expires.Add(time.Minute)) {
-			delete(s.gflows.m, id)
-		}
-	}
-	busy := s.gflows.active() >= 3
-	s.gflows.mu.Unlock()
-	if busy {
-		http.Error(w, "muitos logins em andamento; tente em instantes", http.StatusTooManyRequests)
+	b := make([]byte, 16)
+	rand.Read(b)
+	id := hex.EncodeToString(b)
+	f := &gflow{status: gPending, ip: clientIP(r), expires: s.Now().Add(time.Minute), link: link}
+	if msg := s.gflows.reserve(id, f, s.Now()); msg != "" {
+		http.Error(w, msg, http.StatusTooManyRequests)
 		return
 	}
 	d, err := s.Google.Start(r.Context())
 	if err != nil {
+		s.gflows.release(id)
 		http.Error(w, "não deu para falar com o Google: "+err.Error(), http.StatusBadGateway)
 		return
 	}
-	b := make([]byte, 16)
-	rand.Read(b)
-	id := hex.EncodeToString(b)
-	f := &gflow{status: gPending, code: d.UserCode, url: d.VerificationURL, expires: s.Now().Add(time.Duration(d.ExpiresIn) * time.Second), link: link}
-	s.gflows.mu.Lock()
-	s.gflows.m[id] = f
-	s.gflows.mu.Unlock()
+	f.mu.Lock()
+	f.code, f.url, f.expires = d.UserCode, d.VerificationURL, s.Now().Add(time.Duration(d.ExpiresIn)*time.Second)
+	f.mu.Unlock()
 	go s.googleRun(f, d, r.UserAgent(), s.deviceToken(r))
 	writeJSON(w, map[string]any{"id": id, "code": d.UserCode, "url": d.VerificationURL, "expiresIn": d.ExpiresIn})
 }

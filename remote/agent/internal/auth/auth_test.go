@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -237,5 +238,41 @@ func TestMigracaoTiraQRSemSenha(t *testing.T) {
 	}
 	if b, _ := os.ReadFile(f); strings.Contains(string(b), `"qr": true`) {
 		t.Fatalf("nao gravou: %s", b)
+	}
+}
+
+func TestVerifyJuntoComTrocaDeSenha(t *testing.T) {
+	s, _ := New("", time.Now)
+	if err := s.AddUser("ana", "segredo1", Admin, true); err != nil {
+		t.Fatal(err)
+	}
+	stop := make(chan struct{})
+	var wg sync.WaitGroup
+	wg.Go(func() { // mesma senha, sal novo a cada vez
+		defer close(stop)
+		for range 20 {
+			if err := s.SetPassword("ana", "segredo1", ""); err != nil {
+				t.Error(err)
+			}
+		}
+	})
+	for range 4 {
+		wg.Go(func() {
+			for {
+				if !s.Verify("ana", "segredo1") {
+					t.Error("senha certa recusada durante a troca")
+					return
+				}
+				select {
+				case <-stop:
+					return
+				default:
+				}
+			}
+		})
+	}
+	wg.Wait()
+	if s.Verify("ana", "outra") {
+		t.Fatal("senha errada aceita")
 	}
 }
