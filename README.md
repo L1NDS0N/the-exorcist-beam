@@ -70,8 +70,11 @@ adb shell 'chmod 755 /data/local/tmp/hy300d; setsid /data/local/tmp/hy300d > /da
 
 Abra **`https://<ip-do-projetor>:8300`** no celular. No primeiro acesso, o QR aparece no projetor para criar o administrador.
 
-## 🛣️ Vem aí
-Chat entre quem está conectado · falar no projetor ao vivo (push-to-talk) · enviar fotos, músicas e vídeos · gerenciar e instalar apps (F-Droid) · app instalável com notificações · assistente de IA que caça malware e faz o debloat com confirmação na tela.
+## 🎲 E mais
+- **Jogos no telão:** mais de 30 jogos em que cada celular é um controle, com ranking da família e **Noite de Jogos** com campeão geral
+- **Fila de mídia:** envie fotos, músicas, vídeos e links; vídeos e músicas tocam em sequência
+- **Chat, recados na tela e falar no projetor** pelo microfone do celular
+- **Loja F-Droid**, espelho do celular, notificações e um assistente de IA que só muda algo com confirmação na tela
 
 ## 🧑‍💻 Para desenvolvedores
 | Pasta | O quê |

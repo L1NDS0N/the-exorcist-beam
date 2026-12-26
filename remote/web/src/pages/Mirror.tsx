@@ -23,11 +23,13 @@ export function Mirror() {
   let canvas!: HTMLCanvasElement
   let abort: AbortController | null = null
   let stopped = false
+  let retry = 1500 // cresce a cada queda seguida, para um Wi-Fi ruim não reiniciar o vídeo de todos
 
   const start = async () => {
     abort?.abort()
     const ac = new AbortController()
     abort = ac
+    const since = Date.now()
     const ctx = canvas.getContext('2d')!
     let frames = 0, bytes = 0, configured = '', ts = 0, waitingKey = true
     const tick = setInterval(() => { setFps(frames); setKbps(Math.round((bytes * 8) / 1000)); frames = 0; bytes = 0 }, 1000)
@@ -94,7 +96,7 @@ export function Mirror() {
         reader.push(value).forEach(feed)
       }
     } catch (e) {
-      if (!ac.signal.aborted) setStatus(`conexão caiu (${(e as Error).message}); reconectando…`)
+      if (!ac.signal.aborted) console.warn('espelho:', (e as Error).message)
     } finally {
       clearInterval(tick)
       clearTimeout(idle)
@@ -102,7 +104,11 @@ export function Mirror() {
       ;(latest as VideoFrame | null)?.close(); latest = null
       if (dec.state !== 'closed') dec.close()
     }
-    if (!ac.signal.aborted && !stopped && live()) setTimeout(start, 1500)
+    if (ac.signal.aborted || stopped || !live()) return
+    if (Date.now() - since > 20_000) retry = 1500
+    setStatus('conexão caiu; reconectando…')
+    setTimeout(() => { if (abort === ac && !stopped && live()) start() }, retry)
+    retry = Math.min(retry * 2, 15_000)
   }
 
   let typing = Promise.resolve()
@@ -160,12 +166,12 @@ export function Mirror() {
   }
 
   const stop = () => { if (fs()) exitFs(); abort?.abort(); abort = null; setLive(false); setFps(0); setKbps(0) }
-  const goLive = () => { stopped = false; setStatus("conectando…"); setLive(true); setTimeout(start, 0) } // setTimeout: espera o canvas aparecer
+  const goLive = () => { stopped = false; retry = 1500; setStatus("conectando…"); setLive(true); setTimeout(start, 0) } // setTimeout: espera o canvas aparecer
   onCleanup(() => { stopped = true; abort?.abort() })
   // sem print ainda (abriu direto no Espelho): busca um so, para o fundo congelado
   if (!shotUrl()) api.preview(640).then((r) => setShotUrl(URL.createObjectURL(r.blob))).catch(() => {})
 
-  const changeQ = (v: Q) => { setQ(v); localStorage.setItem('hy300.mirrorQ', v); if (live()) start() }
+  const changeQ = (v: Q) => { setQ(v); localStorage.setItem('hy300.mirrorQ', v); retry = 1500; if (live()) start() }
 
   // Entradas de toque/mouse na tela espelhada (desligado = so assistir, sem clicar sem querer)
   const [touch, setTouchRaw] = createSignal(localStorage.getItem('hy300.mirrorTouch') !== '0')

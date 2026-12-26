@@ -10,15 +10,20 @@ export function GoogleLogin(p: { onBack: () => void }) {
   const [st, setSt] = createSignal<St>({ status: 'starting' })
   const [copied, setCopied] = createSignal(false)
   let timer: number | undefined
-  onCleanup(() => clearTimeout(timer))
+  let gone = false
+  onCleanup(() => { gone = true; clearTimeout(timer) })
 
-  const poll = async (id: string) => {
+  // misses: falhas de rede seguidas. A pessoa sai para o site do Google e o Wi-Fi pode oscilar.
+  const poll = async (id: string, misses = 0) => {
     try {
       const s = await authApi.googleStatus(id)
+      if (gone) return
       setSt(s)
       if (s.status === 'ok') { await refreshMe(); return }
       if (['pending', 'approval', 'waiting'].includes(s.status)) timer = window.setTimeout(() => poll(id), 2000)
     } catch (e) {
+      if (gone) return
+      if (e instanceof TypeError && misses < 30) { timer = window.setTimeout(() => poll(id, misses + 1), 2000); return }
       setSt({ status: 'error', message: (e as Error).message })
     }
   }
