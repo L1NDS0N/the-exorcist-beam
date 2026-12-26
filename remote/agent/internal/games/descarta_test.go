@@ -192,7 +192,7 @@ func TestDescartaInverteComDoisETempo(t *testing.T) {
 		t.Fatal("anfitriao pulou")
 	}
 	// modo pontos: abaixo da meta, vem nova rodada
-	g.hands[ana.p.ID] = []string{"s1"}
+	g.hands[ana.p.ID], g.hands[bia.p.ID] = []string{"s1"}, []string{"o3"} // a mao sorteada podia somar 200 e fechar a partida
 	g.pile, g.suit = []string{"s2"}, "s"
 	ana.ok(t, "play", map[string]string{"card": "s1"})
 	c.advance(dsRevealFor)
