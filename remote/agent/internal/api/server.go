@@ -423,11 +423,18 @@ func (s *Server) putSettings(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "só administradores", http.StatusForbidden)
 		return
 	}
-	var v settings.Values
-	if !readJSON(w, r, &v) {
+	var raw json.RawMessage
+	if !readJSON(w, r, &raw) {
 		return
 	}
+	// parte do valor atual: campo que nao veio fica como esta (outra pessoa pode te-lo mudado agora)
 	old := s.Config.Get()
+	v := old
+	v.Audio = settings.Audio{} // tem lista: o Unmarshal escreveria na do valor atual
+	if json.Unmarshal(raw, &v) != nil {
+		http.Error(w, "JSON invalido", http.StatusBadRequest)
+		return
+	}
 	v.Audio = old.Audio   // perfil de som: so pelo PUT /api/audio (aplica no projetor)
 	v.Server = old.Server // porta, HTTPS, so-leitura e aprovacao: so pelo app do projetor
 	if v.DuckDNS.Domain != "" {
@@ -438,7 +445,10 @@ func (s *Server) putSettings(w http.ResponseWriter, r *http.Request) {
 		}
 		v.DuckDNS.Domain = d
 	}
-	if v.DuckDNS.Token == "" && v.DuckDNS.Domain != "" {
+	switch {
+	case v.DuckDNS.Domain == "":
+		v.DuckDNS.Token = "" // desligou
+	case v.DuckDNS.Token == "":
 		v.DuckDNS.Token = old.DuckDNS.Token // painel nao recebe o token; vazio = manter
 	}
 	if err := s.Config.Set(v); err != nil {

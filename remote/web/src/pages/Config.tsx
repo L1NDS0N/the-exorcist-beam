@@ -1,6 +1,6 @@
 import { For, Match, Show, Switch, createSignal, onSettled } from 'solid-js'
 import { CardHead } from '../components/CardHead'
-import { api, type Settings } from '../lib/api'
+import { api, settingsPatch, type Settings } from '../lib/api'
 import { me } from '../lib/auth'
 import { notify } from '../lib/store'
 import { ShortcutsConfig } from '../components/ShortcutsConfig'
@@ -28,7 +28,7 @@ export function Config() {
   const [cfg, setCfg] = createSignal<Settings | null>(null)
   api.settings().then((v) => setCfg(v)).catch(() => {})
   const save = async (v: Settings) => {
-    try { setCfg(await api.saveSettings(v)); notify('Salvo no projetor') } catch (e) { notify((e as Error).message) }
+    try { setCfg(await api.saveSettings(settingsPatch(cfg()!, v))); notify('Salvo no projetor') } catch (e) { notify((e as Error).message) }
   }
   const admin = () => me()?.role === 'admin'
   /** Abas de gerência (Projetor, Rede, IA) nem aparecem para o usuário comum. */

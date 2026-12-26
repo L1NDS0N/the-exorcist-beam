@@ -167,3 +167,33 @@ func TestConfigSoAdminAltera(t *testing.T) {
 		t.Fatalf("usuario comum alterou: %d", rec.Code)
 	}
 }
+
+func TestConfigGravaSoOQueVeio(t *testing.T) {
+	s, _, _ := newTest(t)
+	h := s.Handler()
+	if err := s.Config.Update(func(v *settings.Values) {
+		v.Idle.Minutes, v.Thermal.DND = 17, true
+		v.DuckDNS.Domain, v.DuckDNS.Token = "casa.duckdns.org", "segredo"
+		v.Audio = settings.Audio{Profile: "custom", Bands: []float64{1, 2, 3, 4, 5, 6, 7}}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if r := do(h, "PUT", "/api/settings", `{"idle":{"warnSeconds":45},"audio":{"bands":[9,9,9,9,9,9,9]}}`); r.Code != 200 {
+		t.Fatal(r.Code, r.Body)
+	}
+	v := s.Config.Get()
+	if v.Idle.WarnSeconds != 45 || v.Idle.Minutes != 17 || !v.Idle.Enabled || !v.Thermal.DND || v.DuckDNS.Token != "segredo" {
+		t.Fatalf("mudou o que nao veio: %+v", v)
+	}
+	if v.Audio.Profile != "custom" || v.Audio.Bands[0] != 1 {
+		t.Fatalf("perfil de som mudou por fora do PUT /api/audio: %+v", v.Audio)
+	}
+	if do(h, "PUT", "/api/settings", `{"duckdns":{"domain":""}}`); s.Config.Get().DuckDNS.HasToken {
+		t.Fatal("desligar o DuckDNS tem de esquecer o token")
+	}
+	for _, bad := range []string{`{"idle":7}`, `[]`, `x`} {
+		if c := do(h, "PUT", "/api/settings", bad).Code; c != 400 {
+			t.Fatalf("%s: %d", bad, c)
+		}
+	}
+}

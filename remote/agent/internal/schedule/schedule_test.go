@@ -49,3 +49,24 @@ func TestCancelaEPersiste(t *testing.T) {
 		t.Fatal("cancelamento nao persistiu")
 	}
 }
+
+func TestVencidoComOProjetorDesligado(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "s.json")
+	New(p, nil).Set(t0, t0.Add(time.Hour), []string{"poweroff"})
+	var ran []string
+	s := New(p, func(a string) error { ran = append(ran, a); return nil })
+	if got := s.Tick(t0.Add(5 * time.Hour)); got != nil || ran != nil {
+		t.Fatalf("ligou e desligou sozinho: %v", ran)
+	}
+	if s.Get() != nil || New(p, nil).Get() != nil {
+		t.Fatal("a programacao vencida continuou guardada")
+	}
+}
+
+func TestReinicioDoAgenteNaHoraAindaCumpre(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "s.json")
+	New(p, nil).Set(t0, t0.Add(time.Hour), []string{"sleep"})
+	if got := New(p, nil).Tick(t0.Add(time.Hour + 30*time.Second)); len(got) != 1 {
+		t.Fatalf("perdeu a programacao: %v", got)
+	}
+}

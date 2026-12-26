@@ -1,6 +1,8 @@
 package games
 
 import (
+	"encoding/json"
+	"path/filepath"
 	"testing"
 	"time"
 )
@@ -34,5 +36,15 @@ func TestScoresPerGame(t *testing.T) {
 		if r.Name == "ana" && r.Games["quiz"].Points != 8 {
 			t.Fatal("Top deve devolver copia")
 		}
+	}
+}
+
+func TestPlacarSobreviveAoReinicio(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "games.json")
+	s := loadScores(p)
+	s.Add(time.Now(), []Result{{Game: "quiz", Name: "ana", Points: 5, Won: true}, {Game: "quiz", Name: "bia", Points: 2}})
+	want, _ := json.Marshal(s.Top(5))
+	if got, _ := json.Marshal(loadScores(p).Top(5)); len(s.Top(5)) != 2 || string(got) != string(want) {
+		t.Fatalf("antes %s, depois %s", want, got)
 	}
 }

@@ -77,8 +77,7 @@ export function History() {
   let from!: HTMLInputElement, to!: HTMLInputElement
   const dates = () => { const r = customRange(from.value, to.value); if (r) show(r, 'dates') }
   const start = async () => {
-    const v = await api.settings()
-    setCfg(await api.saveSettings({ ...v, telemetry: { ...v.telemetry, enabled: true } }))
+    setCfg(await api.saveSettings({ telemetry: { enabled: true } }))
     notify('Gravação ligada')
     window.setTimeout(refresh, 1500)
   }
