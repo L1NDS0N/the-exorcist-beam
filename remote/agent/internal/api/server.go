@@ -26,6 +26,7 @@ import (
 
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/hub"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/input"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/license"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/logbuf"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/media"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/metrics"
@@ -98,6 +99,8 @@ type Server struct {
 	DevLogs          *devlogs.Store                                                   // logs do aparelho (tamanho/apagar); nil = desligado
 	Logcat           func(ctx context.Context, args ...string) (io.ReadCloser, error) // logcat ao vivo; nil = desligado
 	Debug            func() []string                                                  // so no modo simulado
+	License          *license.Store                                                   // licenca de apoiador (#16); nil = sem loja configurada
+	DebugPurchase    func() license.Purchase                                          // compra simulada; so no modo simulado
 	Started          time.Time                                                        // inicio do agente (tempo ligado)
 	Exit             func()                                                           // desligar o agente; nil = os.Exit(0)
 	LocalPeer        func(*http.Request) bool                                         // so o APK em /admin; nil = sem conferencia
@@ -139,6 +142,7 @@ func (s *Server) Handler() http.Handler {
 	s.audioRoutes(m)
 	s.gamesRoutes(m)
 	s.blobRoutes(m)
+	s.licenseRoutes(m)
 	m.HandleFunc("GET /api/health", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, map[string]any{"status": "ok", "version": s.Version})
 	})

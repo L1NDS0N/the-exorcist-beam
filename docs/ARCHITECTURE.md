@@ -73,6 +73,7 @@ Em `/data/local/tmp/hy300d-data`:
 |---|---|---|---|
 | `users.json` | Contas, sessões e aparelhos lembrados (só o hash) e acessos | Login vale para todos os aparelhos | 100 acessos; sessões e aparelhos vencem |
 | `settings.json`, `schedule.json` | Configurações e programação em aberto | O agente age sozinho com elas | Tamanho fixo |
+| `license.json` | Licença de apoiador e a data do primeiro uso | Vale para todos os aparelhos ([como funciona](licenca-play.md)) | Tamanho fixo |
 | `cert.pem`, `acme-*` | Certificado próprio e o do Let's Encrypt, se houver DuckDNS | Necessário para o HTTPS | Tamanho fixo |
 | `vapid.pem`, `push-subs.json` | Chave e inscrições das notificações | Quem envia é o agente | 30 inscrições |
 | `apps-usage.json` | Peso de uso por app | Ordem dos atalhos igual para todos | App sem uso some em uns 3 meses |
@@ -114,7 +115,7 @@ O agente chama o app quando algo precisa aparecer, e o app consulta o agente em 
 ## O que mudou do plano original
 
 - O painel saiu em **SolidJS 2**, não em Preact.
-- Os apps saíram em **Java puro**, compilados por `build.sh`, não em Kotlin com Gradle.
+- Os apps saíram em **Java puro**, compilados por `build.sh`, não em Kotlin com Gradle. A exceção é a versão do app do celular para a Google Play: [licenca-play.md](licenca-play.md).
 - O espelho sem fio usa um **cliente ADB em Go**, não um `adb` embutido, que teria de 6 a 8 MB e deixaria um servidor sempre ligado.
 
 ## Testar

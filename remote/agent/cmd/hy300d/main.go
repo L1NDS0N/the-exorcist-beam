@@ -34,6 +34,7 @@ import (
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/gauth"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/guard"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/input"
+	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/license"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/logbuf"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/mdns"
 	"github.com/L1NDS0N/hy300-debloat-rk3326/remote/agent/internal/media"
@@ -52,6 +53,10 @@ var version = "dev"
 
 // Credencial Google (tipo TV) injetada na compilacao: -ldflags "-X main.googleID=... -X main.googleSecret=..."
 var googleID, googleSecret string
+
+// Chave publica do app no Google Play (Play Console > Configuracao de monetizacao), para conferir a
+// licenca de apoiador: -ldflags "-X main.playKey=...". Vazia = sem licenca e sem aviso no painel.
+var playKey string
 
 func main() {
 	addr := flag.String("addr", ":8300", "endereco de escuta")
@@ -138,6 +143,12 @@ func main() {
 		log.Fatal(err)
 	}
 	srv.Config = cfg
+	if *fake {
+		key, sign := license.Sim()
+		playKey = key
+		srv.DebugPurchase = func() license.Purchase { return sign(license.SimData()) }
+	}
+	srv.License = license.New(file("license.json"), playKey)
 	if *fake {
 		// simulado: o "projetor" autoriza sozinho e os E2E entram direto; ligue em POST /admin/server
 		_ = cfg.Update(func(v *settings.Values) { v.Server.ApproveLogins = false })

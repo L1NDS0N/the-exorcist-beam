@@ -7,7 +7,7 @@ Como as peças se encaixam: [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md).
 | `agent/` | Agente Go (`hy300d`), roda no projetor como root |
 | `web/` | Painel (TypeScript + SolidJS 2), com os testes E2E em `web/e2e` |
 | `apk/` | App do projetor (Java, sem Gradle) |
-| `phone/` | App do celular (Java, sem Gradle) |
+| `phone/` | App do celular (Java, sem Gradle); a versão da Google Play fica em `phone/play` ([licença de apoiador](../docs/licenca-play.md)) |
 | `brand/` | Logo, ícones e banner |
 
 ## Agente: dev rápido

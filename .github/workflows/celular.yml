@@ -1,0 +1,57 @@
+# App do celular: compila a versao do GitHub (APK) e a da Google Play (AAB com a compra da licenca).
+# Na tag v* ou manualmente, assina o AAB e deixa como artefato para enviar no Play Console.
+name: celular
+
+on:
+  pull_request:
+    paths: ['remote/phone/**', '.github/workflows/celular.yml']
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.14.3
+      - name: SDK do Android
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-30" "platforms;android-36" "build-tools;34.0.0" > /dev/null
+      - name: Testes e versao do GitHub
+        working-directory: remote/phone
+        run: |
+          bash test/run.sh
+          bash build.sh
+      - name: Versao da Google Play
+        working-directory: remote/phone/play
+        run: |
+          gradle --no-daemon bundleRelease
+          m=$(find build/intermediates/merged_manifest/release -name AndroidManifest.xml)
+          grep 'targetSdkVersion="36"' "$m"
+          grep FOREGROUND_SERVICE_MEDIA_PROJECTION "$m"
+          grep com.android.vending.BILLING "$m"
+      - name: Assinar o AAB
+        if: github.event_name != 'pull_request'
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+        run: |
+          [ -n "$KEYSTORE_B64" ] || { echo "::error::falta o segredo ANDROID_KEYSTORE_B64"; exit 1; }
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          name=$(keytool -list -keystore "$RUNNER_TEMP/release.jks" -storepass:env KS_PASS | grep PrivateKeyEntry | head -1 | cut -d, -f1)
+          jarsigner -keystore "$RUNNER_TEMP/release.jks" -storepass:env KS_PASS -signedjar exorcist-beam-play.aab \
+            remote/phone/play/build/outputs/bundle/release/*-release.aab "$name"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
+        with:
+          name: exorcist-beam-play
+          path: exorcist-beam-play.aab

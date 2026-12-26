@@ -1,0 +1,35 @@
+// Versao da Google Play (AAB com a compra da licenca). A do GitHub continua sem Gradle: ../build.sh.
+plugins { id 'com.android.application' version '8.13.0' }
+
+def app = new XmlSlurper(false, false).parse(file('../AndroidManifest.xml')) // versao num lugar so
+
+android {
+    namespace 'io.exorcist.beam'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'io.exorcist.beam'
+        minSdk 29
+        targetSdk 36
+        versionCode app.@'android:versionCode'.text() as int
+        versionName app.@'android:versionName'.text()
+    }
+    compileOptions { sourceCompatibility 1.8; targetCompatibility 1.8 }
+    sourceSets {
+        main {
+            manifest.srcFile '../AndroidManifest.xml'
+            java.srcDirs = ['../src', 'src']
+            res.srcDirs = ['../res']
+            assets.srcDirs = ['../assets']
+        }
+        release.manifest.srcFile 'AndroidManifest.xml'
+    }
+    lint { disable 'ExpiredTargetSdkVersion' } // le o alvo 30 do manifesto do APK do GitHub; aqui vale o targetSdk de cima (o CI confere)
+}
+
+androidComponents { beforeVariants(selector().withBuildType('debug')) { it.enable = false } }
+
+dependencies {
+    implementation 'com.android.billingclient:billing:9.2.1'
+    // a biblioteca puxa kotlin-stdlib 1.8 e pedacos da 1.6 com as mesmas classes: alinha tudo na 1.8
+    implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')
+}

@@ -1,4 +1,6 @@
 import { For, Show, createSignal, lazy, onCleanup, onSettled } from 'solid-js'
+import { startLicense } from './lib/license'
+import { SupportNote, SupporterBadge } from './components/Supporter'
 import type { JSX } from '@solidjs/web'
 import { isKeyboardFocus, isTypingTarget, shortcutFor } from './lib/keymap'
 import { countdown } from './lib/format'
@@ -100,6 +102,7 @@ export default function App(p: { room?: string } = {}) {
   })
   const stop = startPolling()
   const stopLive = startLive()
+  startLicense(guest())
   const stopTelemetry = me()?.role === 'admin' ? startTelemetry() : () => {}
   onCleanup(() => { stop(); stopLive(); stopTelemetry(); document.removeEventListener('visibilitychange', onVisible); window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKeyUp); window.removeEventListener('blur', talkUp) })
 
@@ -134,6 +137,7 @@ export default function App(p: { room?: string } = {}) {
         <header class="top">
           <h1 class="brand-head"><Logo size={28} /> The Exorcist Beam</h1>
           <div style={{ display: 'flex', gap: '8px', 'align-items': 'center' }}>
+            <SupporterBadge />
             <Show when={scheduleRemaining() !== null}>
               <span class="pill lilac" data-testid="schedule-pill">
                 <Icon name="clock" /> {countdown(scheduleRemaining() ?? 0)}
@@ -159,7 +163,7 @@ export default function App(p: { room?: string } = {}) {
           <Show when={!guest()}><button data-tip="Programar uma ação (apagar a luz, pausar, desligar)" onClick={() => setSheet('schedule')}><Icon name="clock" /> Programar</button></Show>
         </nav>
 
-        <main class="main"><Chunk on={page() + room()}>{view()}</Chunk></main>
+        <main class="main"><Show when={!room()}><SupportNote /></Show><Chunk on={page() + room()}>{view()}</Chunk></main>
 
         <Show when={wide() && asideOn() && page() !== 'home'}>
           <aside class="aside" aria-label="Controle">
