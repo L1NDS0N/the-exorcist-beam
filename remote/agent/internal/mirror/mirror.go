@@ -33,13 +33,14 @@ type Start func(ctx context.Context, args ...string) (io.ReadCloser, error)
 type Hub struct {
 	start Start
 	mu    sync.Mutex
-	subs  map[chan []byte]struct{}
+	subs  map[chan []byte]Quality // o que cada espectador pediu
 	q     Quality
 	stop  context.CancelFunc
 	gen   int
+	calm  time.Duration // espera para subir a qualidade depois que alguem lento cai
 }
 
-func New(start Start) *Hub { return &Hub{start: start, subs: map[chan []byte]struct{}{}} }
+func New(start Start) *Hub { return &Hub{start: start, subs: map[chan []byte]Quality{}, calm: 15 * time.Second} }
 
 // Args monta a linha do screenrecord (limite de 180 s no Android 11; o hub reinicia).
 func Args(q Quality) []string {
@@ -52,8 +53,8 @@ func Args(q Quality) []string {
 func (h *Hub) Subscribe(q Quality) (<-chan []byte, func()) {
 	ch := make(chan []byte, 256)
 	h.mu.Lock()
-	h.subs[ch] = struct{}{}
-	h.q = q // o ultimo a entrar define a qualidade
+	h.subs[ch] = q
+	h.q = h.lightestLocked()
 	h.restartLocked()
 	h.mu.Unlock()
 	return ch, func() {
@@ -62,11 +63,31 @@ func (h *Hub) Subscribe(q Quality) (<-chan []byte, func()) {
 		if _, ok := h.subs[ch]; ok {
 			delete(h.subs, ch)
 			close(ch)
+			h.adjustLocked()
 		}
 		if len(h.subs) == 0 && h.stop != nil {
 			h.stop()
 			h.stop = nil
 		}
+	}
+}
+
+// lightestLocked: o encoder e um so, entao vale o pedido mais leve entre quem assiste.
+func (h *Hub) lightestLocked() Quality {
+	var min Quality
+	for _, q := range h.subs {
+		if min.Bitrate == 0 || q.Bitrate < min.Bitrate {
+			min = q
+		}
+	}
+	return min
+}
+
+// adjustLocked volta a qualidade de quem ficou, se quem saiu era o mais leve.
+func (h *Hub) adjustLocked() {
+	if q := h.lightestLocked(); len(h.subs) > 0 && q != h.q {
+		h.q = q
+		h.restartLocked()
 	}
 }
 
@@ -124,6 +145,8 @@ func (h *Hub) broadcast(gen int, b []byte) {
 		default: // espectador lento: desconecta em vez de acumular RAM
 			delete(h.subs, ch)
 			close(ch)
+			// ele costuma voltar logo: subir ja reiniciaria o video de todos a cada queda
+			time.AfterFunc(h.calm, func() { h.mu.Lock(); defer h.mu.Unlock(); h.adjustLocked() })
 		}
 	}
 }

@@ -21,7 +21,7 @@ export function PwaConfig() {
   }
   const test = async () => {
     const r = await fetch('/api/push/test', { method: 'POST' })
-    notify(r.ok ? `Enviado para ${(await r.json()).sent} aparelho(s)` : 'Não deu para enviar')
+    notify(r.ok ? `Enviado para ${(await r.json()).sent} aparelho(s)` : r.status === 429 ? 'Aguarde alguns segundos para testar de novo' : 'Não deu para enviar')
   }
   return (
     <section class="card" data-testid="pwa-config">

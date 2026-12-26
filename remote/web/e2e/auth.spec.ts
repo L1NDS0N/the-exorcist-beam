@@ -37,6 +37,11 @@ test('entrar com Google pelo codigo (simulado): codigo, confirmacao e sessao', a
   await page.getByRole('button', { name: 'Entrar com Google' }).click()
   await expect(page.getByTestId('google-code')).toHaveText('ABCD-EFGH')
   await expect(page.getByRole('link', { name: /google\.com\/device/ })).toBeVisible()
+  // o Wi-Fi do celular oscila enquanto a pessoa está no site do Google: o código continua na tela
+  let drops = 0
+  await page.route(/api\/auth\/google\/(?!start)/, (r) => (drops++ < 1 ? r.abort() : r.fallback()))
+  await expect.poll(() => drops, { timeout: 8000 }).toBeGreaterThan(1)
+  await expect(page.getByTestId('google-msg')).toHaveCount(0)
   await expect(page.getByTestId('presence-step')).toBeVisible({ timeout: 15_000 }) // aparelho novo: o Google diz quem e, o codigo prova que esta na sala
   await page.getByLabel('Código do projetor').fill(await pairCode(page))
   await expect(page.getByTestId('now-title').locator('visible=true').first()).toBeVisible({ timeout: 15_000 })
